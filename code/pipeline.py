@@ -1,0 +1,447 @@
+"""Build reusable, narration-timed lessons on macOS."""
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import wave
+from array import array
+from fractions import Fraction
+from pathlib import Path
+from urllib.parse import urlparse
+
+from music import compose_ambient
+from plate_export import encode_lesson
+
+ROOT = Path(__file__).resolve().parent.parent
+CODE = ROOT / "code"
+FIXTURES = CODE / "fixtures"
+FPS, WIDTH, HEIGHT = 30, 1280, 720
+ID = re.compile(r"[a-z][a-z0-9_-]*\Z")
+
+
+def run(*args, **kwargs):
+    return subprocess.run(list(map(str, args)), check=True, **kwargs)
+
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def probe(path):
+    return json.loads(run(
+        "ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json",
+        path, capture_output=True, text=True,
+    ).stdout)
+
+
+def record_source(destination, *, media=None, url=None, transcript=None, model=None,
+                  subtitle_languages="en,en-orig,en-GB"):
+    if destination.exists():
+        raise FileExistsError(f"Source archive already exists: {destination}")
+    if url:
+        host = urlparse(url).hostname
+        if urlparse(url).scheme != "https" or host not in {
+            "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"
+        }:
+            raise ValueError("Pass an HTTPS YouTube video URL.")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as stage:
+        stage = Path(stage)
+        if media:
+            media = media.resolve(strict=True)
+            source = stage / ("source" + media.suffix)
+            shutil.copyfile(media, source)
+        else:
+            result = run(
+                "yt-dlp", "--no-playlist", "--no-simulate", "--no-progress",
+                "--write-info-json", "--write-subs", "--write-auto-subs",
+                "--sub-langs", subtitle_languages, "--sub-format", "vtt",
+                "--format", "bv*+ba/b", "--merge-output-format", "mp4",
+                "--print", "after_move:filepath", "-o", stage / "source.%(ext)s", url,
+                capture_output=True, text=True,
+            )
+            if result.stderr:
+                print(result.stderr, file=sys.stderr, end="")
+            paths = result.stdout.splitlines()
+            if len(paths) != 1:
+                raise ValueError("Expected exactly one downloaded video.")
+            source = Path(paths[0]).resolve(strict=True)
+            if source.parent != stage.resolve():
+                raise ValueError("Downloaded video is outside the source directory.")
+        media_info = probe(source)
+        if not any(stream["codec_type"] == "audio" for stream in media_info["streams"]):
+            raise ValueError("The source needs an audio track.")
+        if transcript:
+            shutil.copyfile(transcript, stage / ("transcript" + transcript.suffix))
+        run("ffmpeg", "-v", "error", "-i", source, "-vn", "-ac", "1", "-ar", "16000",
+            "-c:a", "pcm_s16le", stage / "audio.wav")
+        if model:
+            run(sys.executable, ROOT / "asr/transcribe.py", stage / "audio.wav", "--model", model,
+                "--word-timestamps", "--out-prefix", stage / "asr")
+        write_json(stage / "source.json", {
+            "source": url or str(media),
+            "media": source.name,
+            "duration_seconds": float(media_info["format"]["duration"]),
+            "transcripts": sorted(file.name for file in stage.iterdir()
+                                  if file.name.startswith(("transcript", "asr.")) or file.suffix == ".vtt"),
+        })
+        destination.mkdir()
+        try:
+            for file in stage.iterdir():
+                if file.name != "source.json":
+                    file.replace(destination / file.name)
+            (stage / "source.json").replace(destination / "source.json")
+        except BaseException:
+            shutil.rmtree(destination)
+            raise
+    print(destination)
+
+
+def required_text(obj, field):
+    value = obj[field]
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field} must be nonempty text.")
+    return value
+
+
+def validate(lesson):
+    for field in ("title", "audience"):
+        required_text(lesson, field)
+    for field in ("prerequisites", "objectives", "source_takeaways", "teaching_sequence"):
+        entries = lesson[field]
+        if not isinstance(entries, list) or (not entries and field != "prerequisites"):
+            raise ValueError(f"{field} must be a list of text entries.")
+        for entry in entries:
+            required_text({field: entry}, field)
+    for field in ("checks", "shots"):
+        if not isinstance(lesson[field], list) or not lesson[field]:
+            raise ValueError(f"{field} must be a nonempty list.")
+    for check in lesson["checks"]:
+        for field in ("question", "answer"):
+            required_text(check, field)
+    used = set()
+    for shot in lesson["shots"]:
+        for field in ("id", "headline", "speech", "caption"):
+            required_text(shot, field)
+        name = shot["id"]
+        if not ID.fullmatch(name) or name in used:
+            raise ValueError(f"Invalid or repeated shot id: {name}")
+        used.add(name)
+        if "cues" in shot:
+            if not isinstance(shot["cues"], list) or not shot["cues"]:
+                raise ValueError(f"{name}: cues must be a nonempty list.")
+            for cue in shot["cues"]:
+                required_text(cue, "speech")
+                required_text(cue, "caption")
+            if "".join(cue["speech"] for cue in shot["cues"]) != shot["speech"]:
+                raise ValueError(f"{name}: TTS cues do not reproduce the narration.")
+        pause = shot.get("pause_ms", 0)
+        if type(pause) is not int or not 0 <= pause <= 60_000:
+            raise ValueError(f"{name}: pause_ms must be an integer from 0 to 60000.")
+        if shot["renderer"] == "manim":
+            if shot.get("manim_scene"):
+                required_text(shot, "manim_module")
+                if not re.fullmatch(r"[A-Za-z_]\w*", shot["manim_scene"]):
+                    raise ValueError(f"{name}: invalid Manim scene class name.")
+            else:
+                count = shot["visual"]["count"]
+                if type(count) is not int or not 1 <= count <= 12:
+                    raise ValueError(f"{name}: the default visual supports 1–12 dots.")
+        elif shot["renderer"] != "remotion":
+            raise ValueError(f"{name}: renderer must be remotion or manim.")
+
+
+def cache_key(*values):
+    return hashlib.sha256(json.dumps(values, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:24]
+
+
+def say(text, voice, rate, target):
+    if target.is_file():
+        return
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        tmp = Path(tmp)
+        (tmp / "speech.txt").write_text(text, encoding="utf-8")
+        run("say", "-v", voice, "-r", rate, "-f", tmp / "speech.txt", "-o", tmp / "voice.aiff")
+        run("ffmpeg", "-v", "error", "-i", tmp / "voice.aiff", "-ac", "1", "-ar", "48000",
+            "-c:a", "pcm_s16le", tmp / "voice.wav")
+        (tmp / "voice.wav").replace(target)
+
+
+def ceiling(numerator, denominator):
+    return (numerator + denominator - 1) // denominator
+
+
+def timestamp(frame):
+    ms = round(frame * 1000 / FPS)
+    seconds, ms = divmod(ms, 1000)
+    minutes, seconds = divmod(seconds, 60)
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d},{ms:03d}"
+
+
+def render_manim(shot, spec, assets):
+    path = CODE / "manim/lesson.py"
+    if shot.get("manim_module"):
+        path = (spec.parent / shot["manim_module"]).resolve()
+    scene = shot.get("manim_scene", "GroupedObjects")
+    key = cache_key(shot, str(path), path.read_text(encoding="utf-8"))
+    target = assets / f"manim-{key}.mp4"
+    if target.is_file():
+        return target.name
+    with tempfile.TemporaryDirectory(dir=assets.parent) as tmp:
+        tmp = Path(tmp)
+        config = tmp / "shot.json"
+        write_json(config, shot)
+        run(
+            sys.executable, "-m", "manim", "--format", "mp4", "--disable_caching",
+            "--resolution", f"{WIDTH},{HEIGHT}", "--fps", FPS, "--media_dir", tmp,
+            "-o", "scene", path, scene,
+            cwd=path.parent, env={**os.environ, "LESSON_SHOT": str(config)},
+        )
+        clip, = tmp.rglob("scene.mp4")
+        # Pad a short scene with its last frame. Trim extra frames at the cue boundary.
+        run(
+            "ffmpeg", "-v", "error", "-i", clip, "-an", "-vf",
+            f"fps={FPS},tpad=stop_mode=clone:stop={shot['frames']}", "-frames:v", shot["frames"],
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", tmp / "shot.mp4",
+        )
+        (tmp / "shot.mp4").replace(target)
+    return target.name
+
+
+def timeline(lesson, spec, assets, voice, rate):
+    frame = 0
+    shots = []
+    for shot in lesson["shots"]:
+        cues = []
+        speech_frames = 0
+        for cue in shot.get("cues", [shot]):
+            audio = f"voice-{cache_key(cue['speech'], voice, rate)}.wav"
+            say(cue["speech"], voice, rate, assets / audio)
+            with wave.open(str(assets / audio), "rb") as wav:
+                duration = wav.getnframes()
+                if duration == 0:
+                    raise ValueError(f"{shot['id']}: narration is empty.")
+                cue_frames = ceiling(duration * FPS, wav.getframerate())
+            cues.append({"from": speech_frames, "frames": cue_frames, "audio": audio, "caption": cue["caption"]})
+            speech_frames += cue_frames
+        frames = speech_frames + ceiling(shot.get("pause_ms", 0) * FPS, 1000)
+        timed = {**shot, "startFrame": frame, "speechEndFrame": frame + speech_frames,
+                 "frames": frames, "voiceCues": cues}
+        if shot["renderer"] == "manim":
+            scene_input = {**shot, "frames": frames}
+            if shot.get("manim_full_frame"):
+                scene_input["cue_timing"] = [{"from": cue["from"], "frames": cue["frames"]} for cue in cues]
+            timed["video"] = render_manim(scene_input, spec, assets)
+        shots.append(timed)
+        frame += frames
+    timing = {"fps": FPS, "width": WIDTH, "height": HEIGHT, "frames": frame, "shots": shots}
+    if lesson.get("music") == "original-ambient":
+        target = assets / "original-ambient.wav"
+        if not target.exists():
+            compose_ambient(target)
+        timing["music"] = target.name
+    return timing
+
+
+def inspect_video(video, timing):
+    info = probe(video)
+    pictures = [stream for stream in info["streams"] if stream["codec_type"] == "video"]
+    voices = [stream for stream in info["streams"] if stream["codec_type"] == "audio"]
+    if len(pictures) != 1 or len(voices) != 1:
+        raise ValueError("Expected one video and one audio stream.")
+    picture = pictures[0]
+    if (picture["width"], picture["height"], Fraction(picture["avg_frame_rate"])) != (WIDTH, HEIGHT, FPS):
+        raise ValueError("Output size or FPS differs from the timeline.")
+    if int(picture["nb_frames"]) != timing["frames"]:
+        raise ValueError("Output does not contain exactly the scheduled number of frames.")
+    duration = timing["frames"] / FPS
+    if (abs(float(info["format"]["duration"]) - duration) > 1 / FPS
+            or abs(float(voices[0]["duration"]) - duration) > 2 / FPS):
+        raise ValueError("Video or audio duration drifted from the timeline.")
+    run("ffmpeg", "-v", "error", "-xerror", "-i", video, "-f", "null", "-")
+    sample_rate = 16000
+    pcm = run("ffmpeg", "-v", "error", "-i", video, "-vn", "-ac", "1", "-ar", sample_rate,
+              "-f", "s16le", "-", capture_output=True).stdout
+    samples = array("h", pcm)
+    if sys.byteorder == "big":
+        samples.byteswap()
+    for shot in timing["shots"]:
+        start = shot["startFrame"] * sample_rate // FPS
+        end = shot["speechEndFrame"] * sample_rate // FPS
+        if max(map(abs, samples[start:end]), default=0) < 100:
+            raise ValueError(f"{shot['id']}: the final narration window is silent.")
+    return {"status": "passed", "duration_seconds": duration, "frames": timing["frames"],
+            "resolution": [WIDTH, HEIGHT], "fps": FPS, "shots": len(timing["shots"])}
+
+
+def prepare_preview(spec, output, voice, rate):
+    lesson = json.loads(spec.read_text(encoding="utf-8"))
+    validate(lesson)
+    output.mkdir(parents=True, exist_ok=True)
+    with (output / ".lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        assets = output / ".assets"
+        assets.mkdir(exist_ok=True)
+        timing = timeline(lesson, spec, assets, voice, rate)
+        with tempfile.TemporaryDirectory(dir=output) as tmp:
+            props = Path(tmp) / "preview-timeline.json"
+            write_json(props, timing)
+            props.replace(output / props.name)
+    print(output / "preview-timeline.json")
+
+
+def open_studio(output, port, no_open):
+    props = output / "preview-timeline.json"
+    if not props.is_file():
+        props = output / "timeline.json"
+    if not props.is_file():
+        raise ValueError("Prepare a timeline with the preview command first.")
+    render = CODE / "remotion"
+    command = [render / "node_modules/.bin/remotion", "studio", "index.tsx", f"--port={port}",
+               f"--public-dir={output / '.assets'}", f"--props={props}"]
+    if no_open:
+        command.append("--no-open")
+    run(*command, cwd=render)
+
+
+def subtitle_text(timing):
+    cues = [(shot["startFrame"] + cue["from"], cue) for shot in timing["shots"]
+            for cue in shot["voiceCues"]]
+    return "\n\n".join(
+        f"{i}\n{timestamp(start)} --> {timestamp(start + cue['frames'])}\n{cue['caption']}"
+        for i, (start, cue) in enumerate(cues, 1)
+    ) + "\n"
+
+
+def check_duration(timing, bounds):
+    if bounds:
+        duration = timing["frames"] / timing["fps"]
+        if not bounds[0] <= duration <= bounds[1]:
+            raise ValueError(f"The timed lesson is {duration:.1f}s. The configured range is {bounds[0]}–{bounds[1]}s.")
+
+
+def build(spec, output, voice, rate, browser, concurrency, plate_export=False, duration_bounds=None):
+    lesson = json.loads(spec.read_text(encoding="utf-8"))
+    validate(lesson)
+    output.mkdir(parents=True, exist_ok=True)
+    with (output / ".lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        assets = output / ".assets"
+        assets.mkdir(exist_ok=True)
+        timing = timeline(lesson, spec, assets, voice, rate)
+        check_duration(timing, duration_bounds)
+        with tempfile.TemporaryDirectory(dir=output) as tmp:
+            stage = Path(tmp)
+            write_json(stage / "timeline.json", timing)
+            render = CODE / "remotion"
+            browser_args = [f"--browser-executable={browser}"] if browser else []
+            if plate_export:
+                encode_lesson(timing, assets, stage, browser, concurrency)
+            else:
+                run(
+                    render / "node_modules/.bin/remotion", "render", "index.tsx", "Lesson",
+                    stage / "lesson.mp4", f"--public-dir={assets}", f"--props={stage / 'timeline.json'}",
+                    "--codec=h264", f"--concurrency={concurrency}", *browser_args, cwd=render,
+                )
+            report = inspect_video(stage / "lesson.mp4", timing)
+            write_json(stage / "technical-qc.json", report)
+            (stage / "lesson.srt").write_text(subtitle_text(timing), encoding="utf-8")
+            (stage / "review.md").write_text(
+                "# 课程终审\n\n"
+                "- [ ] 打开 Obsidian 知识库，确认本课的源片、转写、章节音频和关键帧均可回指。\n"
+                "- [ ] 确认教案与分镜中的每个章节和镜头都对应知识库证据，新增内容标明为重构补充。\n"
+                "- [ ] 对照原视频时间段与教学稿，确认知识点、例题和采用的约定。\n"
+                "- [ ] 数学术语、符号、例题和答案正确。\n"
+                "- [ ] 例子与讲解顺序能达成学习目标。\n"
+                "- [ ] 逐镜查看画面、字幕和重点提示，确认口播对上。\n"
+                "- [ ] 通听配音，检查读音、停顿、音量和截断，确认配乐不盖过讲解。\n",
+                encoding="utf-8",
+            )
+            # Publish QC last so a failed export never looks complete.
+            (output / "technical-qc.json").unlink(missing_ok=True)
+            (output / "production-qc.json").unlink(missing_ok=True)
+            for name in ("lesson.mp4", "lesson.srt", "timeline.json", "review.md", "technical-qc.json"):
+                (stage / name).replace(output / name)
+    print(output / "lesson.mp4")
+
+
+def main():
+    from course_workflow import add_course_command, execute_course
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    add_course_command(sub)
+    ingest = sub.add_parser("ingest", help="Archive a local or YouTube source and its transcript.")
+    ingest.add_argument("destination", type=Path)
+    source = ingest.add_mutually_exclusive_group(required=True)
+    source.add_argument("--media", type=Path)
+    source.add_argument("--url")
+    ingest.add_argument("--transcript", type=Path)
+    ingest.add_argument("--subtitle-langs", default="en,en-orig,en-GB",
+                        help="Comma-separated YouTube subtitle languages.")
+    ingest.add_argument("--asr-model", help="Faster Whisper model name or local directory.")
+    check = sub.add_parser("validate", help="Validate the teaching and shot specification.")
+    check.add_argument("spec", type=Path)
+    render = sub.add_parser("build", help="Synthesize, render and check a lesson.")
+    render.add_argument("spec", type=Path)
+    render.add_argument("output", type=Path)
+    render.add_argument("--plate-export", action="store_true", help="Export course-board plates with full-rate Manim clips.")
+    preview = sub.add_parser("preview", help="Prepare the narration and visuals for Studio.")
+    preview.add_argument("spec", type=Path)
+    preview.add_argument("output", type=Path)
+    studio = sub.add_parser("studio", help="Open a prepared lesson in Remotion Studio.")
+    studio.add_argument("output", type=Path)
+    studio.add_argument("--port", type=int, default=3000)
+    studio.add_argument("--no-open", action="store_true")
+    smoke = sub.add_parser("smoke", help="Exercise the pipeline with the bundled test lesson.")
+    smoke.add_argument("output", nargs="?", type=Path, default=ROOT / "newvideo/_smoke")
+    for command in (render, preview, smoke):
+        command.add_argument("--voice", default="Tingting")
+        command.add_argument("--rate", default=180, type=int)
+    for command in (render, smoke):
+        command.add_argument("--browser", type=Path)
+        command.add_argument("--concurrency", default=2, type=int)
+    args = parser.parse_args()
+    if args.command == "course":
+        execute_course(args)
+    elif args.command == "ingest":
+        record_source(args.destination.resolve(), media=args.media, url=args.url,
+                      transcript=args.transcript, model=args.asr_model,
+                      subtitle_languages=args.subtitle_langs)
+    elif args.command == "validate":
+        validate(json.loads(args.spec.read_text(encoding="utf-8")))
+        print("Lesson specification validated.")
+    elif args.command == "build":
+        build(args.spec.resolve(), args.output.resolve(), args.voice, args.rate, args.browser, args.concurrency, args.plate_export)
+    elif args.command == "preview":
+        prepare_preview(args.spec.resolve(), args.output.resolve(), args.voice, args.rate)
+    elif args.command == "studio":
+        open_studio(args.output.resolve(), args.port, args.no_open)
+    else:
+        output = args.output.resolve()
+        output.mkdir(parents=True, exist_ok=True)
+        if not (output / "source/source.json").exists():
+            with tempfile.TemporaryDirectory() as tmp:
+                source = Path(tmp) / "source.wav"
+                say(FIXTURES.joinpath("source.txt").read_text(encoding="utf-8"),
+                    args.voice, args.rate, source)
+                record_source(output / "source", media=source, transcript=FIXTURES / "source.txt")
+        build(FIXTURES / "lesson.json", output, args.voice, args.rate, args.browser, args.concurrency)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        if error.stderr:
+            print(error.stderr, file=sys.stderr)
+        sys.exit(str(error))
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        sys.exit(str(error))

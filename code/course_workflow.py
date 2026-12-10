@@ -1,0 +1,200 @@
+"""Run the reference-led production workflow for a single course lesson."""
+import fcntl
+import json
+import math
+import sys
+import tempfile
+from pathlib import Path
+
+from pipeline import (
+    ROOT, build, check_duration, inspect_video, open_studio, prepare_preview, probe,
+    record_source, required_text, run, subtitle_text, validate, write_json,
+)
+from knowledge_base import build_knowledge_base
+
+DEFAULT_MODEL = ROOT / "asr/models/large-v3"
+
+
+def add_course_command(subparsers):
+    command = subparsers.add_parser("course", help="Produce or verify a lesson from a reference and a course manifest.")
+    command.add_argument("manifest", type=Path)
+    command.add_argument("--stage", choices=("source", "knowledge", "preview", "studio", "build", "verify"), default="build")
+    command.add_argument("--browser", type=Path, help="Override the Remotion rendering browser.")
+    command.add_argument("--port", type=int, default=3000, help="Studio port.")
+    command.add_argument("--no-open", action="store_true", help="Start Studio without opening a browser tab.")
+    command.add_argument("--readback", action="store_true", help="Also transcribe the final MP4 with Faster Whisper.")
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def atomic_json(path, content):
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        draft = Path(tmp) / path.name
+        write_json(draft, content)
+        draft.replace(path)
+
+
+def source_archive(archive, reference, folder):
+    media_input = (folder / reference["media"]).resolve() if reference.get("media") else None
+    url = reference.get("url")
+    if media_input and url:
+        raise ValueError("Specify either reference.media or reference.url, not both.")
+    if not archive.exists():
+        transcript = (folder / reference["transcript"]).resolve() if reference.get("transcript") else None
+        if not (media_input or url):
+            raise ValueError("Provide exactly one reference.media or reference.url to create the source archive.")
+        record_source(archive, url=url, media=media_input, transcript=transcript,
+                      subtitle_languages=reference.get("subtitle_languages", "en,en-orig,en-GB"))
+    metadata_path = archive / "source.json"
+    if not metadata_path.is_file():
+        raise ValueError(f"The supplied reference archive has no source.json: {archive}")
+    with (archive / ".reference.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        metadata = read_json(metadata_path)
+        requested_source = url or (str(media_input) if media_input else None)
+        if requested_source and requested_source != metadata["source"]:
+            raise ValueError(f"The configured reference differs from the original video archived at {archive}.")
+        media = archive / metadata["media"]
+        audio = archive / "audio.wav"
+        if not media.is_file() or not audio.is_file():
+            raise ValueError(f"The supplied reference archive is missing the media or extracted audio: {archive}")
+        if not any(stream["codec_type"] == "video" for stream in probe(media)["streams"]):
+            raise ValueError("The course reference must contain a video stream.")
+        transcripts = sorted(
+            file.name for file in archive.iterdir() if file.is_file()
+            and (file.name.startswith(("transcript.", "asr.")) or file.suffix == ".vtt")
+        )
+        if not any(name in transcripts for name in ("transcript.md", "transcript.txt", "transcript.srt", "transcript.vtt", "asr.json")):
+            model = (folder / reference["asr_model"]).resolve() if reference.get("asr_model") else DEFAULT_MODEL
+            with tempfile.TemporaryDirectory(dir=archive) as tmp:
+                run(sys.executable, ROOT / "asr/transcribe.py", audio, "--model", model,
+                    "--word-timestamps", "--out-prefix", Path(tmp) / "asr")
+                for file in Path(tmp).glob("asr.*"):
+                    file.replace(archive / file.name)
+                    if file.name not in transcripts:
+                        transcripts.append(file.name)
+        if metadata.get("transcripts") != sorted(transcripts):
+            metadata["transcripts"] = sorted(transcripts)
+            atomic_json(metadata_path, metadata)
+    return {"source": metadata["source"], "duration_seconds": metadata["duration_seconds"],
+            "media": str(media), "audio": str(audio),
+            "transcripts": [str(archive / name) for name in metadata["transcripts"]]}
+
+
+def verify_export(output, lesson, bounds, reference, readback, model, knowledge_path=None):
+    from course_qc import motion_check, narration_check
+
+    movie = output / "lesson.mp4"
+    timed = read_json(output / "timeline.json")
+    check_duration(timed, bounds)
+    if len(lesson["shots"]) != len(timed["shots"]):
+        raise ValueError("The final timeline does not correspond to the current shot specification.")
+    for shot, scheduled in zip(lesson["shots"], timed["shots"]):
+        if any(scheduled.get(key) != value for key, value in shot.items()):
+            raise ValueError(f"{shot['id']}: the final timeline is stale. Build the current specification first.")
+    technical = inspect_video(movie, timed)
+    captions = output / "lesson.srt"
+    if captions.read_text(encoding="utf-8") != subtitle_text(timed):
+        raise ValueError("The exported SRT does not match the narration cue timeline.")
+    report = {
+        "technical": technical,
+        "reference": reference,
+        "narration": narration_check(run, movie, timed, output / ".assets"),
+        "manim": motion_check(run, movie, timed),
+    }
+    if knowledge_path is not None:
+        manifest = knowledge_path / "kb-manifest.json"
+        if not manifest.is_file():
+            raise ValueError(f"Knowledge base manifest is missing: {manifest}")
+        knowledge = read_json(manifest)
+        report["knowledge_base"] = {
+            "path": str(knowledge_path),
+            "schema": knowledge.get("schema"),
+            "lesson_id": knowledge.get("lesson_id"),
+            "source_sha256": knowledge.get("source_sha256"),
+            "transcript_sha256": knowledge.get("transcript_sha256"),
+            "chapters": len(knowledge.get("chapters", [])),
+            "concepts": len(knowledge.get("concepts", [])),
+            "visual_style": knowledge.get("style", {}).get("id"),
+        }
+    if readback:
+        target = output / "readback"
+        target.mkdir(exist_ok=True)
+        run(sys.executable, ROOT / "asr/transcribe.py", movie, "--model", model,
+            "--word-timestamps", "--out-prefix", target / "spoken")
+        report["audio_readback"] = str(target / "spoken.json")
+    atomic_json(output / "production-qc.json", report)
+    print(output / "production-qc.json")
+
+
+def validate_knowledge_alignment(lesson, knowledge_path):
+    """Ensure every storyboard chapter has a source or explicitly added chapter."""
+    manifest = knowledge_path / "kb-manifest.json"
+    if not manifest.is_file():
+        raise ValueError(f"Knowledge base manifest is missing: {manifest}")
+    knowledge = read_json(manifest)
+    chapter_names = {chapter.get("label") for chapter in knowledge.get("chapters", [])}
+    missing = []
+    for shot in lesson.get("shots", []):
+        chapter = shot.get("course_board", {}).get("chapter")
+        if chapter and chapter not in chapter_names:
+            missing.append(f"{shot['id']}: {chapter}")
+    if missing:
+        raise ValueError("Shots reference chapters absent from the knowledge base: " + ", ".join(missing))
+
+
+def execute_course(args):
+    if args.readback and args.stage not in ("build", "verify"):
+        raise ValueError("Use --readback with --stage build or --stage verify.")
+    manifest = args.manifest.resolve()
+    config = read_json(manifest)
+    folder = manifest.parent
+    reference = config["reference"]
+    archive = (folder / required_text(reference, "archive")).resolve()
+    spec = (folder / required_text(config, "spec")).resolve()
+    output = (folder / required_text(config, "output")).resolve()
+    knowledge_path = (folder / config.get("knowledge_base", f"../obsidian/{manifest.stem}")).resolve()
+    render = config.get("render", {})
+    voice = render.get("voice", "Tingting")
+    rate = render.get("rate", 185)
+    bounds = config.get("duration_seconds")
+    if bounds is not None and (
+        not isinstance(bounds, list) or len(bounds) != 2
+        or any(type(value) not in (int, float) or not math.isfinite(value) for value in bounds)
+        or not 0 < bounds[0] <= bounds[1]
+    ):
+        raise ValueError("duration_seconds must be [minimum, maximum] in seconds.")
+    output.mkdir(parents=True, exist_ok=True)
+    materials = source_archive(archive, reference, folder)
+    atomic_json(output / "reference.json", materials)
+    if args.stage == "source":
+        print(output / "reference.json")
+        return
+    lesson_data = read_json(spec) if spec.is_file() else {"id": manifest.stem, "title": manifest.stem}
+    build_knowledge_base(archive, spec if spec.is_file() else None, knowledge_path, lesson_data=lesson_data)
+    if args.stage == "knowledge":
+        print(knowledge_path)
+        return
+    if not spec.is_file():
+        raise ValueError(f"Reference and knowledge base are ready. Write the teaching and shot specification at {spec}.")
+    lesson = read_json(spec)
+    validate(lesson)
+    validate_knowledge_alignment(lesson, knowledge_path)
+    if args.stage in ("preview", "studio"):
+        prepare_preview(spec, output, voice, rate)
+        check_duration(read_json(output / "preview-timeline.json"), bounds)
+        if args.stage == "studio":
+            open_studio(output, args.port, args.no_open)
+        return
+    if args.stage == "build":
+        browser = args.browser.resolve() if args.browser else None
+        build(spec, output, voice, rate, browser, render.get("concurrency", 6),
+              plate_export=render.get("plate_export", True), duration_bounds=bounds)
+    model = (folder / reference["asr_model"]).resolve() if reference.get("asr_model") else DEFAULT_MODEL
+    with (output / ".lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if args.stage == "build":
+            atomic_json(output / "preview-timeline.json", read_json(output / "timeline.json"))
+        verify_export(output, lesson, bounds, materials, args.readback, model, knowledge_path)

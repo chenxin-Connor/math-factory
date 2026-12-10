@@ -1,0 +1,3 @@
+[submodule "motion-library/sources/code-animation-prompts"]
+	path = motion-library/sources/code-animation-prompts
+	url = https://github.com/XiaoyeCodes/code-animation-prompts.git

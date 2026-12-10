@@ -1,0 +1,8 @@
+.DS_Store
+.venv/
+__pycache__/
+code/remotion/node_modules/
+newvideo/*
+originvideo/*/
+asr/models/
+obsidian/*/

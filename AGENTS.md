@@ -1,0 +1,6 @@
+# 课程视频制作
+
+- 每课以用户提供的原视频为依据。沿用 [单课流水线配置](lessiondesign/lesson-01.pipeline.json)，采集原片、音轨和转写，先做带源时间戳的知识点对照，再编写教学稿与分镜。
+- 制作课程动画时，先查阅 [公共动效库](motion-library/README.md)。通过 `code-animation-prompts` 技能按编号或关键词查风格，并在课程分镜中记下采用的编号和用途。
+- 使用项目中的官方 `remotion-markup`、`remotion-studio` 和 `remotion-render` 技能制作、预览和导出。跨课复用的 Remotion 动效存放在 `code/remotion/motion/`，并登记到 Studio 的 `MotionLibrary` 文件夹和公共动效库索引。
+- 用实际口播时间轴触发核心 Manim 动画，通过 Studio 逐镜预览。导出后验收成片的配音对齐、动画、数学符号和授课节奏，再交付用户终审。

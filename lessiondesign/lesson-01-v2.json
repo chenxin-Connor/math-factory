@@ -1,0 +1,1224 @@
+{
+  "title": "集合论入门 · 第一课：集合与元素",
+  "knowledge_base": "../obsidian/集合论",
+  "visual_style": {
+    "id": "M1",
+    "name": "白板手绘讲解",
+    "purpose": "按口播逐步显现定义、符号和例题"
+  },
+  "audience": "第一次接触集合论的中文学习者",
+  "prerequisites": [
+    "能识别正负整数，了解陈述可以为真或为假"
+  ],
+  "objectives": [
+    "能读写并判断 ∈ 与 ∉",
+    "能用列举法表示集合、解释顺序无关",
+    "能识别空集和 ℕ、ℕ₀、ℤ，并认识 ℚ、ℝ、ℂ",
+    "能用具体数解释 x ∈ ℕ 的谓词语义"
+  ],
+  "source_takeaways": [
+    "00:00–01:34 开场",
+    "01:34–02:19 集合与元素",
+    "02:19–03:15 属于与不属于",
+    "03:15–04:06 用花括号写集合",
+    "04:06–04:30 空集",
+    "04:30–05:22 常见数集",
+    "05:22–06:03 从列举走向谓词",
+    "06:03–06:27 回顾与练习"
+  ],
+  "teaching_sequence": [
+    "开场",
+    "集合与元素",
+    "属于与不属于",
+    "用花括号写集合",
+    "空集",
+    "常见数集",
+    "从列举走向谓词",
+    "回顾与练习"
+  ],
+  "checks": [
+    {
+      "question": "判断 5 ∈ {2, 5, 6}、0 ∈ ∅、0 ∈ ℕ₀",
+      "answer": "真、假、真"
+    }
+  ],
+  "music": "original-ambient",
+  "shots": [
+    {
+      "id": "p01-01",
+      "renderer": "remotion",
+      "headline": "集合与元素",
+      "caption": "数学里经常遇到这样的问题：一个对象，算不算某一类里的成员？今天我们用集合把这句话说清楚，认识属于和不属于这两个符号。",
+      "speech": "数学里经常遇到这样的问题：一个对象，算不算某一类里的成员？今天我们用集合把这句话说清楚，认识属于和不属于这两个符号。",
+      "cues": [
+        {
+          "speech": "数学里经常遇到这样的问题：一个对象，算不算某一类里的成员？",
+          "caption": "数学里经常遇到这样的问题：一个对象，算不算某一类里的成员？"
+        },
+        {
+          "speech": "今天我们用集合把这句话说清楚，认识属于和不属于这两个符号。",
+          "caption": "今天我们用集合把这句话说清楚，认识属于和不属于这两个符号。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "开场",
+        "part": 1,
+        "total": 8,
+        "note": "两个符号，一种关系",
+        "items": [
+          "∈",
+          "∉"
+        ]
+      }
+    },
+    {
+      "id": "p01-02",
+      "renderer": "manim",
+      "headline": "为什么学集合",
+      "caption": "集合为什么值得学？因为从数系到函数，很多数学对象都可以用集合和逻辑来描述。它们提供了一套共同的语言，让我们可以清楚地说明自己在谈什么。",
+      "speech": "集合为什么值得学？因为从数系到函数，很多数学对象都可以用集合和逻辑来描述。它们提供了一套共同的语言，让我们可以清楚地说明自己在谈什么。",
+      "cues": [
+        {
+          "speech": "集合为什么值得学？",
+          "caption": "集合为什么值得学？"
+        },
+        {
+          "speech": "因为从数系到函数，很多数学对象都可以用集合和逻辑来描述。",
+          "caption": "因为从数系到函数，很多数学对象都可以用集合和逻辑来描述。"
+        },
+        {
+          "speech": "它们提供了一套共同的语言，让我们可以清楚地说明自己在谈什么。",
+          "caption": "它们提供了一套共同的语言，让我们可以清楚地说明自己在谈什么。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "开场",
+        "part": 1,
+        "total": 8,
+        "note": "数学的基础",
+        "items": [
+          "逻辑",
+          "集合论",
+          "数学结构"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "visual": {
+        "diagram": "route"
+      }
+    },
+    {
+      "id": "p01-03",
+      "renderer": "manim",
+      "headline": "从公理出发",
+      "caption": "如果从基础开始搭建，我们先用逻辑写下集合论公理。公理是作为起点接受的命题。接下来，按照推理规则，我们才能从这些起点推出别的结论。",
+      "speech": "如果从基础开始搭建，我们先用逻辑写下集合论公理。公理是作为起点接受的命题。接下来，按照推理规则，我们才能从这些起点推出别的结论。",
+      "cues": [
+        {
+          "speech": "如果从基础开始搭建，我们先用逻辑写下集合论公理。",
+          "caption": "如果从基础开始搭建，我们先用逻辑写下集合论公理。"
+        },
+        {
+          "speech": "公理是作为起点接受的命题。",
+          "caption": "公理是作为起点接受的命题。"
+        },
+        {
+          "speech": "接下来，按照推理规则，我们才能从这些起点推出别的结论。",
+          "caption": "接下来，按照推理规则，我们才能从这些起点推出别的结论。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "开场",
+        "part": 1,
+        "total": 8,
+        "note": "形式化路线",
+        "items": [
+          "逻辑语言",
+          "集合论公理",
+          "推导"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "visual": {
+        "diagram": "route"
+      }
+    },
+    {
+      "id": "p01-04",
+      "renderer": "manim",
+      "headline": "入门可以先走这条路",
+      "caption": "这条路很长，入门时可以先学一点命题逻辑，再使用朴素集合论的基本工具。今天先学会读符号、判断成员关系和写出简单的集合。",
+      "speech": "这条路很长，入门时可以先学一点命题逻辑，再使用朴素集合论的基本工具。今天先学会读符号、判断成员关系和写出简单的集合。",
+      "cues": [
+        {
+          "speech": "这条路很长，入门时可以先学一点命题逻辑，再使用朴素集合论的基本工具。",
+          "caption": "这条路很长，入门时可以先学一点命题逻辑，再使用朴素集合论的基本工具。"
+        },
+        {
+          "speech": "今天先学会读符号、判断成员关系和写出简单的集合。",
+          "caption": "今天先学会读符号、判断成员关系和写出简单的集合。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "开场",
+        "part": 1,
+        "total": 8,
+        "note": "本课使用朴素集合论",
+        "items": [
+          "基本命题逻辑",
+          "朴素集合论",
+          "开始做题"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "visual": {
+        "diagram": "route"
+      }
+    },
+    {
+      "id": "p02-01",
+      "renderer": "manim",
+      "headline": "把对象看成一个整体",
+      "caption": "先想象桌上有三张卡片，分别画着圆、三角形和正方形。我们把这三个形状当作一个整体，给这个整体起个名字，叫作集合 M。",
+      "speech": "先想象桌上有三张卡片，分别画着圆、三角形和正方形。我们把这三个形状当作一个整体，给这个整体起个名字，叫作集合艾姆。",
+      "cues": [
+        {
+          "speech": "先想象桌上有三张卡片，分别画着圆、三角形和正方形。",
+          "caption": "先想象桌上有三张卡片，分别画着圆、三角形和正方形。"
+        },
+        {
+          "speech": "我们把这三个形状当作一个整体，给这个整体起个名字，叫作集合艾姆。",
+          "caption": "我们把这三个形状当作一个整体，给这个整体起个名字，叫作集合 M。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "集合与元素",
+        "part": 2,
+        "total": 8,
+        "note": "同一组示例贯穿本课",
+        "items": [
+          "圆",
+          "三角形",
+          "正方形"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "visual": {
+        "diagram": "group"
+      },
+      "manim_full_frame": true
+    },
+    {
+      "id": "p02-02",
+      "renderer": "manim",
+      "headline": "认识集合 M",
+      "caption": "直观上，集合就是一些不同对象组成的整体。这是入门时用来理解集合的一幅图景。形状只是今天的例子，数字也可以是集合里的对象。",
+      "speech": "直观上，集合就是一些不同对象组成的整体。这是入门时用来理解集合的一幅图景。形状只是今天的例子，数字也可以是集合里的对象。",
+      "cues": [
+        {
+          "speech": "直观上，集合就是一些不同对象组成的整体。",
+          "caption": "直观上，集合就是一些不同对象组成的整体。"
+        },
+        {
+          "speech": "这是入门时用来理解集合的一幅图景。",
+          "caption": "这是入门时用来理解集合的一幅图景。"
+        },
+        {
+          "speech": "形状只是今天的例子，数字也可以是集合里的对象。",
+          "caption": "形状只是今天的例子，数字也可以是集合里的对象。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "集合与元素",
+        "part": 2,
+        "total": 8,
+        "note": "对象可以是数字、形状或其他数学对象",
+        "items": [
+          "M",
+          "圆 · 三角形 · 正方形"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "visual": {
+        "diagram": "group"
+      },
+      "manim_full_frame": true
+    },
+    {
+      "id": "p02-03",
+      "renderer": "manim",
+      "headline": "集合与元素",
+      "caption": "这里，圆是一项，整个M集合是另外一个对象。集合里的每一项叫作它的元素。知道谁在里面，就可以对这个集合提出可以判断真假的问题。",
+      "speech": "这里，圆是一项，整个艾姆集合是另外一个对象。集合里的每一项叫作它的元素。知道谁在里面，就可以对这个集合提出可以判断真假的问题。",
+      "cues": [
+        {
+          "speech": "这里，圆是一项，整个艾姆集合是另外一个对象。",
+          "caption": "这里，圆是一项，整个M集合是另外一个对象。"
+        },
+        {
+          "speech": "集合里的每一项叫作它的元素。",
+          "caption": "集合里的每一项叫作它的元素。"
+        },
+        {
+          "speech": "知道谁在里面，就可以对这个集合提出可以判断真假的问题。",
+          "caption": "知道谁在里面，就可以对这个集合提出可以判断真假的问题。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "集合与元素",
+        "part": 2,
+        "total": 8,
+        "note": "同一个画面里有两种角色",
+        "items": [
+          "元素",
+          "集合 M"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "visual": {
+        "diagram": "steps"
+      }
+    },
+    {
+      "id": "p03-01",
+      "renderer": "manim",
+      "headline": "问一问：圆在里面吗？",
+      "caption": "现在拿起画着圆的卡片，问：圆是集合 M的元素吗？在这个例子里，我们能在那组形状中找到圆。",
+      "speech": "现在拿起画着圆的卡片，问：圆是集合艾姆的元素吗？在这个例子里，我们能在那组形状中找到圆。",
+      "cues": [
+        {
+          "speech": "现在拿起画着圆的卡片，问：圆是集合艾姆的元素吗？",
+          "caption": "现在拿起画着圆的卡片，问：圆是集合 M的元素吗？"
+        },
+        {
+          "speech": "在这个例子里，我们能在那组形状中找到圆。",
+          "caption": "在这个例子里，我们能在那组形状中找到圆。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "属于与不属于",
+        "part": 3,
+        "total": 8,
+        "note": "先找对象，再找集合",
+        "items": [
+          "圆",
+          "M"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "visual": {
+        "diagram": "member"
+      },
+      "manim_full_frame": true
+    },
+    {
+      "id": "p03-02",
+      "renderer": "manim",
+      "headline": "属于",
+      "caption": "我们把这件事记成，圆属于集合 M。左边写对象，中间写属于的符号，右边写集合的名字。一般写成，x属于M。",
+      "speech": "我们把这件事记成，圆属于集合艾姆。左边写对象，中间写属于的符号，右边写集合的名字。一般写成，艾克斯属于艾姆。",
+      "cues": [
+        {
+          "speech": "我们把这件事记成，圆属于集合艾姆。",
+          "caption": "我们把这件事记成，圆属于集合 M。"
+        },
+        {
+          "speech": "左边写对象，中间写属于的符号，右边写集合的名字。",
+          "caption": "左边写对象，中间写属于的符号，右边写集合的名字。"
+        },
+        {
+          "speech": "一般写成，艾克斯属于艾姆。",
+          "caption": "一般写成，x属于M。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "属于与不属于",
+        "part": 3,
+        "total": 8,
+        "note": "左边是对象，右边是集合",
+        "items": [
+          "圆 ∈ M",
+          "对象 ∈ 集合"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "visual": {
+        "diagram": "member"
+      },
+      "manim_full_frame": true
+    },
+    {
+      "id": "p03-03",
+      "renderer": "manim",
+      "headline": "再问：五角星在里面吗？",
+      "caption": "现在换一张画有五角星的卡片。我们仍然检查同一个集合。里面有圆、有三角形、有正方形，找不到五角星。",
+      "speech": "现在换一张画有五角星的卡片。我们仍然检查同一个集合。里面有圆、有三角形、有正方形，找不到五角星。",
+      "cues": [
+        {
+          "speech": "现在换一张画有五角星的卡片。",
+          "caption": "现在换一张画有五角星的卡片。"
+        },
+        {
+          "speech": "我们仍然检查同一个集合。",
+          "caption": "我们仍然检查同一个集合。"
+        },
+        {
+          "speech": "里面有圆、有三角形、有正方形，找不到五角星。",
+          "caption": "里面有圆、有三角形、有正方形，找不到五角星。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "属于与不属于",
+        "part": 3,
+        "total": 8,
+        "note": "保留同一个集合",
+        "items": [
+          "五角星",
+          "M"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "visual": {
+        "diagram": "nonmember"
+      },
+      "manim_full_frame": true
+    },
+    {
+      "id": "p03-04",
+      "renderer": "manim",
+      "headline": "不属于",
+      "caption": "这里写成五角星不属于集合 M。不属于，是对属于这件事的否定。读一般的式子时，可以念成：x不属于M。",
+      "speech": "这里写成五角星不属于集合艾姆。不属于，是对属于这件事的否定。读一般的式子时，可以念成：艾克斯不属于艾姆。",
+      "cues": [
+        {
+          "speech": "这里写成五角星不属于集合艾姆。",
+          "caption": "这里写成五角星不属于集合 M。"
+        },
+        {
+          "speech": "不属于，是对属于这件事的否定。",
+          "caption": "不属于，是对属于这件事的否定。"
+        },
+        {
+          "speech": "读一般的式子时，可以念成：艾克斯不属于艾姆。",
+          "caption": "读一般的式子时，可以念成：x不属于M。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "属于与不属于",
+        "part": 3,
+        "total": 8,
+        "note": "斜线表示否定原来的命题",
+        "items": [
+          "五角星 ∉ M",
+          "x ∉ M  ⇔  ¬(x ∈ M)"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "visual": {
+        "diagram": "nonmember"
+      },
+      "manim_full_frame": true
+    },
+    {
+      "id": "p03-05",
+      "renderer": "manim",
+      "headline": "成员关系可以判真假",
+      "caption": "检查一下这两句话：圆属于M，是真的。五角星属于M，是假的。把第二句话否定，五角星不属于M，就是一句真话。",
+      "speech": "检查一下这两句话：圆属于艾姆，是真的。五角星属于艾姆，是假的。把第二句话否定，五角星不属于艾姆，就是一句真话。",
+      "cues": [
+        {
+          "speech": "检查一下这两句话：圆属于艾姆，是真的。",
+          "caption": "检查一下这两句话：圆属于M，是真的。"
+        },
+        {
+          "speech": "五角星属于艾姆，是假的。",
+          "caption": "五角星属于M，是假的。"
+        },
+        {
+          "speech": "把第二句话否定，五角星不属于艾姆，就是一句真话。",
+          "caption": "把第二句话否定，五角星不属于M，就是一句真话。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "属于与不属于",
+        "part": 3,
+        "total": 8,
+        "note": "每次都要看清对象和集合",
+        "items": [
+          "圆 ∈ M   真",
+          "五角星 ∈ M   假"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "visual": {
+        "diagram": "steps"
+      }
+    },
+    {
+      "id": "p04-01",
+      "renderer": "manim",
+      "headline": "把元素一个个列出来",
+      "caption": "如果一个集合只有几个元素，就可以把它们全部列出来。用一对花括号把元素围住，中间用逗号隔开。比如这个集合，里面恰好有二、五和六。",
+      "speech": "如果一个集合只有几个元素，就可以把它们全部列出来。用一对花括号把元素围住，中间用逗号隔开。比如这个集合，里面恰好有二、五和六。",
+      "cues": [
+        {
+          "speech": "如果一个集合只有几个元素，就可以把它们全部列出来。",
+          "caption": "如果一个集合只有几个元素，就可以把它们全部列出来。"
+        },
+        {
+          "speech": "用一对花括号把元素围住，中间用逗号隔开。",
+          "caption": "用一对花括号把元素围住，中间用逗号隔开。"
+        },
+        {
+          "speech": "比如这个集合，里面恰好有二、五和六。",
+          "caption": "比如这个集合，里面恰好有二、五和六。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "用花括号写集合",
+        "part": 4,
+        "total": 8,
+        "note": "列举法",
+        "items": [
+          "{2, 5, 6}"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "visual": {
+        "diagram": "steps"
+      }
+    },
+    {
+      "id": "p04-02",
+      "renderer": "manim",
+      "headline": "给集合起一个名字",
+      "caption": "给这个集合一个名字，叫作 A。冒号和等号连在一起，可以读作定义为。整行念作：把 A 定义为由二、五和六组成的集合。",
+      "speech": "给这个集合一个名字，叫作艾。冒号和等号连在一起，可以读作定义为。整行念作：把艾定义为由二、五和六组成的集合。",
+      "cues": [
+        {
+          "speech": "给这个集合一个名字，叫作艾。",
+          "caption": "给这个集合一个名字，叫作 A。"
+        },
+        {
+          "speech": "冒号和等号连在一起，可以读作定义为。",
+          "caption": "冒号和等号连在一起，可以读作定义为。"
+        },
+        {
+          "speech": "整行念作：把艾定义为由二、五和六组成的集合。",
+          "caption": "整行念作：把 A 定义为由二、五和六组成的集合。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "用花括号写集合",
+        "part": 4,
+        "total": 8,
+        "note": "≔ 读作「定义为」",
+        "items": [
+          "A ≔ {2, 5, 6}"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "visual": {
+        "diagram": "steps"
+      }
+    },
+    {
+      "id": "p04-03",
+      "renderer": "manim",
+      "headline": "用列出来的元素判断",
+      "caption": "于是，五属于 A，因为五在花括号里面。三不属于 A，因为里面没有三。你也可以暂停一下，自己用同样的办法判断六和七。",
+      "speech": "于是，五属于艾，因为五在花括号里面。三不属于艾，因为里面没有三。你也可以暂停一下，自己用同样的办法判断六和七。",
+      "cues": [
+        {
+          "speech": "于是，五属于艾，因为五在花括号里面。",
+          "caption": "于是，五属于 A，因为五在花括号里面。"
+        },
+        {
+          "speech": "三不属于艾，因为里面没有三。",
+          "caption": "三不属于 A，因为里面没有三。"
+        },
+        {
+          "speech": "你也可以暂停一下，自己用同样的办法判断六和七。",
+          "caption": "你也可以暂停一下，自己用同样的办法判断六和七。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "用花括号写集合",
+        "part": 4,
+        "total": 8,
+        "note": "在集合 A 中逐项核对",
+        "items": [
+          "5 ∈ A",
+          "3 ∉ A"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "visual": {
+        "diagram": "steps"
+      }
+    },
+    {
+      "id": "p04-04",
+      "renderer": "manim",
+      "headline": "颠倒顺序会怎样？",
+      "caption": "现在交换它们的位置，把六挪到前面，再写二和五。对每一个对象来说，它在不在集合里，答案都没有变。",
+      "speech": "现在交换它们的位置，把六挪到前面，再写二和五。对每一个对象来说，它在不在集合里，答案都没有变。",
+      "cues": [
+        {
+          "speech": "现在交换它们的位置，把六挪到前面，再写二和五。",
+          "caption": "现在交换它们的位置，把六挪到前面，再写二和五。"
+        },
+        {
+          "speech": "对每一个对象来说，它在不在集合里，答案都没有变。",
+          "caption": "对每一个对象来说，它在不在集合里，答案都没有变。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "用花括号写集合",
+        "part": 4,
+        "total": 8,
+        "note": "只把同一批元素换了位置",
+        "items": [
+          "{2, 5, 6}",
+          "{6, 2, 5}"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "visual": {
+        "diagram": "reorder"
+      },
+      "manim_full_frame": true
+    },
+    {
+      "id": "p04-05",
+      "renderer": "manim",
+      "headline": "两种写法，同一个集合",
+      "caption": "所以，这两种写法表示同一个集合。这里的关键是成员关系。花括号里面为了便于书写排成了一行，但写在第几个位置，不影响它是哪一个集合。",
+      "speech": "所以，这两种写法表示同一个集合。这里的关键是成员关系。花括号里面为了便于书写排成了一行，但写在第几个位置，不影响它是哪一个集合。",
+      "cues": [
+        {
+          "speech": "所以，这两种写法表示同一个集合。",
+          "caption": "所以，这两种写法表示同一个集合。"
+        },
+        {
+          "speech": "这里的关键是成员关系。",
+          "caption": "这里的关键是成员关系。"
+        },
+        {
+          "speech": "花括号里面为了便于书写排成了一行，但写在第几个位置，不影响它是哪一个集合。",
+          "caption": "花括号里面为了便于书写排成了一行，但写在第几个位置，不影响它是哪一个集合。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "用花括号写集合",
+        "part": 4,
+        "total": 8,
+        "note": "元素相同，集合就相同",
+        "items": [
+          "{2, 5, 6} = {6, 2, 5}"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "visual": {
+        "diagram": "same"
+      },
+      "manim_full_frame": true
+    },
+    {
+      "id": "p05-01",
+      "renderer": "manim",
+      "headline": "一个元素也没有",
+      "caption": "把注意力放到最极端的情形：如果一个元素也没有，会得到什么？我们得到空集，可以写成带斜线的空集符号，也可以写成一对空的花括号。",
+      "speech": "把注意力放到最极端的情形：如果一个元素也没有，会得到什么？我们得到空集，可以写成带斜线的空集符号，也可以写成一对空的花括号。",
+      "cues": [
+        {
+          "speech": "把注意力放到最极端的情形：如果一个元素也没有，会得到什么？",
+          "caption": "把注意力放到最极端的情形：如果一个元素也没有，会得到什么？"
+        },
+        {
+          "speech": "我们得到空集，可以写成带斜线的空集符号，也可以写成一对空的花括号。",
+          "caption": "我们得到空集，可以写成带斜线的空集符号，也可以写成一对空的花括号。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "空集",
+        "part": 5,
+        "total": 8,
+        "note": "空集是唯一没有元素的集合",
+        "items": [
+          "∅ = {}"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "visual": {
+        "diagram": "empty"
+      },
+      "manim_full_frame": true
+    },
+    {
+      "id": "p05-02",
+      "renderer": "manim",
+      "headline": "为什么只有一个空集？",
+      "caption": "只要集合里没有元素，你拿任意对象来问，答案都是不属于。两个这样的集合，对所有对象都给出相同的答案，因此它们就是同一个空集。",
+      "speech": "只要集合里没有元素，你拿任意对象来问，答案都是不属于。两个这样的集合，对所有对象都给出相同的答案，因此它们就是同一个空集。",
+      "cues": [
+        {
+          "speech": "只要集合里没有元素，你拿任意对象来问，答案都是不属于。",
+          "caption": "只要集合里没有元素，你拿任意对象来问，答案都是不属于。"
+        },
+        {
+          "speech": "两个这样的集合，对所有对象都给出相同的答案，因此它们就是同一个空集。",
+          "caption": "两个这样的集合，对所有对象都给出相同的答案，因此它们就是同一个空集。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "空集",
+        "part": 5,
+        "total": 8,
+        "note": "任意对象都不属于空集",
+        "items": [
+          "x ∉ ∅"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "visual": {
+        "diagram": "steps"
+      }
+    },
+    {
+      "id": "p05-03",
+      "renderer": "manim",
+      "headline": "空集和含零的集合",
+      "caption": "这里顺手区分两个常见写法。空集没有任何元素。花括号里面写了一个零，就有一个元素，而这个元素恰好是数字零。你可以用零分别检查这两个集合。",
+      "speech": "这里顺手区分两个常见写法。空集没有任何元素。花括号里面写了一个零，就有一个元素，而这个元素恰好是数字零。你可以用零分别检查这两个集合。",
+      "cues": [
+        {
+          "speech": "这里顺手区分两个常见写法。",
+          "caption": "这里顺手区分两个常见写法。"
+        },
+        {
+          "speech": "空集没有任何元素。",
+          "caption": "空集没有任何元素。"
+        },
+        {
+          "speech": "花括号里面写了一个零，就有一个元素，而这个元素恰好是数字零。",
+          "caption": "花括号里面写了一个零，就有一个元素，而这个元素恰好是数字零。"
+        },
+        {
+          "speech": "你可以用零分别检查这两个集合。",
+          "caption": "你可以用零分别检查这两个集合。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "空集",
+        "part": 5,
+        "total": 8,
+        "note": "同样以花括号书写，元素数却不同",
+        "items": [
+          "∅    0 个元素",
+          "{0}    1 个元素"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "visual": {
+        "diagram": "emptyzero"
+      },
+      "manim_full_frame": true
+    },
+    {
+      "id": "p06-01",
+      "renderer": "manim",
+      "headline": "从一开始的自然数",
+      "caption": "接下来看看数学里常见的几个集合。这组课约定，用ℕ表示从一开始的自然数，一、二、三，一直继续下去。",
+      "speech": "接下来看看数学里常见的几个集合。这组课约定，用黑板粗体的恩表示从一开始的自然数，一、二、三，一直继续下去。",
+      "cues": [
+        {
+          "speech": "接下来看看数学里常见的几个集合。",
+          "caption": "接下来看看数学里常见的几个集合。"
+        },
+        {
+          "speech": "这组课约定，用黑板粗体的恩表示从一开始的自然数，一、二、三，一直继续下去。",
+          "caption": "这组课约定，用ℕ表示从一开始的自然数，一、二、三，一直继续下去。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "常见数集",
+        "part": 6,
+        "total": 8,
+        "note": "使用原课的符号约定",
+        "items": [
+          "ℕ = {1, 2, 3, …}"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "visual": {
+        "diagram": "natural"
+      },
+      "manim_full_frame": true
+    },
+    {
+      "id": "p06-02",
+      "renderer": "manim",
+      "headline": "把零也算进去",
+      "caption": "如果把零也纳入，就写成ℕ₀。在这一课的约定下，零不属于 ℕ，但属于ℕ₀。有些教材会把零直接算作自然数，读到时先看作者的约定。",
+      "speech": "如果把零也纳入，就写成恩下标零。在这一课的约定下，零不属于恩，但属于恩下标零。有些教材会把零直接算作自然数，读到时先看作者的约定。",
+      "cues": [
+        {
+          "speech": "如果把零也纳入，就写成恩下标零。",
+          "caption": "如果把零也纳入，就写成ℕ₀。"
+        },
+        {
+          "speech": "在这一课的约定下，零不属于恩，但属于恩下标零。",
+          "caption": "在这一课的约定下，零不属于 ℕ，但属于ℕ₀。"
+        },
+        {
+          "speech": "有些教材会把零直接算作自然数，读到时先看作者的约定。",
+          "caption": "有些教材会把零直接算作自然数，读到时先看作者的约定。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "常见数集",
+        "part": 6,
+        "total": 8,
+        "note": "ℕ₀ 表示含零的自然数",
+        "items": [
+          "ℕ₀ = {0, 1, 2, 3, …}",
+          "0 ∉ ℕ  ·  0 ∈ ℕ₀"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "visual": {
+        "diagram": "zero"
+      },
+      "manim_full_frame": true
+    },
+    {
+      "id": "p06-03",
+      "renderer": "manim",
+      "headline": "再加入负整数",
+      "caption": "再把负一、负二这样的负整数加进来，就得到整数集。整数包括负整数、零和正整数。数轴上的整刻度，给了我们一个直观的图像。",
+      "speech": "再把负一、负二这样的负整数加进来，就得到整数集。整数包括负整数、零和正整数。数轴上的整刻度，给了我们一个直观的图像。",
+      "cues": [
+        {
+          "speech": "再把负一、负二这样的负整数加进来，就得到整数集。",
+          "caption": "再把负一、负二这样的负整数加进来，就得到整数集。"
+        },
+        {
+          "speech": "整数包括负整数、零和正整数。",
+          "caption": "整数包括负整数、零和正整数。"
+        },
+        {
+          "speech": "数轴上的整刻度，给了我们一个直观的图像。",
+          "caption": "数轴上的整刻度，给了我们一个直观的图像。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "常见数集",
+        "part": 6,
+        "total": 8,
+        "note": "数轴向左延伸",
+        "items": [
+          "ℤ = {…, −2, −1, 0, 1, 2, …}"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "visual": {
+        "diagram": "integer"
+      },
+      "manim_full_frame": true
+    },
+    {
+      "id": "p06-04",
+      "renderer": "manim",
+      "headline": "后面会遇到的数集",
+      "caption": "以后还会碰到这三个符号：ℚ表示有理数，ℝ表示实数，ℂ表示复数。这里先认识记号，具体定义以后再学。",
+      "speech": "以后还会碰到这三个符号：黑板粗体的丘表示有理数，黑板粗体的阿尔表示实数，黑板粗体的西表示复数。这里先认识记号，具体定义以后再学。",
+      "cues": [
+        {
+          "speech": "以后还会碰到这三个符号：黑板粗体的丘表示有理数，黑板粗体的阿尔表示实数，黑板粗体的西表示复数。",
+          "caption": "以后还会碰到这三个符号：ℚ表示有理数，ℝ表示实数，ℂ表示复数。"
+        },
+        {
+          "speech": "这里先认识记号，具体定义以后再学。",
+          "caption": "这里先认识记号，具体定义以后再学。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "常见数集",
+        "part": 6,
+        "total": 8,
+        "note": "先记符号，定义留待后续",
+        "items": [
+          "ℚ   有理数",
+          "ℝ   实数",
+          "ℂ   复数"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "visual": {
+        "diagram": "symbols"
+      }
+    },
+    {
+      "id": "p06-05",
+      "renderer": "manim",
+      "headline": "数集也是集合",
+      "caption": "把成员关系用在数集上。二既属于自然数集，也属于整数集。负二属于整数集，但按本课的约定，负二不属于自然数集。",
+      "speech": "把成员关系用在数集上。二既属于自然数集，也属于整数集。负二属于整数集，但按本课的约定，负二不属于自然数集。",
+      "cues": [
+        {
+          "speech": "把成员关系用在数集上。",
+          "caption": "把成员关系用在数集上。"
+        },
+        {
+          "speech": "二既属于自然数集，也属于整数集。",
+          "caption": "二既属于自然数集，也属于整数集。"
+        },
+        {
+          "speech": "负二属于整数集，但按本课的约定，负二不属于自然数集。",
+          "caption": "负二属于整数集，但按本课的约定，负二不属于自然数集。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "常见数集",
+        "part": 6,
+        "total": 8,
+        "note": "同一个数，可以属于不同集合",
+        "items": [
+          "2 ∈ ℕ",
+          "2 ∈ ℤ",
+          "−2 ∉ ℕ"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "visual": {
+        "diagram": "steps"
+      }
+    },
+    {
+      "id": "p07-01",
+      "renderer": "manim",
+      "headline": "为什么不能一直列举？",
+      "caption": "有限集合可以逐个列出元素。自然数却没有最后一个。无论已经数到了多少，总可以再加一。所以我们需要另一种办法，说清楚哪些对象属于一个集合。",
+      "speech": "有限集合可以逐个列出元素。自然数却没有最后一个。无论已经数到了多少，总可以再加一。所以我们需要另一种办法，说清楚哪些对象属于一个集合。",
+      "cues": [
+        {
+          "speech": "有限集合可以逐个列出元素。",
+          "caption": "有限集合可以逐个列出元素。"
+        },
+        {
+          "speech": "自然数却没有最后一个。",
+          "caption": "自然数却没有最后一个。"
+        },
+        {
+          "speech": "无论已经数到了多少，总可以再加一。",
+          "caption": "无论已经数到了多少，总可以再加一。"
+        },
+        {
+          "speech": "所以我们需要另一种办法，说清楚哪些对象属于一个集合。",
+          "caption": "所以我们需要另一种办法，说清楚哪些对象属于一个集合。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "从列举走向谓词",
+        "part": 7,
+        "total": 8,
+        "note": "省略号用来提醒规律仍在继续",
+        "items": [
+          "1 → 2 → 3 → 4 → …"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "visual": {
+        "diagram": "infinite"
+      }
+    },
+    {
+      "id": "p07-02",
+      "renderer": "manim",
+      "headline": "把对象先留空",
+      "caption": "先写下一个带变量的条件：x属于自然数集。x还没有代入时，这个条件可以用来检验不同的数。这样的表达式，就是我们接下来要学的谓词。",
+      "speech": "先写下一个带变量的条件：艾克斯属于自然数集。艾克斯还没有代入时，这个条件可以用来检验不同的数。这样的表达式，就是我们接下来要学的谓词。",
+      "cues": [
+        {
+          "speech": "先写下一个带变量的条件：艾克斯属于自然数集。",
+          "caption": "先写下一个带变量的条件：x属于自然数集。"
+        },
+        {
+          "speech": "艾克斯还没有代入时，这个条件可以用来检验不同的数。",
+          "caption": "x还没有代入时，这个条件可以用来检验不同的数。"
+        },
+        {
+          "speech": "这样的表达式，就是我们接下来要学的谓词。",
+          "caption": "这样的表达式，就是我们接下来要学的谓词。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "从列举走向谓词",
+        "part": 7,
+        "total": 8,
+        "note": "含有变量的条件，叫作谓词",
+        "items": [
+          "x ∈ ℕ"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "visual": {
+        "diagram": "predicate"
+      },
+      "manim_full_frame": true
+    },
+    {
+      "id": "p07-03",
+      "renderer": "manim",
+      "headline": "代入以后才判断",
+      "caption": "把三代进去，得到三属于自然数集，是真的。把负一代进去，得到负一属于自然数集，是假的。条件没有变，代入的对象变了，判断结果也可以变。",
+      "speech": "把三代进去，得到三属于自然数集，是真的。把负一代进去，得到负一属于自然数集，是假的。条件没有变，代入的对象变了，判断结果也可以变。",
+      "cues": [
+        {
+          "speech": "把三代进去，得到三属于自然数集，是真的。",
+          "caption": "把三代进去，得到三属于自然数集，是真的。"
+        },
+        {
+          "speech": "把负一代进去，得到负一属于自然数集，是假的。",
+          "caption": "把负一代进去，得到负一属于自然数集，是假的。"
+        },
+        {
+          "speech": "条件没有变，代入的对象变了，判断结果也可以变。",
+          "caption": "条件没有变，代入的对象变了，判断结果也可以变。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "从列举走向谓词",
+        "part": 7,
+        "total": 8,
+        "note": "同一个谓词，不同的对象",
+        "items": [
+          "3 ∈ ℕ   真",
+          "−1 ∈ ℕ   假"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "visual": {
+        "diagram": "substitute"
+      },
+      "manim_full_frame": true
+    },
+    {
+      "id": "p07-04",
+      "renderer": "manim",
+      "headline": "下一课：量词",
+      "caption": "那如果我们想说，对所有对象都成立，或者至少存在一个对象使它成立，又要怎么写？这就引出了量词。屏幕上这两个符号，分别读作对所有和存在。",
+      "speech": "那如果我们想说，对所有对象都成立，或者至少存在一个对象使它成立，又要怎么写？这就引出了量词。屏幕上这两个符号，分别读作对所有和存在。",
+      "cues": [
+        {
+          "speech": "那如果我们想说，对所有对象都成立，或者至少存在一个对象使它成立，又要怎么写？",
+          "caption": "那如果我们想说，对所有对象都成立，或者至少存在一个对象使它成立，又要怎么写？"
+        },
+        {
+          "speech": "这就引出了量词。",
+          "caption": "这就引出了量词。"
+        },
+        {
+          "speech": "屏幕上这两个符号，分别读作对所有和存在。",
+          "caption": "屏幕上这两个符号，分别读作对所有和存在。"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "从列举走向谓词",
+        "part": 7,
+        "total": 8,
+        "note": "从一个对象，谈到所有或某个对象",
+        "items": [
+          "∀   对所有",
+          "∃   存在"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "visual": {
+        "diagram": "steps"
+      }
+    },
+    {
+      "id": "p08-01",
+      "renderer": "manim",
+      "headline": "先自己判断",
+      "caption": "最后试着判断三句话。五属于二、五、六组成的集合。零属于空集。零属于包含零的自然数集。先想一想，再看答案。",
+      "speech": "最后试着判断三句话。五属于二、五、六组成的集合。零属于空集。零属于包含零的自然数集。先想一想，再看答案。",
+      "cues": [
+        {
+          "speech": "最后试着判断三句话。",
+          "caption": "最后试着判断三句话。"
+        },
+        {
+          "speech": "五属于二、五、六组成的集合。",
+          "caption": "五属于二、五、六组成的集合。"
+        },
+        {
+          "speech": "零属于空集。",
+          "caption": "零属于空集。"
+        },
+        {
+          "speech": "零属于包含零的自然数集。",
+          "caption": "零属于包含零的自然数集。"
+        },
+        {
+          "speech": "先想一想，再看答案。",
+          "caption": "先想一想，再看答案。"
+        }
+      ],
+      "pause_ms": 3900,
+      "course_board": {
+        "chapter": "回顾与练习",
+        "part": 8,
+        "total": 8,
+        "note": "根据本课约定，判断三句话的真假",
+        "items": [
+          "5 ∈ {2, 5, 6}",
+          "0 ∈ ∅",
+          "0 ∈ ℕ₀"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "visual": {
+        "diagram": "quiz"
+      }
+    },
+    {
+      "id": "p08-02",
+      "renderer": "manim",
+      "headline": "核对你的答案",
+      "caption": "答案依次是真、假、真。碰到属于的式子，可以先念出左边的对象和右边的集合，再问自己：检查这个集合时，能不能找到那个对象？",
+      "speech": "答案依次是真、假、真。碰到属于的式子，可以先念出左边的对象和右边的集合，再问自己：检查这个集合时，能不能找到那个对象？",
+      "cues": [
+        {
+          "speech": "答案依次是真、假、真。",
+          "caption": "答案依次是真、假、真。"
+        },
+        {
+          "speech": "碰到属于的式子，可以先念出左边的对象和右边的集合，再问自己：检查这个集合时，能不能找到那个对象？",
+          "caption": "碰到属于的式子，可以先念出左边的对象和右边的集合，再问自己：检查这个集合时，能不能找到那个对象？"
+        }
+      ],
+      "pause_ms": 460,
+      "course_board": {
+        "chapter": "回顾与练习",
+        "part": 8,
+        "total": 8,
+        "note": "逐条验证成员关系",
+        "items": [
+          "真  ·  5 ∈ {2, 5, 6}",
+          "假  ·  0 ∈ ∅",
+          "真  ·  0 ∈ ℕ₀"
+        ]
+      },
+      "manim_module": "lesson-01-v2-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "visual": {
+        "diagram": "answers"
+      }
+    },
+    {
+      "id": "p08-03",
+      "renderer": "remotion",
+      "headline": "集合与元素",
+      "caption": "今天我们认识了元素归属，学会列举有限集合，也看到了空集和一些常见数集。下一课，我们从含变量的条件出发，继续学习怎样描述一个集合。",
+      "speech": "今天我们认识了元素归属，学会列举有限集合，也看到了空集和一些常见数集。下一课，我们从含变量的条件出发，继续学习怎样描述一个集合。",
+      "cues": [
+        {
+          "speech": "今天我们认识了元素归属，学会列举有限集合，也看到了空集和一些常见数集。",
+          "caption": "今天我们认识了元素归属，学会列举有限集合，也看到了空集和一些常见数集。"
+        },
+        {
+          "speech": "下一课，我们从含变量的条件出发，继续学习怎样描述一个集合。",
+          "caption": "下一课，我们从含变量的条件出发，继续学习怎样描述一个集合。"
+        }
+      ],
+      "pause_ms": 3600,
+      "course_board": {
+        "chapter": "回顾与练习",
+        "part": 8,
+        "total": 8,
+        "note": "下一课：谓词与量词",
+        "items": [
+          "元素归属",
+          "列举与空集",
+          "用条件描述集合"
+        ]
+      }
+    }
+  ]
+}

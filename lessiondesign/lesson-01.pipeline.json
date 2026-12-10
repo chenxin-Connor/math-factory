@@ -1,0 +1,19 @@
+{
+  "reference": {
+    "archive": "../originvideo/lesson-01"
+  },
+  "spec": "lesson-01-v2.json",
+  "output": "../newvideo/lesson-01-v2",
+  "knowledge_base": "../obsidian/集合论",
+  "knowledge": {
+    "evidence": "audio-and-keyframes",
+    "visual_style": "M1"
+  },
+  "duration_seconds": [360, 480],
+  "render": {
+    "voice": "Tingting",
+    "rate": 185,
+    "concurrency": 6,
+    "plate_export": true
+  }
+}
