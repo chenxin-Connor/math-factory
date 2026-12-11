@@ -1,6 +1,7 @@
 """Original mathematical diagrams for lesson one."""
 import json
 import os
+import subprocess
 from pathlib import Path
 
 from manim import (
@@ -12,8 +13,20 @@ INK = "#143630"
 TEAL = "#048272"
 GOLD = "#ad6231"
 MUTED = "#617770"
-FONT = "PingFang SC"
-MATH = "STIX Two Math"
+def _available(*candidates):
+    """Pick the first font family that fontconfig actually has installed."""
+    for family in candidates:
+        found = subprocess.run(
+            ["fc-match", "-f", "%{family}", family],
+            capture_output=True, text=True,
+        ).stdout.split(",")[0].strip()
+        if found == family:
+            return family
+    return candidates[-1]
+
+
+FONT = _available("PingFang SC", "Noto Sans CJK SC", "Noto Sans")
+MATH = _available("STIX Two Math", "DejaVu Sans")
 
 
 def label(value, size=49, color=INK, math=False):

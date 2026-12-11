@@ -179,6 +179,12 @@ def build_knowledge_base(archive: Path, spec: Path | None, output: Path, *, forc
         **lesson.get("knowledge", {}).get("source_notes", {}),
     }
     concepts = lesson.get("knowledge", {}).get("concepts") or _default_concepts()
+    topic = lesson.get("topic") or "集合论"
+    teaching_principles = lesson.get("knowledge", {}).get("reconstruction_principles") or [
+        "保留原片的概念递进：集合 → 元素关系 → 花括号表示 → 空集与数集 → 谓词/量词。",
+        "把原片的英文口播转换为中文教学稿，数学符号按黑板含义还原，并在字幕与台词中区分读法。",
+        "每个新镜头都要能回指一个或多个章节证据；动画动作由口播中的定义、代入和真假判断触发。",
+    ]
 
     spec_hash = _sha256(spec) if spec else None
     if output.exists() and not force and (output / "kb-manifest.json").is_file():
@@ -245,7 +251,7 @@ def build_knowledge_base(archive: Path, spec: Path | None, output: Path, *, forc
     write_json(output / "kb-manifest.json", manifest)
     write_json(output / "evidence.json", evidence)
 
-    index = _frontmatter({"type": "course-index", "lesson": lesson_id, "tags": ["集合论", "课程", "知识库"]})
+    index = _frontmatter({"type": "course-index", "lesson": lesson_id, "tags": [topic, "课程", "知识库"]})
     index += f"# {lesson.get('title', lesson_id)}\n\n"
     index += "这是一份由原教学视频证据生成的 Obsidian 知识库。每个章节都链接到原片时间段、抽取音频和关键帧；教案与分镜必须从这些证据出发重新组织。\n\n"
     index += "## 页面\n\n- [[01-原片转写]]\n- [[02-知识点地图]]\n- [[03-教学拆解]]\n- [[04-重构教案]]\n- [[05-分镜草稿]]\n\n"
@@ -265,9 +271,9 @@ def build_knowledge_base(archive: Path, spec: Path | None, output: Path, *, forc
         transcript_page += "\n".join(f"- `{stamp(row['start'])}` {row['text']}" for row in item["transcript"]) + "\n\n"
     (output / "01-原片转写.md").write_text(transcript_page, encoding="utf-8")
 
-    concepts_page = _frontmatter({"type": "concept-map", "lesson": lesson_id, "tags": ["概念", "集合论"]})
+    concepts_page = _frontmatter({"type": "concept-map", "lesson": lesson_id, "tags": ["概念", topic]})
     concepts_page += "# 知识点地图\n\n"
-    concepts_page += "这些概念从原片章节抽取，再按先关系、后表示、再谓词的顺序重排。\n\n"
+    concepts_page += f"这些概念从原片章节抽取，按本课的教学顺序重排。\n\n"
     for concept in concepts:
         chapter = concept.get("chapter", "")
         match = next((item for item in evidence if item["label"] == chapter), None)
@@ -291,7 +297,7 @@ def build_knowledge_base(archive: Path, spec: Path | None, output: Path, *, forc
             "concept_id": concept.get("id", slug(concept["name"])),
             "lesson": lesson_id,
             "chapter": chapter,
-            "tags": ["集合论", "概念"],
+            "tags": [topic, "概念"],
         })
         page += f"# {concept['name']}\n\n"
         if concept.get("notation"):
@@ -309,7 +315,7 @@ def build_knowledge_base(archive: Path, spec: Path | None, output: Path, *, forc
         role = next((c.get("definition", "") for c in concepts if c.get("chapter") == item["label"]), "保留口播与画面作为证据")
         role = f"{role} {item['source_note']}".strip()
         breakdown += f"| {item['label']} | {item['source_interval']} | [{item['id']}]({item['audio']}) | ![]({item['frames'][0]}) ![]({item['frames'][1]}) ![]({item['frames'][2]}) | {role} |\n"
-    breakdown += "\n## 重构原则\n\n- 保留原片的概念递进：集合 → 元素关系 → 花括号表示 → 空集与数集 → 谓词/量词。\n- 把原片的英文口播转换为中文教学稿，数学符号按黑板含义还原，并在字幕与台词中区分读法。\n- 每个新镜头都要能回指一个或多个章节证据；动画动作由口播中的定义、代入和真假判断触发。\n"
+    breakdown += "\n## 重构原则\n\n" + "\n".join(f"- {item}" for item in teaching_principles) + "\n"
     (output / "03-教学拆解.md").write_text(breakdown, encoding="utf-8")
 
     plan = _frontmatter({"type": "teaching-plan", "lesson": lesson_id, "based_on": "kb-manifest.json", "tags": ["教案", "重构"]})

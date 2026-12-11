@@ -1,16 +1,30 @@
 """Default Manim visual for demonstrating a change in grouped objects."""
 import json
 import os
+import subprocess
 from pathlib import Path
 
 from manim import DOWN, Dot, FadeIn, Scene, Text, VGroup, config
+
+
+def _available(*candidates):
+    """Pick the first font family that fontconfig actually has installed."""
+    for family in candidates:
+        found = subprocess.run(
+            ["fc-match", "-f", "%{family}", family],
+            capture_output=True, text=True,
+        ).stdout.split(",")[0].strip()
+        if found == family:
+            return family
+    return candidates[-1]
 
 
 class GroupedObjects(Scene):
     def construct(self):
         shot = json.loads(Path(os.environ["LESSON_SHOT"]).read_text(encoding="utf-8"))
         self.camera.background_color = "#101825"
-        headline = Text(shot["headline"], font="PingFang SC", font_size=48, color="#edf4ff")
+        cjk = _available("PingFang SC", "Noto Sans CJK SC", "Noto Sans")
+        headline = Text(shot["headline"], font=cjk, font_size=48, color="#edf4ff")
         if headline.width > 12:
             headline.scale_to_fit_width(12)
         dots = VGroup(

@@ -25,6 +25,65 @@ npm ci --prefix code/remotion
 .venv/bin/python code/pipeline.py smoke
 ```
 
+Linux 可以用 `bash scripts/bootstrap_env.sh` 创建项目专用的 Python 3.12 Conda 环境。脚本会把核心依赖安装到 `.conda-env`，随后执行 `source .conda-env/bin/activate`，再运行 `bash scripts/install_qwen.sh` 安装本地中文 ASR/TTS 后端。两个脚本都会禁用 user site，避免混入系统 Python 包。Qwen 脚本会在环境没有 Torch 时安装 CUDA 12.8 版本，已有 Torch 时保留现有版本。
+
+### Linux 字体与下载器
+
+Manim 场景默认使用 macOS 的 `PingFang SC` 和 `STIX Two Math`。在 Linux 上，场景会自动回退到 `Noto Sans CJK SC` 和 `DejaVu Sans`；缺少前者时中文会变成方框，缺少后者时 `ℤ`、`ℝ` 这类符号会被拆成错误的字形。用 `fc-list :lang=zh family` 和 `fc-match "DejaVu Sans"` 确认字体已安装。
+
+下载 YouTube 源片需要 `yt-dlp` 能调用 JavaScript 运行时来解挑战。把 Deno 装到环境的 `bin` 目录即可：
+
+```sh
+DENO_INSTALL="$PWD/.conda-env" sh /path/to/deno/install.sh
+yt-dlp --cookies-from-browser chrome --remote-components ejs:github --list-formats <url>
+```
+
+`--cookies-from-browser` 用于读取本机浏览器登录态；`--remote-components ejs:github` 让 yt-dlp 下载 challenge 求解脚本，缺它时只能拿到 360p 以下的受限格式。
+
+### 本地中文 ASR 与 TTS
+
+效果优先时，课程配置可以使用 Qwen3-ASR-1.7B、Qwen3-ForcedAligner-0.6B 和 Qwen3-TTS-12Hz-1.7B-CustomVoice。它们支持中文和数学讲解场景，模型按首次运行自动从 Hugging Face 下载。16GB RTX 3080 使用 `float16`，ASR 与 TTS 在不同阶段串行占用 GPU。安装时执行 `bash scripts/install_qwen.sh`。脚本处理 Qwen3-ASR 与 Qwen3-TTS 对 Transformers 补丁版本的不同锁定。
+
+需要中文本地 ASR 与 TTS 时，可以在 manifest 中设置以下字段：
+
+```json
+"reference": {
+  "archive": "../originvideo/lesson-01",
+  "asr_backend": "qwen3",
+  "asr_model": "Qwen/Qwen3-ASR-1.7B",
+  "asr_forced_aligner": "Qwen/Qwen3-ForcedAligner-0.6B",
+  "asr_device": "cuda:0"
+},
+"render": {
+  "tts": {
+    "backend": "qwen3",
+    "model": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+    "speaker": "dylan",
+    "language": "Chinese",
+    "device": "cuda:0"
+  }
+}
+```
+
+原有的 Faster Whisper 和 macOS `say` 后端仍然可用。ASR 命令可用 `--backend qwen3` 切换，TTS 由 manifest 的 `render.tts.backend` 选择。
+
+Qwen3-TTS 普通话音色可用 `uncle_fu`、`dylan`、`eric`、`vivian` 和 `serena`。课程默认使用 `dylan`，适合成熟男性讲解并带北京口音。`eric` 带四川口音。
+
+英文搬运课使用 Faster-Whisper 的 `large-v3`，并指定 `asr_language: "en"`。北欧英语素材可设置 `asr_profile: "nordic-english"`，流水线会加入丹麦、挪威、瑞典、芬兰和冰岛口音提示，并保留数学术语。16GB RTX 3080 使用 GPU 推理时设置 `asr_device: "cuda"` 和 `asr_compute_type: "float16"`。需要更强的领域词汇提示时，可增加 `asr_initial_prompt`。
+
+```json
+"reference": {
+  "archive": "../originvideo/lesson-en",
+  "asr_backend": "faster-whisper",
+  "asr_model": "large-v3",
+  "asr_language": "en",
+  "asr_profile": "nordic-english",
+  "asr_device": "cuda",
+  "asr_compute_type": "float16",
+  "asr_initial_prompt": "Mathematics lecture. Preserve mathematical names and symbols."
+}
+```
+
 测试入口使用自带的数圆点短课，默认输出到 `newvideo/_smoke`。用 `--voice` 和 `--rate` 调整 macOS 配音。用 `--browser` 传入浏览器可执行文件。重跑时相同的配音和 Manim 片段可从输出目录的 `.assets` 复用。
 
 ## 单课制作
@@ -76,3 +135,107 @@ npm ci --prefix code/remotion
 `preview` 准备配音、Manim 片段和预览时间轴。`studio` 打开 `Lesson` 合成，可拖动播放头检查念到术语时的画面和字幕。JSON 教学稿改动后，在另一个终端重跑 `preview`，Studio 会重新加载预览时间轴。用相同的音色和语速参数执行 `preview` 与 `build`。已有测试成片时，可以直接用 `studio newvideo/_smoke` 预览。
 
 技术验收检查分辨率、帧数、整片解码、SRT 与时间轴一致性，以及导出音轨的分句时间是否与 TTS 对应。`production-qc.json` 还记录在最终画面中检测到运动的全屏 Manim 镜头。启用 `--readback` 时，另外输出 `readback/spoken.json` 等转写文件。知识点覆盖、符号读音、动画节奏和配乐听感交由审片人按 `review.md` 验收。
+
+## 制作工作流（固化版）
+
+一节课按五个阶段推进，每个阶段都有可验收的产物。所有命令在项目根目录执行，激活环境后用 `.conda-env/bin/python`（macOS 为 `.venv/bin/python`）。
+
+```mermaid
+flowchart LR
+    A[原片归档] --> B[知识库]
+    B --> C[教学稿与分镜]
+    C --> D[Studio 预览]
+    D --> E[导出与验收]
+    E -.发现问题.-> C
+```
+
+| 阶段 | 命令 | 产物与验收点 |
+| --- | --- | --- |
+| 1 源片 | `course <manifest> --stage source` | `originvideo/<id>/`：源片、音轨、转写、来源记录。确认时长与转写覆盖整片 |
+| 2 知识库 | `course <manifest> --stage knowledge` | `obsidian/<课程>/`：8 章、概念页、章节音频与关键帧、知识点地图、重构教案、分镜草稿。逐条确认能回指原片时间戳 |
+| 3 教学稿 | 编辑 `lessiondesign/<lesson>.json` | 每个镜头写 `speech`（实际读法）、`caption`（可用数学记号）、`headline`（画面标题）和动画动作。核心演示用 `manim_full_frame`，片头片尾用 Remotion |
+| 4 预览 | `course <manifest> --stage studio` | 打开 Remotion Studio，拖播放头逐镜检查口播对齐、符号写法、动画时机。改完 JSON 重跑 `preview` 即可热加载 |
+| 5 导出 | `course <manifest> --stage build` | 成片、SRT、`timeline.json`、`technical-qc.json`、`production-qc.json`。验收见下 |
+
+### 时间轴与配音对齐
+
+配音按分句生成 WAV，用**实测时长**定位，不用估算。每个镜头的 `voiceCues` 记录子句相对帧位置；`manim_full_frame` 镜头额外拿到 `cue_timing`，Manim 用 `self.cue(index, offset)` 把动画动作挂到口播的语义点上。导出后 `narration_check` 用 20ms 包络相关度（±40ms 搜索窗）验证成片音轨与 WAV 一致，低于 0.50 直接失败。
+
+### 三道自动验收
+
+导出后 `verify` 阶段依次运行，任一失败则不出 `production-qc.json`：
+
+1. **技术验收**（`inspect_video`）：分辨率、帧数、整片可解码、SRT 与时间轴一致。
+2. **声音与运动**（`course_qc`）：89 条旁白包络相关度；30 个全屏 Manim 镜头在成片中是否检测到运动。
+3. **版面验收**（`layout_qc`）：把每个 Manim 镜头的 `construct()` 跑到最终状态（动画直接跳到 alpha=1，不渲染帧），在场景图上算文字包围盒，报告三类问题——文字互相重叠、文字压到描边容器、文字出画。这是从 [SGA](https://arxiv.org/html/2607.18116v2) 学到的做法：符号域里的确定性检查比看截图可靠，也不会漏掉中间帧才出现的问题。
+
+### 视觉规范
+
+- **画布** 1280×720 / 30fps。安全边距左右 64px、上下 44px。
+- **配色** 深墨蓝底 `#0b1626`，主文字 `#f2f6fb`，次要 `#9fb3c8`，强调薄荷绿 `#5ee6c0`，警示珊瑚 `#ff9b86`，第三色琥珀 `#ffc978`。Remotion 与 Manim 共用同一组色值（`code/remotion/motion/TitleReveal.tsx` 导出，`lesson-01-v2-scenes.py` 顶部常量）。
+- **字体** 中文 `PingFang SC` → Linux 回退 `Noto Sans CJK SC`；数学 `STIX Two Math` → 回退 `DejaVu Sans`。缺字体时 `ℤ`、`ℝ` 会被拆成错误字形，用 `fc-match` 确认。
+- **版式** 标题在左上，章节名小字在上、标题在下，下方一条短薄荷绿强调线；右上角是章节进度条。正文区用极淡点阵做空间参照，避免纯黑的空旷感。
+- **符号** 数学符号是主角：片头卡把 `∈`/`∉` 放大到 132px 作为视觉锚点，旁边配小字语义标注。公式统一用等宽感更强的数学字体，字号 52–94。
+
+### 背景音乐
+
+用本地 MusicGen 生成，不调外部 API。
+
+```sh
+# 生成（约 47 秒出 70 秒素材，RTX 3080 上小模型约 2GB 显存）
+/home/ethan/miniconda3/envs/musicgen/bin/python scripts/generate_bgm.py
+
+# 后处理成无缝循环底噪（切稳定段 + 2 秒交叉淡化 + 降到 -26 LUFS）
+.conda-env/bin/python scripts/loop_bgm.py
+```
+
+MusicGen 长时长会衰减（70 秒素材里 26–47 秒几乎静音），所以取开头的稳定段做循环，而不是整段铺。循环版预先压到约 −26 LUFS，`Music` 组件再以 0.12 音量叠加并做首尾淡入淡出，有效响度落在旁白下方约 20dB。
+
+课程配置里用 `music` 指向音频文件（相对 `spec` 所在目录），流水线会把它复制进 `.assets/`：
+
+```json
+"music": "lesson-01-bgm.wav"
+```
+
+保留 `"music": "original-ambient"` 则走内置的合成氛围垫乐。
+
+### Linux 环境要点
+
+- 字体与 Deno 见上文「Linux 字体与下载器」。
+- MusicGen 在独立 Conda 环境 `/home/ethan/miniconda3/envs/musicgen`（torch 2.1.0），与项目环境（torch 2.9.1）不兼容，不要装进 `.conda-env`。
+- MusicGen 生成长任务用 `setsid nohup ... &` 脱离会话，否则会随终端关闭被杀。
+
+### 数学公式必须用 LaTeX 排版
+
+Manim 有两套文字系统，用途不同，不要混用：
+
+| 用法 | 组件 | 说明 |
+| --- | --- | --- |
+| 中文叙述、标题、注释 | `Text`（Pango） | 只排字符，不排公式 |
+| 公式、分数、上下标、大型运算符 | `MathTex` | 真的调用 LaTeX，产出矢量路径 |
+
+`MathTex` 的链路是 `latex → dvi → dvisvgm → SVG → Manim 矢量路径`，所以分数线会堆叠、括号会随内容变高、`\|x\|` 会排成真正的范数符号。用 `Text` 写 `e^{...}` 只会得到字符拼接的效果。
+
+本机的 TeX 装在用户目录，不需要 sudo：
+
+```sh
+# 一次性安装（约 52MB，含 latex / dvisvgm）
+curl -sL -o /tmp/TinyTeX.tar.xz \
+  https://github.com/rstudio/tinytex-releases/releases/download/v2026.12.04/TinyTeX-1-linux-x86_64-v2026.12.04.tar.xz
+tar -xf /tmp/TinyTeX.tar.xz -C "$HOME"
+export PATH="$HOME/.TinyTeX/bin/x86_64-linux:$PATH"
+tlmgr install standalone preview babel-english amsmath amsfonts dsfont dvisvgm
+
+# 让流水线不依赖 shell 的 PATH
+for b in latex pdflatex dvisvgm kpsewhich; do
+  ln -sf "$HOME/.TinyTeX/bin/x86_64-linux/$b" .conda-env/bin/$b
+done
+```
+
+`code/pipeline.py` 的 `run()` 会把当前解释器的 `bin` 目录放到 PATH 最前，所以无论是否激活环境，Manim 都能找到 LaTeX。写公式时注意：`\text{}` 里不要放中文（pdflatex 排不了 CJK），中文用 `Text` 单独排版。
+
+### 借鉴的视频生产方法
+
+- [SGA: Plug & Play Geometric Verification for Educational Video Synthesis](https://arxiv.org/html/2607.18116v2)：对 LLM 生成的 Manim 代码做部分执行，抽取符号场景图，算包围盒与对象间距，确定性检出空间冲突后只针对冲突做定向修正。其 MVQS 指标在版面问题上优于 VLM 评审。本项目的 `layout_qc` 就是这个思路的最小实现。
+- [LLM2Manim](https://arxiv.org/abs/2604.05266)：人在环中的 STEM 动画流水线，教学意图先于代码。
+- 代码驱动范式（[综述](https://raw.githubusercontent.com/mlresearch/v306/main/assets/chen26bx/chen26bx.pdf)）：把教学查询映射为可执行 Manim 代码，可复现、可精确控制，优于像素空间扩散。

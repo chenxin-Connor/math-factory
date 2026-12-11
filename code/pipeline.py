@@ -23,9 +23,28 @@ CODE = ROOT / "code"
 FIXTURES = CODE / "fixtures"
 FPS, WIDTH, HEIGHT = 30, 1280, 720
 ID = re.compile(r"[a-z][a-z0-9_-]*\Z")
+_TTS_MODELS = {}
+DEFAULT_TTS = {
+    "backend": "qwen3",
+    "model": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+    "speaker": "dylan",
+    "language": "Chinese",
+    "device": "cuda:0",
+    "instruct": "用清晰、自然、耐心的成熟男声普通话讲解数学课程",
+}
+
+
+def _tool_path():
+    """Put the active interpreter's bin first so LaTeX tools resolve without activation."""
+    folders = [os.environ.get("PATH", "").split(os.pathsep)]
+    own = os.path.dirname(sys.executable)
+    if own and own not in folders[0]:
+        folders.insert(0, [own])
+    return os.pathsep.join(dict.fromkeys(folder for group in folders for folder in group if folder))
 
 
 def run(*args, **kwargs):
+    kwargs["env"] = {**os.environ, **(kwargs.get("env") or {}), "PATH": _tool_path()}
     return subprocess.run(list(map(str, args)), check=True, **kwargs)
 
 
@@ -41,7 +60,9 @@ def probe(path):
 
 
 def record_source(destination, *, media=None, url=None, transcript=None, model=None,
-                  subtitle_languages="en,en-orig,en-GB"):
+                  asr_backend="faster-whisper", asr_language=None, asr_profile=None,
+                  asr_initial_prompt=None, asr_device=None, asr_compute_type=None,
+                  forced_aligner=None, subtitle_languages="en,en-orig,en-GB"):
     if destination.exists():
         raise FileExistsError(f"Source archive already exists: {destination}")
     if url:
@@ -82,8 +103,22 @@ def record_source(destination, *, media=None, url=None, transcript=None, model=N
         run("ffmpeg", "-v", "error", "-i", source, "-vn", "-ac", "1", "-ar", "16000",
             "-c:a", "pcm_s16le", stage / "audio.wav")
         if model:
-            run(sys.executable, ROOT / "asr/transcribe.py", stage / "audio.wav", "--model", model,
-                "--word-timestamps", "--out-prefix", stage / "asr")
+            command = [sys.executable, ROOT / "asr/transcribe.py", stage / "audio.wav",
+                       "--backend", asr_backend, "--model", model,
+                       "--word-timestamps", "--out-prefix", stage / "asr"]
+            if asr_language:
+                command += ["--language", asr_language]
+            if asr_profile:
+                command += ["--profile", asr_profile]
+            if asr_initial_prompt:
+                command += ["--initial-prompt", asr_initial_prompt]
+            if asr_device:
+                command += ["--device", asr_device]
+            if asr_compute_type:
+                command += ["--compute-type", asr_compute_type]
+            if forced_aligner:
+                command += ["--forced-aligner", forced_aligner]
+            run(*command)
         write_json(stage / "source.json", {
             "source": url or str(media),
             "media": source.name,
@@ -161,15 +196,40 @@ def cache_key(*values):
     return hashlib.sha256(json.dumps(values, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:24]
 
 
-def say(text, voice, rate, target):
+def say(text, voice, rate, target, *, backend="system", model=None, speaker="dylan",
+        language="Chinese", instruct="", device=None):
     if target.is_file():
         return
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         tmp = Path(tmp)
         (tmp / "speech.txt").write_text(text, encoding="utf-8")
-        run("say", "-v", voice, "-r", rate, "-f", tmp / "speech.txt", "-o", tmp / "voice.aiff")
-        run("ffmpeg", "-v", "error", "-i", tmp / "voice.aiff", "-ac", "1", "-ar", "48000",
-            "-c:a", "pcm_s16le", tmp / "voice.wav")
+        if backend == "qwen3":
+            import soundfile as sf
+            import torch
+            from qwen_tts import Qwen3TTSModel
+
+            target_model = model or "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
+            target_device = device or ("cuda:0" if torch.cuda.is_available() else "cpu")
+            if target_device.startswith("cuda") and not torch.cuda.is_available():
+                raise RuntimeError("Qwen3 TTS requested CUDA, but PyTorch cannot initialize the GPU driver.")
+            dtype = torch.float16 if target_device.startswith("cuda") else torch.float32
+            cache_key = (target_model, target_device, str(dtype))
+            tts = _TTS_MODELS.get(cache_key)
+            if tts is None:
+                tts = Qwen3TTSModel.from_pretrained(target_model, device_map=target_device, dtype=dtype)
+                _TTS_MODELS[cache_key] = tts
+            kwargs = {"text": text, "language": language, "speaker": speaker}
+            if instruct:
+                kwargs["instruct"] = instruct
+            wavs, sample_rate = tts.generate_custom_voice(**kwargs)
+            sf.write(tmp / "voice.wav", wavs[0], sample_rate)
+            run("ffmpeg", "-v", "error", "-i", tmp / "voice.wav", "-ac", "1", "-ar", "48000",
+                "-c:a", "pcm_s16le", tmp / "voice-48k.wav")
+            (tmp / "voice-48k.wav").replace(tmp / "voice.wav")
+        else:
+            run("say", "-v", voice, "-r", rate, "-f", tmp / "speech.txt", "-o", tmp / "voice.aiff")
+            run("ffmpeg", "-v", "error", "-i", tmp / "voice.aiff", "-ac", "1", "-ar", "48000",
+                "-c:a", "pcm_s16le", tmp / "voice.wav")
         (tmp / "voice.wav").replace(target)
 
 
@@ -215,15 +275,19 @@ def render_manim(shot, spec, assets):
     return target.name
 
 
-def timeline(lesson, spec, assets, voice, rate):
+def timeline(lesson, spec, assets, voice, rate, tts=None):
+    tts = tts or DEFAULT_TTS
     frame = 0
     shots = []
     for shot in lesson["shots"]:
         cues = []
         speech_frames = 0
         for cue in shot.get("cues", [shot]):
-            audio = f"voice-{cache_key(cue['speech'], voice, rate)}.wav"
-            say(cue["speech"], voice, rate, assets / audio)
+            audio = f"voice-{cache_key(cue['speech'], voice, rate, tts)}.wav"
+            say(cue["speech"], voice, rate, assets / audio, backend=tts.get("backend", "system"),
+                model=tts.get("model"), speaker=tts.get("speaker", "dylan"),
+                language=tts.get("language", "Chinese"), instruct=tts.get("instruct", ""),
+                device=tts.get("device"))
             with wave.open(str(assets / audio), "rb") as wav:
                 duration = wav.getnframes()
                 if duration == 0:
@@ -242,10 +306,21 @@ def timeline(lesson, spec, assets, voice, rate):
         shots.append(timed)
         frame += frames
     timing = {"fps": FPS, "width": WIDTH, "height": HEIGHT, "frames": frame, "shots": shots}
-    if lesson.get("music") == "original-ambient":
+    music = lesson.get("music")
+    if music == "original-ambient":
         target = assets / "original-ambient.wav"
         if not target.exists():
             compose_ambient(target)
+        timing["music"] = target.name
+    elif isinstance(music, str) and music:
+        # A recorded or generated bed: copy it into the asset dir so the timeline
+        # stays self-contained. Relative paths resolve against the lesson spec.
+        source = (spec.parent / music).resolve()
+        if not source.is_file():
+            raise FileNotFoundError(f"Background music not found: {source}")
+        target = assets / f"music{source.suffix}"
+        if not target.exists() or target.read_bytes() != source.read_bytes():
+            target.write_bytes(source.read_bytes())
         timing["music"] = target.name
     return timing
 
@@ -281,7 +356,7 @@ def inspect_video(video, timing):
             "resolution": [WIDTH, HEIGHT], "fps": FPS, "shots": len(timing["shots"])}
 
 
-def prepare_preview(spec, output, voice, rate):
+def prepare_preview(spec, output, voice, rate, tts=None):
     lesson = json.loads(spec.read_text(encoding="utf-8"))
     validate(lesson)
     output.mkdir(parents=True, exist_ok=True)
@@ -289,7 +364,7 @@ def prepare_preview(spec, output, voice, rate):
         fcntl.flock(lock, fcntl.LOCK_EX)
         assets = output / ".assets"
         assets.mkdir(exist_ok=True)
-        timing = timeline(lesson, spec, assets, voice, rate)
+        timing = timeline(lesson, spec, assets, voice, rate, tts)
         with tempfile.TemporaryDirectory(dir=output) as tmp:
             props = Path(tmp) / "preview-timeline.json"
             write_json(props, timing)
@@ -327,7 +402,7 @@ def check_duration(timing, bounds):
             raise ValueError(f"The timed lesson is {duration:.1f}s. The configured range is {bounds[0]}–{bounds[1]}s.")
 
 
-def build(spec, output, voice, rate, browser, concurrency, plate_export=False, duration_bounds=None):
+def build(spec, output, voice, rate, browser, concurrency, plate_export=False, duration_bounds=None, tts=None):
     lesson = json.loads(spec.read_text(encoding="utf-8"))
     validate(lesson)
     output.mkdir(parents=True, exist_ok=True)
@@ -335,7 +410,7 @@ def build(spec, output, voice, rate, browser, concurrency, plate_export=False, d
         fcntl.flock(lock, fcntl.LOCK_EX)
         assets = output / ".assets"
         assets.mkdir(exist_ok=True)
-        timing = timeline(lesson, spec, assets, voice, rate)
+        timing = timeline(lesson, spec, assets, voice, rate, tts)
         check_duration(timing, duration_bounds)
         with tempfile.TemporaryDirectory(dir=output) as tmp:
             stage = Path(tmp)
@@ -386,7 +461,15 @@ def main():
     ingest.add_argument("--transcript", type=Path)
     ingest.add_argument("--subtitle-langs", default="en,en-orig,en-GB",
                         help="Comma-separated YouTube subtitle languages.")
-    ingest.add_argument("--asr-model", help="Faster Whisper model name or local directory.")
+    ingest.add_argument("--asr-model", default="large-v3",
+                        help="ASR model name or local directory. Defaults to large-v3.")
+    ingest.add_argument("--asr-backend", choices=("faster-whisper", "qwen3"), default="faster-whisper")
+    ingest.add_argument("--asr-language")
+    ingest.add_argument("--asr-profile", choices=("default", "nordic-english"), default=None)
+    ingest.add_argument("--asr-initial-prompt")
+    ingest.add_argument("--asr-device")
+    ingest.add_argument("--asr-compute-type")
+    ingest.add_argument("--asr-forced-aligner")
     check = sub.add_parser("validate", help="Validate the teaching and shot specification.")
     check.add_argument("spec", type=Path)
     render = sub.add_parser("build", help="Synthesize, render and check a lesson.")
@@ -414,12 +497,17 @@ def main():
     elif args.command == "ingest":
         record_source(args.destination.resolve(), media=args.media, url=args.url,
                       transcript=args.transcript, model=args.asr_model,
+                      asr_backend=args.asr_backend, asr_language=args.asr_language,
+                      asr_profile=args.asr_profile, asr_initial_prompt=args.asr_initial_prompt,
+                      asr_device=args.asr_device, asr_compute_type=args.asr_compute_type,
+                      forced_aligner=args.asr_forced_aligner,
                       subtitle_languages=args.subtitle_langs)
     elif args.command == "validate":
         validate(json.loads(args.spec.read_text(encoding="utf-8")))
         print("Lesson specification validated.")
     elif args.command == "build":
-        build(args.spec.resolve(), args.output.resolve(), args.voice, args.rate, args.browser, args.concurrency, args.plate_export)
+        build(args.spec.resolve(), args.output.resolve(), args.voice, args.rate, args.browser, args.concurrency,
+              args.plate_export)
     elif args.command == "preview":
         prepare_preview(args.spec.resolve(), args.output.resolve(), args.voice, args.rate)
     elif args.command == "studio":
@@ -431,9 +519,10 @@ def main():
             with tempfile.TemporaryDirectory() as tmp:
                 source = Path(tmp) / "source.wav"
                 say(FIXTURES.joinpath("source.txt").read_text(encoding="utf-8"),
-                    args.voice, args.rate, source)
+                    args.voice, args.rate, source, **DEFAULT_TTS)
                 record_source(output / "source", media=source, transcript=FIXTURES / "source.txt")
-        build(FIXTURES / "lesson.json", output, args.voice, args.rate, args.browser, args.concurrency)
+        build(FIXTURES / "lesson.json", output, args.voice, args.rate, args.browser, args.concurrency,
+              tts=DEFAULT_TTS)
 
 
 if __name__ == "__main__":

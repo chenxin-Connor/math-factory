@@ -7,12 +7,21 @@ import tempfile
 from pathlib import Path
 
 from pipeline import (
-    ROOT, build, check_duration, inspect_video, open_studio, prepare_preview, probe,
+    DEFAULT_TTS, ROOT, build, check_duration, inspect_video, open_studio, prepare_preview, probe,
     record_source, required_text, run, subtitle_text, validate, write_json,
 )
 from knowledge_base import build_knowledge_base
 
 DEFAULT_MODEL = ROOT / "asr/models/large-v3"
+
+
+def configured_model(value, folder, fallback):
+    if not value:
+        return fallback
+    candidate = Path(value)
+    if candidate.is_absolute() or value.startswith(".") or (folder / candidate).exists():
+        return (folder / candidate).resolve()
+    return value
 
 
 def add_course_command(subparsers):
@@ -67,10 +76,27 @@ def source_archive(archive, reference, folder):
             and (file.name.startswith(("transcript.", "asr.")) or file.suffix == ".vtt")
         )
         if not any(name in transcripts for name in ("transcript.md", "transcript.txt", "transcript.srt", "transcript.vtt", "asr.json")):
-            model = (folder / reference["asr_model"]).resolve() if reference.get("asr_model") else DEFAULT_MODEL
+            model = configured_model(
+                reference.get("asr_model"), folder,
+                "Qwen/Qwen3-ASR-1.7B" if reference.get("asr_backend") == "qwen3" else DEFAULT_MODEL,
+            )
             with tempfile.TemporaryDirectory(dir=archive) as tmp:
-                run(sys.executable, ROOT / "asr/transcribe.py", audio, "--model", model,
-                    "--word-timestamps", "--out-prefix", Path(tmp) / "asr")
+                command = [sys.executable, ROOT / "asr/transcribe.py", audio,
+                           "--backend", reference.get("asr_backend", "faster-whisper"),
+                           "--model", model, "--word-timestamps", "--out-prefix", Path(tmp) / "asr"]
+                if reference.get("asr_language"):
+                    command += ["--language", reference["asr_language"]]
+                if reference.get("asr_profile"):
+                    command += ["--profile", reference["asr_profile"]]
+                if reference.get("asr_initial_prompt"):
+                    command += ["--initial-prompt", reference["asr_initial_prompt"]]
+                if reference.get("asr_forced_aligner"):
+                    command += ["--forced-aligner", reference["asr_forced_aligner"]]
+                if reference.get("asr_device"):
+                    command += ["--device", reference["asr_device"]]
+                if reference.get("asr_compute_type"):
+                    command += ["--compute-type", reference["asr_compute_type"]]
+                run(*command)
                 for file in Path(tmp).glob("asr.*"):
                     file.replace(archive / file.name)
                     if file.name not in transcripts:
@@ -83,7 +109,7 @@ def source_archive(archive, reference, folder):
             "transcripts": [str(archive / name) for name in metadata["transcripts"]]}
 
 
-def verify_export(output, lesson, bounds, reference, readback, model, knowledge_path=None):
+def verify_export(output, lesson, bounds, reference, readback, model, knowledge_path=None, spec=None):
     from course_qc import motion_check, narration_check
 
     movie = output / "lesson.mp4"
@@ -104,6 +130,14 @@ def verify_export(output, lesson, bounds, reference, readback, model, knowledge_
         "narration": narration_check(run, movie, timed, output / ".assets"),
         "manim": motion_check(run, movie, timed),
     }
+    if spec is not None:
+        from layout_qc import layout_check
+
+        layout = layout_check(spec, timed)
+        report["layout"] = layout
+        if layout["problems"]:
+            raise ValueError("Layout check failed: " + "; ".join(
+                f"{item['shot']} {item['kind']} {item.get('a', '')}" for item in layout["problems"]))
     if knowledge_path is not None:
         manifest = knowledge_path / "kb-manifest.json"
         if not manifest.is_file():
@@ -122,8 +156,22 @@ def verify_export(output, lesson, bounds, reference, readback, model, knowledge_
     if readback:
         target = output / "readback"
         target.mkdir(exist_ok=True)
-        run(sys.executable, ROOT / "asr/transcribe.py", movie, "--model", model,
-            "--word-timestamps", "--out-prefix", target / "spoken")
+        command = [sys.executable, ROOT / "asr/transcribe.py", movie,
+                   "--backend", reference.get("asr_backend", "faster-whisper"),
+                   "--model", model, "--word-timestamps", "--out-prefix", target / "spoken"]
+        if reference.get("asr_language"):
+            command += ["--language", reference["asr_language"]]
+        if reference.get("asr_profile"):
+            command += ["--profile", reference["asr_profile"]]
+        if reference.get("asr_initial_prompt"):
+            command += ["--initial-prompt", reference["asr_initial_prompt"]]
+        if reference.get("asr_forced_aligner"):
+            command += ["--forced-aligner", reference["asr_forced_aligner"]]
+        if reference.get("asr_device"):
+            command += ["--device", reference["asr_device"]]
+        if reference.get("asr_compute_type"):
+            command += ["--compute-type", reference["asr_compute_type"]]
+        run(*command)
         report["audio_readback"] = str(target / "spoken.json")
     atomic_json(output / "production-qc.json", report)
     print(output / "production-qc.json")
@@ -159,6 +207,7 @@ def execute_course(args):
     render = config.get("render", {})
     voice = render.get("voice", "Tingting")
     rate = render.get("rate", 185)
+    tts = {**DEFAULT_TTS, **render.get("tts", {})}
     bounds = config.get("duration_seconds")
     if bounds is not None and (
         not isinstance(bounds, list) or len(bounds) != 2
@@ -183,7 +232,7 @@ def execute_course(args):
     validate(lesson)
     validate_knowledge_alignment(lesson, knowledge_path)
     if args.stage in ("preview", "studio"):
-        prepare_preview(spec, output, voice, rate)
+        prepare_preview(spec, output, voice, rate, tts)
         check_duration(read_json(output / "preview-timeline.json"), bounds)
         if args.stage == "studio":
             open_studio(output, args.port, args.no_open)
@@ -191,10 +240,20 @@ def execute_course(args):
     if args.stage == "build":
         browser = args.browser.resolve() if args.browser else None
         build(spec, output, voice, rate, browser, render.get("concurrency", 6),
-              plate_export=render.get("plate_export", True), duration_bounds=bounds)
-    model = (folder / reference["asr_model"]).resolve() if reference.get("asr_model") else DEFAULT_MODEL
+              plate_export=render.get("plate_export", True), duration_bounds=bounds, tts=tts)
+    model = configured_model(
+        reference.get("asr_model"), folder,
+        "Qwen/Qwen3-ASR-1.7B" if reference.get("asr_backend") == "qwen3" else DEFAULT_MODEL,
+    )
     with (output / ".lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         if args.stage == "build":
             atomic_json(output / "preview-timeline.json", read_json(output / "timeline.json"))
-        verify_export(output, lesson, bounds, materials, args.readback, model, knowledge_path)
+        verification_reference = {**materials, "asr_backend": reference.get("asr_backend", "faster-whisper"),
+                                  "asr_forced_aligner": reference.get("asr_forced_aligner"),
+                                  "asr_device": reference.get("asr_device"),
+                                  "asr_compute_type": reference.get("asr_compute_type"),
+                                  "asr_language": reference.get("asr_language"),
+                                  "asr_profile": reference.get("asr_profile"),
+                                  "asr_initial_prompt": reference.get("asr_initial_prompt")}
+        verify_export(output, lesson, bounds, verification_reference, args.readback, model, knowledge_path, spec)

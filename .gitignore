@@ -1,8 +1,10 @@
 .DS_Store
 .venv/
+.conda-env/
 __pycache__/
 code/remotion/node_modules/
 newvideo/*
 originvideo/*/
 asr/models/
 obsidian/*/
+media/

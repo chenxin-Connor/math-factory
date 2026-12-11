@@ -2,6 +2,7 @@
 import json
 import math
 import os
+import subprocess
 from pathlib import Path
 
 from manim import (
@@ -10,18 +11,38 @@ from manim import (
     Square, Star, SurroundingRectangle, Text, Transform, Triangle, UP, VGroup, Write, config,
 )
 
-PAPER = "#101f33"
-FIELD = "#172c44"
-LINE = "#35536c"
-INK = "#f5f5ed"
-MUTED = "#b4c3d4"
-MINT = "#68e1c2"
-GOLD = "#ffd287"
-CORAL = "#ff9e88"
+PAPER = "#0b1626"
+FIELD = "#122239"
+PANEL = "#0f1e32"
+LINE = "#2b4664"
+RULE = "#1d3550"
+INK = "#f2f6fb"
+MUTED = "#9fb3c8"
+DIM = "#6b8199"
+MINT = "#5ee6c0"
+GOLD = "#ffc978"
+CORAL = "#ff9b86"
+BLUE = "#8fb8ff"
+
+
+def _available(*candidates):
+    """Pick the first font family that fontconfig actually has installed."""
+    for family in candidates:
+        found = subprocess.run(
+            ["fc-match", "-f", "%{family}", family],
+            capture_output=True, text=True,
+        ).stdout.split(",")[0].strip()
+        if found == family:
+            return family
+    return candidates[-1]
+
+
+_CJK = _available("PingFang SC", "Noto Sans CJK SC", "Noto Sans")
+_MATH = _available("STIX Two Math", "DejaVu Sans")
 
 
 def words(value, size=42, color=INK, math_font=False):
-    result = Text(value, font="STIX Two Math" if math_font else "PingFang SC", font_size=size, color=color)
+    result = Text(value, font=_MATH if math_font else _CJK, font_size=size, color=color)
     if result.width > 11.4:
         result.scale_to_fit_width(11.4)
     return result
@@ -80,20 +101,27 @@ class LessonMotion(Scene):
             self.wait(frames / config.frame_rate)
 
     def decor(self):
-        rules = VGroup()
-        for y in (2.48, -2.66):
-            rules.add(Line(LEFT * 6.26 + UP * y, RIGHT * 6.26 + UP * y, color=LINE, stroke_width=1.3))
-        # Keep the distributed dot grid soft so it reads behind formulas.
-        dots = VGroup(*(Dot([x * 0.55, y * 0.47, 0], radius=0.012, color=LINE)
-                        for x in range(-11, 12) for y in range(-4, 5)))
-        overline = words(f"集合论  /  {self.board['chapter']}", 22, MINT).move_to(LEFT * 6.2 + UP * 3.56, aligned_edge=LEFT)
-        headline = words(self.shot["headline"], 43).move_to(LEFT * 6.2 + UP * 3.0, aligned_edge=LEFT)
+        """Quiet frame: hairline grid, chapter rail and a single accent rule under the title."""
+        frame_h = config.frame_height
+        frame_w = config.frame_width
+        top = frame_h / 2 - 0.42
+        # Faint isometric dot lattice, only in the body area so titles stay clean.
+        dots = VGroup(*(Dot([x * 0.72, y * 0.72, 0], radius=0.0085, color="#1a3450")
+                        for x in range(-9, 10) for y in range(-4, 3)))
+        overline = words(f"{self.board['chapter']}", 21, MINT).move_to(
+            LEFT * 6.36 + UP * (frame_h / 2 - 0.52), aligned_edge=LEFT)
+        headline = words(self.shot["headline"], 40, INK).move_to(
+            LEFT * 6.36 + UP * (frame_h / 2 - 1.04), aligned_edge=LEFT)
+        accent = Line(LEFT * 6.36 + UP * (frame_h / 2 - 1.52),
+                      LEFT * 6.36 + RIGHT * 0.62 + UP * (frame_h / 2 - 1.52),
+                      color=MINT, stroke_width=3)
         indicators = VGroup(*(
-            Line(LEFT * 0.12, RIGHT * 0.12, stroke_width=4,
-                 color=MINT if i < self.board["part"] else LINE)
+            Line(LEFT * 0.115, RIGHT * 0.115, stroke_width=4,
+                 color=MINT if i < self.board["part"] else "#2c4763")
             for i in range(self.board["total"])
-        )).arrange(RIGHT, buff=0.10).move_to(RIGHT * 6.19 + UP * 3.55, aligned_edge=RIGHT)
-        self.add(dots, rules, overline, indicators, headline)
+        )).arrange(RIGHT, buff=0.11).move_to(RIGHT * 6.36 + UP * (frame_h / 2 - 0.55), aligned_edge=RIGHT)
+        rule = Line(LEFT * 6.36 + DOWN * 3.36, RIGHT * 6.36 + DOWN * 3.36, color=RULE, stroke_width=1.2)
+        self.add(dots, overline, headline, accent, indicators, rule)
 
     def shape(self, index):
         geometry = (Circle(radius=0.47), Triangle().scale(0.59), Square(side_length=0.89))[index]
@@ -102,17 +130,18 @@ class LessonMotion(Scene):
         return VGroup(geometry, words(("圆", "三角形", "正方形")[index], 26, MUTED).next_to(geometry, DOWN, buff=0.24))
 
     def membership(self, kind):
-        boundary = outline(7.2, 2.5, MINT, opacity=0.60).move_to(LEFT * 1.82)
-        mark = formula("M", 40).next_to(boundary, UP, buff=0.14).align_to(boundary, LEFT)
-        tiles = VGroup(*(self.shape(i) for i in range(3))).arrange(RIGHT, buff=1.05).move_to(boundary)
+        """Left: the set and its members. Right: the claim, with clear air between columns."""
+        boundary = outline(7.1, 2.62, MINT, opacity=0.55).move_to(LEFT * 2.62 + UP * 0.30)
+        mark = formula("M", 38).next_to(boundary, UP, buff=0.12).align_to(boundary, LEFT)
+        tiles = VGroup(*(self.shape(i) for i in range(3))).arrange(RIGHT, buff=1.02).move_to(boundary)
         if kind == "group":
             is_intro = self.shot["id"] == "p02-01"
             if is_intro:
                 for i, tile in enumerate(tiles):
-                    tile.shift(UP * 1.02 + RIGHT * (0.58 * (i-1)))
+                    tile.shift(UP * 1.02 + RIGHT * (0.58 * (i - 1)))
                 self.play(*(FadeIn(tile, shift=UP * 0.14) for tile in tiles), run_time=0.65)
                 self.cue(1, 0.17)
-                self.play(Create(boundary), *(tile.animate.shift(DOWN * 1.02 + LEFT * (0.58 * (i-1)))
+                self.play(Create(boundary), *(tile.animate.shift(DOWN * 1.02 + LEFT * (0.58 * (i - 1)))
                                                for i, tile in enumerate(tiles)), run_time=1.1)
                 self.remove(*tiles)
                 self.add(boundary, tiles)
@@ -121,7 +150,8 @@ class LessonMotion(Scene):
                 self.add(boundary, mark, tiles)
                 self.cue(1)
                 self.play(Indicate(tiles, color=MINT, scale_factor=1.08), run_time=0.95)
-            note = words("不同对象 → 一个整体", 31, MINT).move_to(RIGHT * 3.73)
+            note = words("不同对象\n→ 一个整体", 30, MINT, math_font=False)
+            note.move_to(RIGHT * 4.62 + UP * 0.30)
             self.play(FadeIn(note, shift=LEFT * 0.22), run_time=0.55)
             return
 
@@ -129,26 +159,26 @@ class LessonMotion(Scene):
         focus = tiles[0][0]
         subject, relation, color = "圆", "∈ M", MINT
         if kind == "nonmember":
-            star = Star(n=5, outer_radius=0.54, color=CORAL).set_stroke(CORAL, width=4).set_fill(CORAL, opacity=0.26)
-            star.move_to(RIGHT * 3.95 + UP * 0.79)
-            exterior = words("五角星", 25, CORAL).next_to(star, UP, buff=0.21)
+            star = Star(n=5, outer_radius=0.50, color=CORAL).set_stroke(CORAL, width=4).set_fill(CORAL, opacity=0.24)
+            star.move_to(RIGHT * 4.62 + UP * 1.22)
+            exterior = words("五角星", 24, CORAL).next_to(star, UP, buff=0.18)
             self.play(FadeIn(star, shift=LEFT * 1.10), Write(exterior), run_time=0.8)
             focus = star
             subject, relation, color = "五角星", "∉ M", CORAL
 
-        query = formula("∈ M ?" if kind == "member" else "∉ M ?", 64, GOLD)
-        query.move_to(RIGHT * 3.98 + DOWN * (0.72 if kind == "nonmember" else 0))
+        query = formula("∈ M ?" if kind == "member" else "∉ M ?", 58, GOLD)
+        query.move_to(RIGHT * 4.62 + DOWN * 0.36)
         self.play(FadeIn(query, shift=DOWN * 0.18), run_time=0.52)
-        ring = SurroundingRectangle(focus, buff=0.17, color=GOLD if kind == "member" else CORAL,
-                                    corner_radius=0.18, stroke_width=3)
+        ring = SurroundingRectangle(focus, buff=0.15, color=GOLD if kind == "member" else CORAL,
+                                    corner_radius=0.14, stroke_width=3)
         self.cue(1, 0.1)
         self.play(Create(ring), Indicate(focus, scale_factor=1.13, color=GOLD), run_time=0.75)
-        resolved = VGroup(words(subject, 42, color), formula(relation, 63, color))
-        resolved.arrange(RIGHT, buff=0.15).move_to(query)
+        resolved = VGroup(words(subject, 34, color), formula(relation, 56, color))
+        resolved.arrange(RIGHT, buff=0.12).move_to(query)
         self.play(FadeOut(query), FadeIn(resolved, shift=UP * 0.17), run_time=0.57)
         if "⇔" in " ".join(self.board["items"]):
             self.cue(2)
-            negation = formula("x ∉ M  ⇔  ¬(x ∈ M)", 62, GOLD).move_to(DOWN * 2.02)
+            negation = formula("x ∉ M  ⇔  ¬(x ∈ M)", 52, GOLD).move_to(DOWN * 2.66)
             self.play(Write(negation), run_time=0.7)
 
     def reorder(self, equality):

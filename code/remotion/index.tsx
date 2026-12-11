@@ -35,28 +35,27 @@ const Scene: React.FC<{shot: Shot; plateOnly?: boolean}> = ({shot, plateOnly}) =
   const clip = shot.video ? (plateOnly ? <div /> : <OffthreadVideo src={staticFile(shot.video)} muted style={{width: "100%", height: "100%", objectFit: "contain"}} />) : undefined;
   const fullScene = shot.manim_full_frame && shot.video;
   return (
-    <AbsoluteFill style={{background: fullScene && plateOnly ? "transparent" : "#101825", color: "#edf4ff", fontFamily: "PingFang SC, Noto Sans CJK SC, sans-serif"}}>
+    <AbsoluteFill style={{background: fullScene && plateOnly ? "transparent" : "#0b1626", color: "#f2f6fb", fontFamily: '"PingFang SC", "Noto Sans CJK SC", sans-serif'}}>
       {fullScene ? clip : shot.course_board
         ? <CourseBoard board={shot.course_board} title={shot.headline} cueStarts={cues.map((cue) => cue.from)}>{clip}</CourseBoard>
         : clip ?? <TitleReveal text={shot.headline} />}
       {cues.map((cue) => (
         <Sequence key={cue.from} from={cue.from} durationInFrames={cue.frames}>
           {!plateOnly && <Audio src={staticFile(cue.audio)} />}
-          <div style={{position: "absolute", bottom: shot.course_board ? 33 : "7%", left: shot.course_board ? "9%" : "10%", right: shot.course_board ? "9%" : "10%", textAlign: "center"}}>
-            <span style={{display: "inline-block", background: fullScene ? "#0b111c" : shot.course_board ? "#142b2b" : "#101825", borderRadius: shot.course_board ? 11 : 10, padding: shot.course_board ? "10px 19px" : "10px 18px", fontSize: shot.course_board ? 27 : 30, lineHeight: shot.course_board ? 1.4 : undefined, border: fullScene ? "1px solid #28414b" : undefined}}>
-              {cue.caption}
-            </span>
-          </div>
         </Sequence>
       ))}
     </AbsoluteFill>
   );
 };
 
+const MUSIC_VOLUME = 0.12;
+
 const Music: React.FC<{file: string}> = ({file}) => {
   const {fps, durationInFrames} = useVideoConfig();
+  // Fade in over the first second and out over the last three, so the bed never
+  // starts or stops abruptly. The bed itself is pre-levelled to about -26 LUFS.
   return <Audio src={staticFile(file)} loop loopVolumeCurveBehavior="extend" volume={(frame) => interpolate(
-    frame, [0, fps, durationInFrames - 3 * fps, durationInFrames - 1], [0, 0.16, 0.16, 0],
+    frame, [0, fps, durationInFrames - 3 * fps, durationInFrames - 1], [0, MUSIC_VOLUME, MUSIC_VOLUME, 0],
     {extrapolateLeft: "clamp", extrapolateRight: "clamp"},
   )} />;
 };

@@ -1,0 +1,598 @@
+"""Full-frame Manim scenes for the approximation theorem lesson.
+
+Visual language follows lesson one: dark ink canvas, mint accent, quiet grid.
+Real function plots are sampled from the actual mollifier so the shapes are
+mathematically faithful, not decorative.
+"""
+import json
+import math
+import os
+import subprocess
+from pathlib import Path
+
+import numpy as np
+from manim import (
+    Arrow, Axes, Create, DashedLine, Dot, DOWN, FadeIn, FadeOut, GrowArrow, LEFT, Line,
+    MathTex, Polygon, RIGHT, Transform, RoundedRectangle, Scene, SurroundingRectangle, Text, ThreeDAxes,
+    ThreeDScene, UP, VGroup, VMobject, Write, config, DEGREES,
+)
+
+PAPER = "#0b1626"
+FIELD = "#122239"
+PANEL = "#0f1e32"
+LINE = "#2b4664"
+RULE = "#1d3550"
+INK = "#f2f6fb"
+MUTED = "#9fb3c8"
+DIM = "#6b8199"
+MINT = "#5ee6c0"
+GOLD = "#ffc978"
+CORAL = "#ff9b86"
+BLUE = "#8fb8ff"
+
+
+def _available(*candidates):
+    for family in candidates:
+        found = subprocess.run(
+            ["fc-match", "-f", "%{family}", family], capture_output=True, text=True,
+        ).stdout.split(",")[0].strip()
+        if found == family:
+            return family
+    return candidates[-1]
+
+
+_CJK = _available("PingFang SC", "Noto Sans CJK SC", "Noto Sans")
+_MATH = _available("STIX Two Math", "DejaVu Sans")
+
+
+def words(value, size=38, color=INK, math=False):
+    result = Text(value, font=_MATH if math else _CJK, font_size=size, color=color)
+    if result.width > 11.6:
+        result.scale_to_fit_width(11.6)
+    return result
+
+
+def formula(tex_source, size=48, color=MINT):
+    """Typeset real LaTeX. Manim runs latex -> dvi -> dvisvgm -> vector paths."""
+    result = MathTex(tex_source, font_size=size, color=color)
+    if result.width > 11.6:
+        result.scale_to_fit_width(11.6)
+    return result
+
+
+def area_under(axes, fn, x0, x1, color=GOLD, opacity=0.22):
+    """Filled region under a sampled curve, drawn as a closed polygon."""
+    xs = np.linspace(x0, x1, 120)
+    top = [axes.c2p(x, fn(x)) for x in xs]
+    base = [axes.c2p(x1, 0), axes.c2p(x0, 0)]
+    return Polygon(*top, *base, color=color, stroke_width=0).set_fill(color, opacity=opacity)
+
+
+def panel(width, height, color=LINE, fill=PANEL):
+    return RoundedRectangle(width=width, height=height, corner_radius=0.16,
+                           color=color, stroke_width=2).set_fill(fill, opacity=1)
+
+
+def eta_1d(x):
+    """exp(-1/(1-|x|^2)) for |x| < 1, else 0. Peak value is e^{-1} ~ 0.368."""
+    t = 1.0 - x * x
+    return math.exp(-1.0 / t) if t > 0 else 0.0
+
+
+def eta_1d_scaled(x, k):
+    return eta_1d(k * x) * k
+
+
+class LessonMotion(Scene):
+    def construct(self):
+        self.shot = json.loads(Path(os.environ["LESSON_SHOT"]).read_text(encoding="utf-8"))
+        self.board = self.shot["course_board"]
+        self.camera.background_color = PAPER
+        self.decor()
+        diagram = self.shot.get("visual", {}).get("diagram", "steps")
+        handler = getattr(self, "diagram_" + diagram.replace("-", "_"), None)
+        if handler:
+            handler()
+        else:
+            self.steps()
+
+    # ── timing helpers ───────────────────────────────────────────────────
+    def cue(self, index, offset=0.15):
+        cues = self.shot["cue_timing"]
+        if index >= len(cues):
+            return
+        cue = cues[index]
+        target = (cue["from"] + cue["frames"] * offset) / config.frame_rate
+        frames = math.floor((target - self.renderer.time) * config.frame_rate + 1e-7)
+        if frames >= 1:
+            self.wait(frames / config.frame_rate)
+
+    # ── shared frame ─────────────────────────────────────────────────────
+    def decor(self):
+        fh = config.frame_height
+        dots = VGroup(*(Dot([x * 0.72, y * 0.72, 0], radius=0.0085, color="#1a3450")
+                        for x in range(-9, 10) for y in range(-4, 3)))
+        chapter = words(self.board["chapter"], 21, MINT).move_to(
+            LEFT * 6.36 + UP * (fh / 2 - 0.52), aligned_edge=LEFT)
+        headline = words(self.shot["headline"], 40, INK).move_to(
+            LEFT * 6.36 + UP * (fh / 2 - 1.04), aligned_edge=LEFT)
+        accent = Line(LEFT * 6.36 + UP * (fh / 2 - 1.52),
+                      LEFT * 6.36 + RIGHT * 0.62 + UP * (fh / 2 - 1.52), color=MINT, stroke_width=3)
+        indicators = VGroup(*(
+            Line(LEFT * 0.115, RIGHT * 0.115, stroke_width=4,
+                 color=MINT if i < self.board["part"] else "#2c4763")
+            for i in range(self.board["total"])
+        )).arrange(RIGHT, buff=0.11).move_to(RIGHT * 6.36 + UP * (fh / 2 - 0.55), aligned_edge=RIGHT)
+        rule = Line(LEFT * 6.36 + DOWN * 3.36, RIGHT * 6.36 + DOWN * 3.36, color=RULE, stroke_width=1.2)
+        self.add(dots, chapter, headline, accent, indicators, rule)
+
+    # ── 1 opening ─────────────────────────────────────────────────────────
+    def diagram_opening(self):
+        """A jagged continuous curve, then the smooth approximant hugging it."""
+        axes = Axes(x_range=[-3.6, 3.6, 1], y_range=[-1.6, 1.6, 1],
+                    x_length=8.4, y_length=3.5,
+                    axis_config={"color": LINE, "stroke_width": 2, "include_ticks": False},
+                    ).move_to(DOWN * 0.72)
+        x = np.linspace(-3.2, 3.2, 400)
+        jag = 0.42 * np.sin(6 * x) + 0.26 * np.sin(13 * x + 0.7) + 0.12 * np.cos(23 * x)
+        smooth = 0.42 * np.sin(6 * x) + 0.26 * np.sin(13 * x + 0.7)
+        rough = VMobject(color=BLUE, stroke_width=3.2)
+        rough.set_points_smoothly([axes.c2p(t, v) for t, v in zip(x, jag)])
+        fine = VMobject(color=MINT, stroke_width=3.4)
+        fine.set_points_smoothly([axes.c2p(t, v) for t, v in zip(x, smooth)])
+        self.add(axes)
+        self.cue(0, 0.18)
+        self.play(Create(rough), run_time=1.0)
+        label_rough = words("连续 f", 26, BLUE)
+        self.add(label_rough.move_to(LEFT * 4.6 + UP * 1.18))
+        self.cue(1, 0.25)
+        self.play(Create(fine), run_time=1.0)
+        label_fine = words("光滑 g", 26, MINT).move_to(LEFT * 4.6 + UP * 0.62)
+        self.play(FadeIn(label_fine, shift=RIGHT * 0.15), run_time=0.5)
+        gap = formula(r"\| f - g \|_{\infty,A} \;\longrightarrow\; 0", 40, GOLD).move_to(UP * 1.98)
+        self.play(Write(gap), run_time=0.8)
+
+    # ── 2 mollifier ───────────────────────────────────────────────────────
+    def _eta_axes(self, y_max=0.62, x_len=8.0, y_len=2.9):
+        return Axes(x_range=[-1.55, 1.55, 0.5], y_range=[0, y_max, 0.5],
+                    x_length=x_len, y_length=y_len,
+                    tips=False,
+                    axis_config={"color": LINE, "stroke_width": 2, "include_ticks": True,
+                                 "tick_size": 0.05},
+                    ).move_to(DOWN * 0.85)
+
+    def _eta_curve(self, axes, scale=1.0, color=MINT, k=1.0, width=3.6):
+        xs = np.linspace(-1.6, 1.6, 600)
+        pts = [axes.c2p(x, eta_1d_scaled(x * scale, k) * scale) for x in xs]
+        pts = [p for p in pts if p[1] >= axes.c2p(0, 0)[1] - 1]
+        from manim import VMobject
+        curve = VMobject(color=color, stroke_width=width)
+        curve.set_points_smoothly(pts)
+        return curve
+
+    def diagram_mollifier_sketch(self):
+        axes = self._eta_axes(0.62)
+        xs = np.linspace(-1.5, 1.5, 400)
+        peak = 1.0
+        from manim import VMobject
+        pts = [axes.c2p(x, eta_1d(x)) for x in xs]
+        curve = VMobject(color=MINT, stroke_width=3.8)
+        curve.set_points_smoothly(pts)
+        self.add(axes)
+        self.cue(0, 0.3)
+        self.play(Create(curve), run_time=1.4)
+        support = Line(axes.c2p(-1, -0.045), axes.c2p(1, -0.045), color=GOLD, stroke_width=4)
+        self.play(Create(support), run_time=0.6)
+        sup_label = words("支集", 24, GOLD).next_to(support, DOWN, buff=0.16)
+        self.play(FadeIn(sup_label), run_time=0.4)
+        self.cue(1, 0.4)
+        tags = VGroup(words("光滑", 25, MINT), words("非负", 25, MUTED), words("支集紧", 25, GOLD))
+        tags.arrange(RIGHT, buff=0.7).move_to(UP * 1.74)
+        self.play(FadeIn(tags, shift=DOWN * 0.12), run_time=0.6)
+
+    def diagram_exp_flat(self):
+        """Log-scale race: e^{-1/t} dives far below any polynomial as t -> 0+."""
+        axes = Axes(
+            x_range=[0.05, 1.0, 0.25], y_range=[-8, 0, 2],
+            x_length=7.6, y_length=3.4, tips=False,
+            axis_config={"color": LINE, "stroke_width": 2, "include_ticks": True, "tick_size": 0.05},
+        ).move_to(DOWN * 0.42)
+        xs = np.linspace(0.05, 1.0, 420)
+
+        def log_curve(fn, color, width=3.4):
+            points = [axes.c2p(t, math.log10(max(fn(t), 1e-12))) for t in xs]
+            vm = VMobject(color=color, stroke_width=width)
+            vm.set_points_smoothly(points)
+            return vm
+
+        exp_curve = log_curve(lambda t: math.exp(-1 / t), MINT)
+        poly_curve = log_curve(lambda t: t ** 3, CORAL)
+        self.add(axes)
+
+        # log-scale tick labels, so the dive is readable as orders of magnitude
+        for exponent in (0, -2, -4, -6, -8):
+            tick = MathTex(rf"10^{{{exponent}}}", font_size=22, color=MUTED)
+            tick.next_to(axes.c2p(0.05, exponent), LEFT, buff=0.12)
+            self.add(tick)
+
+        label_exp = MathTex(r"e^{-1/t}", font_size=34, color=MINT).move_to(UP * 1.72 + LEFT * 2.1)
+        label_poly = MathTex(r"t^{3}", font_size=30, color=CORAL).move_to(UP * 1.72 + RIGHT * 1.1)
+        self.play(Write(label_exp), run_time=0.5)
+        self.play(Create(exp_curve), run_time=1.3)
+        self.cue(1, 0.35)
+        self.play(Write(label_poly), Create(poly_curve), run_time=0.9)
+        note = words("横轴为 t，纵轴取对数：指数一路跌到 10 的负八次方以下", 24, GOLD)
+        note.move_to(DOWN * 2.88)
+        self.play(FadeIn(note, shift=UP * 0.1), run_time=0.55)
+
+    def diagram_mollifier_piecewise(self):
+        """The definition as one real cases expression, centred and large."""
+        self.cue(0, 0.10)
+        definition = MathTex(
+            r"\eta(x) \; := \; \begin{cases}"
+            r" c \cdot e^{\frac{1}{\|x\|^{2}-1}}, & \|x\| < 1 \\[10pt]"
+            r" 0, & \|x\| \ge 1"
+            r" \end{cases}",
+            font_size=46, color=MINT,
+        ).move_to(UP * 0.30)
+        if definition.width > 11.2:
+            definition.scale_to_fit_width(11.2)
+        self.play(Write(definition), run_time=1.4)
+        self.cue(1, 0.30)
+        note = words("分母在边界内为负，指数把函数压向零", 25, GOLD).move_to(DOWN * 2.28)
+        self.play(FadeIn(note, shift=UP * 0.1), run_time=0.5)
+        tags = VGroup(MathTex(r"C^{\infty}", font_size=30, color=MINT),
+                     words("支集紧", 26, GOLD))
+        tags.arrange(RIGHT, buff=0.8).move_to(DOWN * 2.92)
+        self.play(FadeIn(tags), run_time=0.4)
+
+    def diagram_normalize(self):
+        """Area under the bump equals one."""
+        axes = self._eta_axes(0.62)
+        from manim import VMobject
+        xs = np.linspace(-1.5, 1.5, 400)
+        curve = VMobject(color=MINT, stroke_width=3.8)
+        curve.set_points_smoothly([axes.c2p(x, eta_1d(x)) for x in xs])
+        self.add(axes, curve)
+        self.cue(0, 0.2)
+        fill = area_under(axes, eta_1d, -1, 1, GOLD, 0.18)
+        self.play(FadeIn(fill), run_time=0.9)
+        self.add(axes)
+        self.cue(1, 0.12)
+        label = formula(r"\int_{\mathbb{R}^n} \eta(x)\, dx \; = \; 1", 38, GOLD).move_to(UP * 1.66)
+        self.play(Write(label), run_time=0.95)
+        c_note = formula(r"c > 0", 36, MUTED).move_to(RIGHT * 4.28 + DOWN * 2.1)
+        self.play(FadeIn(c_note), run_time=0.5)
+
+    # ── 3 Dirac sequence ──────────────────────────────────────────────────
+    def diagram_dirac_scale(self):
+        axes = self._eta_axes(1.9, x_len=8.0, y_len=3.2)
+        from manim import VMobject
+
+        def curve(k, color, width=3.4):
+            xs = np.linspace(-1.55, 1.55, 500)
+            pts = [axes.c2p(x, k * eta_1d(k * x)) for x in xs]
+            vm = VMobject(color=color, stroke_width=width)
+            vm.set_points_smoothly(pts)
+            return vm
+
+        self.add(axes)
+        base = curve(1, MINT)
+        self.cue(0, 0.2)
+        self.play(Create(base), run_time=1.1)
+        label = formula(r"\delta_k(x) = k^{\,n}\,\eta(kx)", 40, MINT).move_to(UP * 1.9)
+        self.play(Write(label), run_time=0.8)
+        self.cue(1, 0.2)
+        for k, color in ((2, GOLD), (3, CORAL)):
+            nxt = curve(k, color)
+            self.play(Transform(base, nxt), run_time=1.0)
+        note = words("更窄、更高，面积始终为 1", 27, GOLD).move_to(DOWN * 2.9)
+        self.play(FadeIn(note, shift=UP * 0.12), run_time=0.6)
+
+    def diagram_dirac_intro(self):
+        rows = (
+            (r"\delta_k \ge 0", "非负", MINT),
+            (r"\int_{\mathbb{R}^n} \delta_k \, dx = 1", "归一", GOLD),
+            (r"\lim_{k \to \infty} \int_{B_\varepsilon^c} \delta_k \, dx = 0", "质量集中在原点", CORAL),
+        )
+        group = VGroup()
+        for index, (source, label, color) in enumerate(rows):
+            row = VGroup(
+                MathTex(source, font_size=40, color=color),
+                words(label, 25, MUTED),
+            ).arrange(RIGHT, buff=0.5)
+            group.add(row)
+        group.arrange(DOWN, buff=0.62).move_to(UP * 0.22)
+        for index, row in enumerate(group):
+            self.cue(0, 0.22 + index * 0.24)
+            self.play(Write(row[0]), FadeIn(row[1], shift=LEFT * 0.12), run_time=0.72)
+        note = words("三条合起来：质量不断向原点集中", 26, MUTED).move_to(DOWN * 2.84)
+        self.play(FadeIn(note), run_time=0.5)
+
+    # ── 4 three properties ─────────────────────────────────────────────────
+    def diagram_dirac_prop1(self):
+        axes = self._eta_axes(0.62)
+        from manim import VMobject
+        xs = np.linspace(-1.5, 1.5, 400)
+        curve = VMobject(color=MINT, stroke_width=3.6)
+        curve.set_points_smoothly([axes.c2p(x, eta_1d(x)) for x in xs])
+        self.add(axes, curve)
+        area = area_under(axes, lambda x: eta_1d(x), -1.5, 1.5, MINT, 0.13)
+        self.add(area)
+        self.cue(0, 0.22)
+        label = formula(r"\delta_k \ge 0", 50, MINT).move_to(UP * 1.72)
+        self.play(Write(label), run_time=0.85)
+        self.cue(1, 0.3)
+        note = words("绝对值可以直接去掉", 27, GOLD).move_to(DOWN * 2.9)
+        self.play(FadeIn(note, shift=UP * 0.1), run_time=0.55)
+
+    def diagram_dirac_prop2(self):
+        axes = self._eta_axes(0.62)
+        from manim import VMobject
+        xs = np.linspace(-1.5, 1.5, 400)
+        curve = VMobject(color=GOLD, stroke_width=3.6)
+        curve.set_points_smoothly([axes.c2p(x, eta_1d(x)) for x in xs])
+        self.add(axes, curve)
+        self.cue(0, 0.2)
+        area = area_under(axes, eta_1d, -1, 1, GOLD, 0.18)
+        self.play(FadeIn(area), run_time=0.8)
+        self.add(axes)
+        label = formula(r"\int_{\mathbb{R}^n} \delta_k \, dx = 1", 42, GOLD).move_to(UP * 1.72)
+        self.play(Write(label), run_time=0.85)
+        self.cue(1, 0.35)
+        note = words("权重总和恰好是一", 27, MUTED).move_to(DOWN * 2.9)
+        self.play(FadeIn(note), run_time=0.5)
+
+    def diagram_dirac_prop3(self):
+        """Shrink the support until it sits inside a fixed epsilon ball."""
+        axes = self._eta_axes(2.1, x_len=8.0, y_len=3.2)
+        from manim import VMobject
+
+        def curve(k, color, width=3.4):
+            xs = np.linspace(-1.55, 1.55, 500)
+            vm = VMobject(color=color, stroke_width=width)
+            vm.set_points_smoothly([axes.c2p(x, k * eta_1d(k * x)) for x in xs])
+            return vm
+
+        ball = VGroup(
+            Line(axes.c2p(-0.55, 0), axes.c2p(0.55, 0), color=BLUE, stroke_width=4),
+            formula(r"B_{\varepsilon}", 32, BLUE).next_to(axes.c2p(0.55, 0), DOWN, buff=0.14),
+        )
+        self.add(axes, ball)
+        self.cue(0, 0.25)
+        label = formula(r"\lim_{k \to \infty} \int_{B_\varepsilon^c} \delta_k \, dx = 0", 38, CORAL).move_to(UP * 1.86)
+        self.play(Write(label), run_time=0.85)
+        current = curve(1, CORAL)
+        self.play(Create(current), run_time=0.8)
+        self.cue(1, 0.28)
+        for k in (2, 4):
+            nxt = curve(k, CORAL)
+            self.play(Transform(current, nxt), run_time=0.9)
+        note = words("质量几乎全部落在小球里", 27, MUTED).move_to(DOWN * 2.92)
+        self.play(FadeIn(note), run_time=0.5)
+
+    # ── 5 theorem ──────────────────────────────────────────────────────────
+    def diagram_supnorm(self):
+        """A bounded function on a compact set, with its sup marked."""
+        axes = Axes(x_range=[-3.4, 3.4, 1], y_range=[-1.2, 1.6, 1], x_length=8.6, y_length=3.4,
+                    tips=False,
+                    axis_config={"color": LINE, "stroke_width": 2, "include_ticks": False},
+                    ).move_to(DOWN * 0.5)
+        xs = np.linspace(-3.0, 3.0, 400)
+        ys = 0.72 * np.sin(1.7 * xs + 0.4) + 0.18 * np.cos(5.1 * xs)
+        from manim import VMobject
+        curve = VMobject(color=BLUE, stroke_width=3.4)
+        curve.set_points_smoothly([axes.c2p(x, y) for x, y in zip(xs, ys)])
+        band = Line(axes.c2p(-3.2, 1.0), axes.c2p(3.2, 1.0), color=GOLD, stroke_width=2)
+        band.set_dash(0.12)
+        self.add(axes)
+        self.cue(0, 0.2)
+        self.play(Create(curve), run_time=1.1)
+        self.play(Create(band), run_time=0.5)
+        label = formula(r"\| h \|_{\infty,A}", 46, GOLD).move_to(UP * 1.9)
+        self.play(Write(label), run_time=0.8)
+        sub = formula(r"= \ \sup_{x \in A} |h(x)|", 32, MUTED).move_to(UP * 1.24)
+        self.play(Write(sub), run_time=0.8)
+        self.cue(1, 0.4)
+        note = words("取 A 上函数值的上确界", 26, MUTED).move_to(DOWN * 2.86)
+        self.play(FadeIn(note), run_time=0.5)
+
+    def diagram_theorem(self):
+        top = formula(r"f \in C(A), \quad A \subset \mathbb{R}^n \ \text{compact}", 38, BLUE).move_to(UP * 1.86)
+        arrow = Arrow(UP * 1.24, UP * 0.86, color=MUTED, stroke_width=3)
+        claim = formula(r"\forall \varepsilon > 0 \ \ \exists \, g \in C^{\infty}: \ \ \| f - g \|_{\infty,A} < \varepsilon", 32, MINT).move_to(UP * 0.44)
+        self.play(Write(top), run_time=0.7)
+        self.play(GrowArrow(arrow), run_time=0.4)
+        self.cue(0, 0.3)
+        self.play(Write(claim), run_time=1.2)
+        self.cue(1, 0.15)
+        concrete = formula(r"g \;=\; \delta_k * f", 40, GOLD).move_to(DOWN * 0.92)
+        note = words("卷积保持光滑性，所以 g 无穷次可微", 26, MUTED).move_to(DOWN * 2.12)
+        self.play(Write(concrete), run_time=0.7)
+        self.play(FadeIn(note, shift=UP * 0.1), run_time=0.5)
+        sup_note = words("注意：必须限制在紧集上", 27, CORAL).move_to(DOWN * 2.86)
+        self.cue(1, 0.6)
+        self.play(FadeIn(sup_note), run_time=0.5)
+
+    # ── 6 proof ────────────────────────────────────────────────────────────
+    def _proof_head(self, text, size=44, color=INK):
+        head = formula(text, size, color).move_to(UP * 1.92)
+        self.play(Write(head), run_time=0.7)
+        return head
+
+    def diagram_proof_setup(self):
+        head = self._proof_head(r"\varepsilon > 0, \quad A \subset \mathbb{R}^n \ \text{compact}", 36)
+        self.cue(1, 0.2)
+        target = formula(r"\| f - \delta_k * f \|_{\infty,A} \ \le \ \varepsilon", 34, MINT).move_to(UP * 0.9)
+        self.play(Write(target), run_time=0.9)
+        goal = words("目标：找到足够大的 k", 25, MUTED).move_to(UP * 0.28)
+        self.play(FadeIn(goal), run_time=0.4)
+        note = words("目标是让误差不超过任意给定的 ε", 27, MUTED).move_to(DOWN * 2.86)
+        self.play(FadeIn(note), run_time=0.5)
+
+    def diagram_uniform_cont(self):
+        """Two points within delta; outputs within epsilon."""
+        axes = Axes(x_range=[-3.2, 3.2, 1], y_range=[-1.2, 1.4, 1], x_length=8.2, y_length=3.0,
+                    tips=False,
+                    axis_config={"color": LINE, "stroke_width": 2, "include_ticks": False},
+                    ).move_to(DOWN * 0.62)
+        xs = np.linspace(-2.8, 2.8, 400)
+        ys = 0.55 * np.sin(1.8 * xs) + 0.22 * np.cos(4.3 * xs + 0.3)
+        from manim import VMobject
+        curve = VMobject(color=BLUE, stroke_width=3.2)
+        curve.set_points_smoothly([axes.c2p(x, y) for x, y in zip(xs, ys)])
+        self.add(axes)
+        self.cue(0, 0.25)
+        self.play(Create(curve), run_time=1.0)
+        x1, x2 = -0.45, 0.45
+        y1 = float(np.interp(x1, xs, ys)); y2 = float(np.interp(x2, xs, ys))
+        p1 = Dot(axes.c2p(x1, y1), radius=0.075, color=MINT)
+        p2 = Dot(axes.c2p(x2, y2), radius=0.075, color=MINT)
+        brace = Line(axes.c2p(x1, -1.05), axes.c2p(x2, -1.05), color=GOLD, stroke_width=3)
+        d_label = formula(r"\delta", 34, GOLD).next_to(brace, DOWN, buff=0.14)
+        self.play(FadeIn(p1), FadeIn(p2), Create(brace), FadeIn(d_label), run_time=0.7)
+        self.cue(1, 0.3)
+        rule = formula(r"|x - \tilde{x}| < \delta \ \Longrightarrow\ |f(x) - f(\tilde{x})| < \varepsilon", 32, MINT).move_to(UP * 1.98)
+        self.play(Write(rule), run_time=1.0)
+        note = words("δ 与 x 无关：这就是一致连续", 26, GOLD).move_to(DOWN * 2.88)
+        self.play(FadeIn(note), run_time=0.5)
+
+    def diagram_proof_conv(self):
+        head = self._proof_head(r"f(x) - (\delta_k * f)(x)", 42)
+        self.cue(1, 0.28)
+        body = formula(r"= \, f(x) \, - \int_{\mathbb{R}^n} \delta_k(y)\, f(x-y) \, dy", 32, MINT).move_to(UP * 0.82)
+        self.play(Write(body), run_time=1.1)
+        note = words("卷积就是以 δ 为权的加权平均", 26, MUTED).move_to(DOWN * 2.86)
+        self.play(FadeIn(note), run_time=0.5)
+
+    def diagram_proof_merge(self):
+        head = self._proof_head(r"f(x) = \int_{\mathbb{R}^n} \delta_k(y)\, f(x) \, dy", 36)
+        self.cue(1, 0.3)
+        merged = formula(r"f(x) - (\delta_k * f)(x) = \int_{\mathbb{R}^n} \delta_k(y)\,\bigl[\, f(x) - f(x-y) \,\bigr] \, dy", 30, MINT).move_to(UP * 0.74)
+        self.play(Write(merged), run_time=1.3)
+        note = formula(r"\int \delta_k \, dx = 1", 32, GOLD).move_to(DOWN * 2.86)
+        self.play(FadeIn(note, shift=UP * 0.1), run_time=0.55)
+        reason = words("这一步用到归一化", 24, MUTED).move_to(DOWN * 2.30)
+        self.play(FadeIn(reason), run_time=0.4)
+
+    def diagram_proof_triangle(self):
+        head = self._proof_head(r"\bigl| f(x) - (\delta_k * f)(x) \bigr|", 38)
+        self.cue(1, 0.25)
+        line = formula(r"\le \int_{\mathbb{R}^n} \delta_k(y) \, \bigl| f(x) - f(x-y) \bigr| \, dy", 30, MINT).move_to(UP * 0.72)
+        self.play(Write(line), run_time=1.2)
+        note = formula(r"\delta_k \ge 0 \ \Longrightarrow\ |\delta_k| = \delta_k", 28, GOLD).move_to(DOWN * 2.86)
+        self.play(FadeIn(note), run_time=0.5)
+
+    def diagram_proof_split(self):
+        head = self._proof_head(r"\int_{\mathbb{R}^n} = \int_{B_\delta} + \int_{B_\delta^c}", 36)
+        self.cue(1, 0.32)
+        inside = formula(r"\int_{B_\delta} \le \varepsilon", 38, MINT).move_to(LEFT * 3.2 + DOWN * 0.72)
+        outside = formula(r"\int_{B_\delta^c} = \ ?", 38, CORAL).move_to(RIGHT * 3.2 + DOWN * 0.72)
+        self.play(Write(inside), run_time=0.7)
+        self.play(Write(outside), run_time=0.7)
+        note = words("球内用一致连续性，球外要另想办法", 26, MUTED).move_to(DOWN * 2.86)
+        self.play(FadeIn(note), run_time=0.5)
+
+    def diagram_proof_vanish(self):
+        head = self._proof_head(r"\operatorname{supp} \delta_k \subset B_{1/k}(0)", 36)
+        self.cue(1, 0.3)
+        pick = formula(r"k > \tfrac{1}{\delta} \ \Longrightarrow\ \int_{B_\delta^c} \delta_k \, |f(x) - f(x-y)| \, dy = 0", 26, CORAL).move_to(UP * 0.66)
+        self.play(Write(pick), run_time=1.2)
+        note = words("支集整个落进球内，球外积分恒为零", 26, GOLD).move_to(DOWN * 2.86)
+        self.play(FadeIn(note), run_time=0.5)
+
+    def diagram_proof_finish(self):
+        head = self._proof_head(r"\| f - \delta_k * f \|_{\infty,A} \le \varepsilon", 40, MINT)
+        self.cue(1, 0.3)
+        line = formula(r"\forall \varepsilon > 0 \ \Longrightarrow\ \| f - \delta_k * f \|_{\infty,A} \to 0", 30, GOLD).move_to(UP * 0.72)
+        self.play(Write(line), run_time=1.0)
+        done = SurroundingRectangle(head, buff=0.22, color=MINT, corner_radius=0.12, stroke_width=3)
+        self.play(Create(done), run_time=0.6)
+        note = words("证毕", 40, MINT).move_to(DOWN * 2.2)
+        self.play(Write(note), run_time=0.6)
+
+    # ── fallback ──────────────────────────────────────────────────────────
+    def steps(self):
+        items = self.board["items"]
+        for index, item in enumerate(items):
+            cue = min(index, len(self.shot["cue_timing"]) - 1)
+            self.cue(cue, 0.15 if index == cue else 0.53)
+            expression = words(item, 44 if len(items) < 3 else 38,
+                                (MINT, GOLD, BLUE)[index % 3], math=True)
+            expression.move_to(UP * ((len(items) - 1) / 2 - index) * 1.4)
+            self.play(Write(expression), run_time=0.7)
+
+
+
+class Mollifier3D(ThreeDScene):
+    """Rotating bump for the higher-dimensional mollifier.
+
+    A separate class because ThreeDScene owns the camera; the frame decoration is
+    drawn on top of the 3D render with fixed orientation.
+    """
+
+    def construct(self):
+        self.shot = json.loads(Path(os.environ["LESSON_SHOT"]).read_text(encoding="utf-8"))
+        self.board = self.shot["course_board"]
+        self.camera.background_color = PAPER
+        self.cues = self.shot["cue_timing"]
+
+        from manim import Surface
+
+        axes = ThreeDAxes(
+            x_range=[-1.5, 1.5, 1], y_range=[-1.5, 1.5, 1], z_range=[0, 1, 0.5],
+            x_length=5.0, y_length=5.0, z_length=2.2,
+            axis_config={"color": LINE, "stroke_width": 2, "include_ticks": False},
+        )
+
+        def bump(u, v):
+            d = math.hypot(u, v)
+            # eta_1d peaks at e^{-1} ≈ 0.37, so lift it to a visible height.
+            return (u, v, 2.6 * eta_1d(d))
+
+        surface = Surface(
+            bump, u_range=[-1.35, 1.35], v_range=[-1.35, 1.35], resolution=(20, 20),
+            fill_opacity=0.72, checkerboard_colors=[MINT, "#2f9c83"],
+            stroke_width=0.7, stroke_color=LINE,
+        ).move_to(DOWN * 0.18)
+        self.set_camera_orientation(phi=70 * DEGREES, theta=-44 * DEGREES, zoom=1.38)
+        self.add(axes)
+
+        # Frame decoration must stay in the screen plane while the camera moves.
+        frame = self.frame_decoration()
+        self.add_fixed_in_frame_mobjects(frame)
+        self.wait(self.hold(0, 0.28))
+        self.play(Create(surface), run_time=1.5)
+        label = formula(r"\eta : \mathbb{R}^n \to \mathbb{R}", 38, MINT).move_to(UP * 1.42)
+        self.add_fixed_in_frame_mobjects(label)
+        self.play(Write(label), run_time=0.7)
+        self.wait(self.hold(1, 0.30))
+        self.begin_ambient_camera_rotation(rate=0.16)
+        self.wait(max(1.0, self.shot["frames"] / config.frame_rate - self.renderer.time - 0.2))
+        self.stop_ambient_camera_rotation()
+
+    def hold(self, index, offset):
+        """Seconds to wait until a cue's offset point, measured from renderer time."""
+        if index >= len(self.cues):
+            return 0.0
+        cue = self.cues[index]
+        target = (cue["from"] + cue["frames"] * offset) / config.frame_rate
+        return max(0.0, target - self.renderer.time)
+
+    def frame_decoration(self):
+        fh = config.frame_height
+        dots = VGroup(*(Dot([x * 0.72, y * 0.72, 0], radius=0.0085, color="#1a3450")
+                        for x in range(-9, 10) for y in range(-4, 3)))
+        chapter = words(self.board["chapter"], 21, MINT).move_to(
+            LEFT * 6.36 + UP * (fh / 2 - 0.52), aligned_edge=LEFT)
+        headline = words(self.shot["headline"], 40, INK).move_to(
+            LEFT * 6.36 + UP * (fh / 2 - 1.04), aligned_edge=LEFT)
+        accent = Line(LEFT * 6.36 + UP * (fh / 2 - 1.52),
+                      LEFT * 6.36 + RIGHT * 0.62 + UP * (fh / 2 - 1.52), color=MINT, stroke_width=3)
+        indicators = VGroup(*(
+            Line(LEFT * 0.115, RIGHT * 0.115, stroke_width=4,
+                 color=MINT if i < self.board["part"] else "#2c4763")
+            for i in range(self.board["total"])
+        )).arrange(RIGHT, buff=0.11).move_to(RIGHT * 6.36 + UP * (fh / 2 - 0.55), aligned_edge=RIGHT)
+        rule = Line(LEFT * 6.36 + DOWN * 3.36, RIGHT * 6.36 + DOWN * 3.36, color=RULE, stroke_width=1.2)
+        return VGroup(dots, chapter, headline, accent, indicators, rule)

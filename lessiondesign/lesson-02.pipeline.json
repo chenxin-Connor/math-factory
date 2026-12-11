@@ -1,0 +1,34 @@
+{
+  "reference": {
+    "archive": "../originvideo/lesson-02",
+    "url": "https://www.youtube.com/watch?v=D_HDXIchpvY",
+    "asr_backend": "faster-whisper",
+    "asr_model": "large-v3",
+    "asr_language": "en",
+    "asr_initial_prompt": "Mathematics lecture on the Weierstrass approximation theorem, continuous functions, polynomials, uniform convergence, Bernstein polynomials.",
+    "asr_device": "cuda",
+    "asr_compute_type": "float16"
+  },
+  "spec": "lesson-02.json",
+  "output": "../newvideo/lesson-02",
+  "knowledge_base": "../obsidian/逼近定理",
+  "knowledge": {
+    "evidence": "audio-and-keyframes",
+    "visual_style": "M1"
+  },
+  "duration_seconds": [300, 480],
+  "render": {
+    "voice": "Tingting",
+    "rate": 185,
+    "concurrency": 6,
+    "plate_export": true,
+    "tts": {
+      "backend": "qwen3",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+      "speaker": "dylan",
+      "language": "Chinese",
+      "device": "cuda:0",
+      "instruct": "用清晰、自然、耐心的成熟男声普通话讲解数学课程"
+    }
+  }
+}

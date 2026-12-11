@@ -1,6 +1,12 @@
 {
   "reference": {
-    "archive": "../originvideo/lesson-01"
+    "archive": "../originvideo/lesson-01",
+    "asr_backend": "faster-whisper",
+    "asr_model": "large-v3",
+    "asr_language": "en",
+    "asr_profile": "nordic-english",
+    "asr_device": "cuda",
+    "asr_compute_type": "float16"
   },
   "spec": "lesson-01-v2.json",
   "output": "../newvideo/lesson-01-v2",
@@ -14,6 +20,14 @@
     "voice": "Tingting",
     "rate": 185,
     "concurrency": 6,
-    "plate_export": true
+    "plate_export": true,
+    "tts": {
+      "backend": "qwen3",
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+      "speaker": "dylan",
+      "language": "Chinese",
+      "device": "cuda:0",
+      "instruct": "用清晰、自然、耐心的成熟男声普通话讲解数学课程"
+    }
   }
 }
