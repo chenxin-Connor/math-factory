@@ -27,7 +27,7 @@ def configured_model(value, folder, fallback):
 def add_course_command(subparsers):
     command = subparsers.add_parser("course", help="Produce or verify a lesson from a reference and a course manifest.")
     command.add_argument("manifest", type=Path)
-    command.add_argument("--stage", choices=("source", "knowledge", "preview", "studio", "build", "verify"), default="build")
+    command.add_argument("--stage", choices=("source", "knowledge", "preview", "studio", "build", "verify", "review"), default="build")
     command.add_argument("--browser", type=Path, help="Override the Remotion rendering browser.")
     command.add_argument("--port", type=int, default=3000, help="Studio port.")
     command.add_argument("--no-open", action="store_true", help="Start Studio without opening a browser tab.")
@@ -216,7 +216,9 @@ def execute_course(args):
     voice = render.get("voice", "Tingting")
     rate = render.get("rate", 185)
     tts = {**DEFAULT_TTS, **render.get("tts", {})}
-    bounds = config.get("duration_seconds")
+    # Standing target for a course lesson: 8-10 minutes. A manifest can narrow it,
+    # but omitting the field must not mean "any length".
+    bounds = config.get("duration_seconds", [480, 600])
     if bounds is not None and (
         not isinstance(bounds, list) or len(bounds) != 2
         or any(type(value) not in (int, float) or not math.isfinite(value) for value in bounds)
@@ -224,6 +226,16 @@ def execute_course(args):
     ):
         raise ValueError("duration_seconds must be [minimum, maximum] in seconds.")
     output.mkdir(parents=True, exist_ok=True)
+    if args.stage == "review":
+        # The human gate: notes go into review.json, an Agent reads them over MCP,
+        # and a rebuild re-captures the same frames for the before/after check.
+        if not (output / "timeline.json").is_file():
+            raise ValueError(f"Build the lesson first: no timeline at {output / 'timeline.json'}")
+        sys.path.insert(0, str(ROOT / "code/review-studio"))
+        from server import serve
+
+        serve(args.port, output.name, open_browser=not args.no_open)
+        return
     materials = source_archive(archive, reference, folder)
     atomic_json(output / "reference.json", materials)
     if args.stage == "source":
@@ -248,7 +260,8 @@ def execute_course(args):
     if args.stage == "build":
         browser = args.browser.resolve() if args.browser else None
         build(spec, output, voice, rate, browser, render.get("concurrency", 6),
-              plate_export=render.get("plate_export", True), duration_bounds=bounds, tts=tts)
+              plate_export=render.get("plate_export", True), duration_bounds=bounds, tts=tts,
+              music_cues=render.get("music_cues", True))
     model = configured_model(
         reference.get("asr_model"), folder,
         "Qwen/Qwen3-ASR-1.7B" if reference.get("asr_backend") == "qwen3" else DEFAULT_MODEL,

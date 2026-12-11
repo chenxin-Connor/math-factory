@@ -1,0 +1,55 @@
+# 人工复核工作台（每节课必走）
+
+自动关卡查得出重叠、术语和量词，查不出"这一段讲得绕""这里的配乐盖过了人声"。
+这类判断必须由人来做，而且要做在时间线上：一帧一帧地看，把意见钉在具体位置。
+`code/review-studio/` 就是这条流水线上的人工环节。
+
+## 启动
+
+```bash
+.conda-env/bin/python code/pipeline.py course lessiondesign/lesson-02.pipeline.json --stage review
+# 或单独起：python code/review-studio/server.py 8765 lesson-02
+```
+
+工作台读三样东西，全部是普通文件，因此可以版本化、可以 diff：
+
+| 文件 | 内容 |
+|---|---|
+| `newvideo/<lesson>/timeline.json` | 镜头、每句配音的帧号、字幕 |
+| `newvideo/<lesson>/review.json` | 批注 + 审片人与 Agent 的对话 |
+| `newvideo/<lesson>/review-frames/` | 批注时那一帧的 PNG（before / after） |
+
+## 三种批注
+
+- **frame 单帧批注**：暂停，按 `N`。自动抓取当前帧，意见永远带着它被写下的那一帧。
+- **region 圈画区域**：按 `R` 拖框，或 `F` 自由圈画。坐标归一化到 0–1，
+  存在 `note.region` 里，所以换分辨率也不会错位。适合"这块字压到线了"。
+- **range 时间段**：`I` 入点、`O` 出点。适合"这一段节奏太赶"。
+
+**改文案**走另一条路：时间线下面每一句字幕后面有「改这句」，打开的批注带
+`textEdit{shotId, cueIndex, original, suggested}`。改文案必须改 spec 里的
+`speech`（口播）和 `caption`（字幕），不要只改字幕。
+
+## 状态机
+
+`todo → fixed → verified`，也可以 `reopened`。`fixed` 表示"已经改了，等复核"。
+成片重建后点「同步成片」：工作台用文件指纹发现成片变了，把同一条批注的帧
+重新抓一遍，于是你看到的是同一帧的 before / after 对比，而不是重新找一遍位置。
+
+## 与 Agent 的接口
+
+- **复制给 Agent**：Markdown + JSON，含帧号、时间段、区域坐标、逐句文案。
+- **导出单文件审阅包**：`/api/export?id=<lesson>` 生成一个自包含 HTML，
+  帧图以 base64 内嵌，发给别人也能打开（对应"单文件可读可改"的思路）。
+- **MCP**：`code/review-studio/mcp_server.py` 提供
+  `list_lessons / read_timeline / list_notes / add_note / update_note /
+  read_conversation / say / read_cuesheet`。审片人在浏览器里说的话，Agent 通过
+  `read_conversation` 读到；Agent 改完，用 `say` 回到同一个对话里。
+
+## 复核清单
+
+1. 每条 `P0` 都有明确的修改动作，而不是"这里不太好"。
+2. 圈画区域批注的区域坐标能对上画面（缩略图里看一眼）。
+3. 改文案批注同时改了口播与字幕，且术语仍然合规（`term_qc` 会再跑一遍）。
+4. 对话里的要求都已经落到具体批注或回复里。
+5. 重建后所有 `fixed` 批注都经过一次 before/after 目视确认，再标 `verified`。

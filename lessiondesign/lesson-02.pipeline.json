@@ -16,7 +16,10 @@
     "evidence": "audio-and-keyframes",
     "visual_style": "M1"
   },
-  "duration_seconds": [300, 480],
+  "duration_seconds": [
+    480,
+    600
+  ],
   "render": {
     "voice": "Tingting",
     "rate": 185,
@@ -28,7 +31,7 @@
       "speaker": "dylan",
       "language": "Chinese",
       "device": "cuda:0",
-      "instruct": "用清晰、自然、耐心的成熟男声普通话讲解数学课程"
+      "instruct": "像面对面给一个学生讲课，语气自然、口语、有呼吸感，不要播音腔和朗诵腔；术语处放慢一点，句与句之间留自然停顿。"
     }
   }
 }

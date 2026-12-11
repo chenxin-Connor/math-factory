@@ -15,7 +15,7 @@ from fractions import Fraction
 from pathlib import Path
 from urllib.parse import urlparse
 
-from music import compose_ambient
+from music import apply_cue_accents, compose_ambient
 from plate_export import encode_lesson
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -275,7 +275,7 @@ def render_manim(shot, spec, assets):
     return target.name
 
 
-def timeline(lesson, spec, assets, voice, rate, tts=None):
+def timeline(lesson, spec, assets, voice, rate, tts=None, music_cues=True):
     tts = tts or DEFAULT_TTS
     frame = 0
     shots = []
@@ -322,6 +322,19 @@ def timeline(lesson, spec, assets, voice, rate, tts=None):
         if not target.exists() or target.read_bytes() != source.read_bytes():
             target.write_bytes(source.read_bytes())
         timing["music"] = target.name
+        if music_cues:
+            # The bed is generated, so it cannot know where the picture cuts. Place a
+            # quiet accent on every cut that opens a new chapter, on the real frame.
+            chapters, seen = [], set()
+            for timed_shot in shots:
+                chapter = (timed_shot.get("course_board") or {}).get("chapter") or timed_shot["id"]
+                if chapter not in seen:
+                    seen.add(chapter)
+                    chapters.append(timed_shot["startFrame"])
+            cued = assets / f"music-cued{source.suffix}"
+            apply_cue_accents(target, cued, chapters, FPS)
+            timing["music"] = cued.name
+            timing["music_cues"] = chapters
     return timing
 
 
@@ -364,7 +377,7 @@ def prepare_preview(spec, output, voice, rate, tts=None):
         fcntl.flock(lock, fcntl.LOCK_EX)
         assets = output / ".assets"
         assets.mkdir(exist_ok=True)
-        timing = timeline(lesson, spec, assets, voice, rate, tts)
+        timing = timeline(lesson, spec, assets, voice, rate, tts, music_cues=music_cues)
         with tempfile.TemporaryDirectory(dir=output) as tmp:
             props = Path(tmp) / "preview-timeline.json"
             write_json(props, timing)
@@ -402,7 +415,7 @@ def check_duration(timing, bounds):
             raise ValueError(f"The timed lesson is {duration:.1f}s. The configured range is {bounds[0]}–{bounds[1]}s.")
 
 
-def build(spec, output, voice, rate, browser, concurrency, plate_export=False, duration_bounds=None, tts=None):
+def build(spec, output, voice, rate, browser, concurrency, plate_export=False, duration_bounds=None, tts=None, music_cues=True):
     lesson = json.loads(spec.read_text(encoding="utf-8"))
     validate(lesson)
     output.mkdir(parents=True, exist_ok=True)
@@ -410,7 +423,7 @@ def build(spec, output, voice, rate, browser, concurrency, plate_export=False, d
         fcntl.flock(lock, fcntl.LOCK_EX)
         assets = output / ".assets"
         assets.mkdir(exist_ok=True)
-        timing = timeline(lesson, spec, assets, voice, rate, tts)
+        timing = timeline(lesson, spec, assets, voice, rate, tts, music_cues=music_cues)
         check_duration(timing, duration_bounds)
         with tempfile.TemporaryDirectory(dir=output) as tmp:
             stage = Path(tmp)

@@ -32,15 +32,38 @@ visible in a contact sheet:
 | 2 script | `--stage script` | lesson spec validates; terms registered |
 | 3 build | `--stage build` | Manim renders, TTS synthesises, Remotion composites |
 | 4 verify | `--stage verify` | `production-qc.json` all sections `passed` |
-| 5 review | contact sheet + frames | eyes on every shot's final frame |
+| 5 review | `--stage review` | human notes on the timeline, resolved and re-checked |
+| 6 music | `render.music_cues` | bed + accents that land on the chapter cuts |
 
 `--stage verify` runs every gate automatically: narration sync, motion, layout,
 **terminology**, knowledge base. A failing gate raises instead of exporting, so
 the report is the evidence, not a formality.
 
+## Standing requirements for every lesson
+
+1. **Duration 8–10 minutes.** `duration_seconds: [480, 600]` in the pipeline
+   manifest; the build fails outside the range. A lesson that runs short is a
+   lesson missing beats (an example, a summary card, a "why this hypothesis"
+   beat), not a lesson to be padded with slower speech.
+2. **Spoken copy.** Narration is something a teacher says out loud: short
+   sentences, ordinary connectives, an occasional question to the viewer. No
+   written-style clause chains, no 首先/其次/因此 ladders, no announcer tone. The
+   written register belongs to captions and formulas; the spoken register
+   belongs to `speech`. Both must still pass the terminology gate — colloquial
+   never means imprecise.
+3. **Human review on the timeline.** Nothing ships on automated gates alone.
+   Open the workbench (`--stage review`), read the notes, resolve them, then let
+   the workbench re-capture the same frame so a `fixed` note can be compared
+   before/after and marked `verified`. Read
+   [references/review-loop.md](references/review-loop.md) before the first review
+   of a course; it defines the note kinds, the status machine and the MCP bridge.
+4. **Music follows the picture.** A locally generated bed plus accents placed on
+   the chapter cuts (`render.music_cues`). See
+   [references/music.md](references/music.md).
+
 Review order for a finished build: extract each shot's last frame, build a 4×6
 contact sheet, inspect the frames that the sheet renders too small to judge
-(formulas, 3D shots), then read `production-qc.json`.
+(formulas, 3D shots), read `production-qc.json`, then open the review workbench.
 
 ## Non-obvious constraints
 

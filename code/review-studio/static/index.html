@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>审片台 · 课程人工复核工作台</title>
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="mark"></span><h1>审片台</h1><span class="sub">课程人工复核工作台</span></div>
+  <div class="picker">
+    <label for="lesson">课程</label>
+    <select id="lesson"></select>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="actions">
+    <button id="sync" class="btn">同步成片</button>
+    <button id="export" class="btn">导出单文件审阅包</button>
+    <button id="copy" class="btn primary">复制给 Agent</button>
+  </div>
+</header>
+
+<main class="workbench">
+  <section class="rail">
+    <nav class="tabs">
+      <button class="tab on" data-tab="notes">批注 <span id="noteCount" class="pill">0</span></button>
+      <button class="tab" data-tab="talk">对话</button>
+      <button class="tab" data-tab="assets">素材池</button>
+    </nav>
+
+    <div class="tabpane" id="pane-notes">
+      <div class="filters">
+        <select id="statusFilter"><option value="">全部状态</option><option value="todo">待办</option>
+          <option value="fixed">已修</option><option value="verified">已验</option><option value="reopened">重开</option></select>
+        <select id="kindFilter"><option value="">全部类型</option><option value="region">圈画区域</option>
+          <option value="frame">单帧批注</option><option value="range">时间段</option><option value="text">改文案</option></select>
+        <button id="newNote" class="btn small">＋ 新建批注</button>
+      </div>
+      <div class="noteList" id="noteList"></div>
+    </div>
+
+    <div class="tabpane hidden" id="pane-talk">
+      <div class="hint">审片人在这里提要求；Agent 通过 MCP 读到同一条对话，改完再回到这里。</div>
+      <div class="thread" id="thread"></div>
+      <form id="talkForm" class="talkForm">
+        <textarea id="talkText" rows="3" placeholder="例如：把第 5 章的公式再放大一点，配乐在 2:10 处太响。"></textarea>
+        <button class="btn primary small" type="submit">发给 Agent</button>
+      </form>
+    </div>
+
+    <div class="tabpane hidden" id="pane-assets">
+      <div class="hint">本课的素材：镜头片段、配音句、配乐。拖到时间线可以快速定位。</div>
+      <div class="assetList" id="assetList"></div>
+    </div>
+  </section>
+
+  <section class="deck">
+    <div class="stageWrap">
+      <div class="stage" id="stage">
+        <video id="video" muted playsinline></video>
+        <canvas id="overlay"></canvas>
+        <div class="hud" id="hud"></div>
+        <div class="drawTip" id="drawTip">拖动框选要圈出的区域</div>
+      </div>
+      <div class="transport">
+        <button class="tbtn" id="prevShot" title="上一个镜头 [">‹</button>
+        <button class="tbtn" id="stepBack" title="上一帧 ←">−1帧</button>
+        <button class="tbtn play" id="play" title="播放/暂停 Space">▶</button>
+        <button class="tbtn" id="stepFwd" title="下一帧 →">+1帧</button>
+        <button class="tbtn" id="nextShot" title="下一个镜头 ]">›</button>
+        <div class="timecode" id="timecode">00:00.00</div>
+        <div class="tcFrame" id="tcFrame">frame 0</div>
+        <div class="spacer"></div>
+        <div class="tools">
+          <button class="tool" id="toolRect" title="矩形圈画 R">▭ 圈区域</button>
+          <button class="tool" id="toolFree" title="自由圈画 F">✎ 自由圈画</button>
+          <button class="tool" id="rangeIn" title="时间段入点 I">I 入点</button>
+          <button class="tool" id="rangeOut" title="时间段出点 O">O 出点</button>
+        </div>
+        <div class="zoom">
+          <button class="tbtn" id="zoomOut">−</button>
+          <button class="tbtn" id="zoomIn">＋</button>
+        </div>
+      </div>
+      <div class="timeline" id="timeline">
+        <div class="ruler" id="ruler"></div>
+        <div class="marks" id="marks"></div>
+        <div class="tracks" id="tracks"></div>
+        <div class="playhead" id="playhead"><span id="playheadTime"></span></div>
+      </div>
+      <div class="cuebar" id="cuebar"></div>
+    </div>
+  </section>
+</main>
+
+<div class="drawer" id="drawer">
+  <form id="noteForm">
+    <header><h2 id="drawerTitle">新建批注</h2><button type="button" class="x" id="drawerClose">×</button></header>
+    <div class="field"><label>类型</label><select name="kind" id="fKind">
+      <option value="region">圈画区域</option><option value="frame">单帧批注</option>
+      <option value="range">时间段</option><option value="text">改文案</option></select></div>
+    <div class="field" id="rangeField"><label>时间段</label><div class="rangeBox" id="rangeBox">未设置，用 I / O 键设置</div></div>
+    <div class="field"><label>位置</label><input name="where" id="fWhere" readonly /></div>
+    <div class="field"><label>分类</label><select name="category" id="fCategory">
+      <option value="画面">画面</option><option value="文案">文案</option><option value="配音">配音</option>
+      <option value="配乐">配乐</option><option value="数学术语">数学术语</option><option value="节奏">节奏</option></select>
+      <select name="priority" id="fPriority"><option value="P0">P0 必须改</option><option value="P1" selected>P1 应该改</option><option value="P2">P2 可以更好</option></select></div>
+    <div class="field"><label>批注内容</label><textarea name="comment" id="fComment" rows="4" placeholder="说清楚哪里不对、期望改成什么样。"></textarea></div>
+    <div class="field hidden" id="textField"><label>原文案</label><textarea name="original" id="fOriginal" rows="2"></textarea>
+      <label>建议改成</label><textarea name="suggested" id="fSuggested" rows="2"></textarea></div>
+    <div class="compare hidden" id="compare"><figure><img id="beforeImg" /><figcaption>批注时</figcaption></figure>
+      <figure><img id="afterImg" /><figcaption>当前成片</figcaption></figure></div>
+    <footer>
+      <div class="statusBtns" id="statusBtns"></div>
+      <div><button type="button" class="btn" id="deleteNote">删除</button>
+      <button type="submit" class="btn primary">保存</button></div>
+    </footer>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

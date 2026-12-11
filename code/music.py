@@ -1,5 +1,12 @@
-"""Generate the original ambient bed used in the set theory lesson."""
+"""Music bed helpers: the ambient loop, and cut-aware accents over any bed.
+
+A generated bed loops over the whole lesson, so it cannot know where the picture
+cuts. The fix is the same one a film composer uses: read the cut list, then place
+a quiet accent on the cuts that start a new chapter. The bed stays generated, the
+accents are code, and both land on real frames.
+"""
 import math
+import sys
 import wave
 from array import array
 
@@ -36,3 +43,53 @@ def compose_ambient(target):
     with wave.open(str(target), "wb") as audio:
         audio.setparams((1, 2, SAMPLE_RATE, 0, "NONE", "not compressed"))
         audio.writeframes(array("h", (round(sample * 32767) for sample in samples)).tobytes())
+
+
+def apply_cue_accents(source, target, cue_frames, fps=30, strength=1.0):
+    """Mix chapter-start accents into an existing bed, aligned to real cuts.
+
+    ``cue_frames`` are the frame numbers that open a new chapter. Each gets a low
+    thump plus a soft bell, both quiet enough to sit under narration. Returns the
+    number of accents written.
+    """
+    import wave
+    from array import array
+
+    with wave.open(str(source), "rb") as audio:
+        channels = audio.getnchannels()
+        rate = audio.getframerate()
+        width = audio.getsampwidth()
+        frames = audio.readframes(audio.getnframes())
+    if width != 2:
+        raise ValueError("cue accents expect a 16-bit bed")
+    samples = array("h", frames)
+    if sys.byteorder == "big":  # pragma: no cover - the pipeline runs on little-endian
+        samples.byteswap()
+    count = len(samples) // max(1, channels)
+
+    def add(index, value):
+        if 0 <= index < count:
+            position = index * channels
+            for channel in range(channels):
+                samples[position + channel] = max(-32767, min(32767, samples[position + channel] + value))
+
+    for order, frame in enumerate(cue_frames):
+        start = round(frame / fps * rate)
+        # Low thump: a short decaying sine that marks a cut without sounding like a drum.
+        for index in range(round(0.42 * rate)):
+            time = index / rate
+            envelope = min(time / 0.012, 1) * math.exp(-9.0 * time)
+            add(start + index, round(strength * (0.055 if order else 0.075) * envelope
+                                    * math.sin(2 * math.pi * 62 * time) * 32767))
+        # Bell: one quiet high partial so the accent reads on small speakers too.
+        for index in range(round(1.1 * rate)):
+            time = index / rate
+            envelope = min(time / 0.01, 1) * math.exp(-3.2 * time)
+            tone = math.sin(2 * math.pi * 1244 * time) * 0.6 + math.sin(2 * math.pi * 1866 * time) * 0.4
+            add(start + index, round(strength * 0.022 * envelope * tone * 32767))
+    if sys.byteorder == "big":  # pragma: no cover
+        samples.byteswap()
+    with wave.open(str(target), "wb") as audio:
+        audio.setparams((channels, 2, rate, 0, "NONE", "not compressed"))
+        audio.writeframes(samples.tobytes())
+    return len(cue_frames)

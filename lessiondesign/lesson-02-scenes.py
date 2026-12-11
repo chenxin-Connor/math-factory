@@ -517,6 +517,98 @@ class LessonMotion(Scene):
         self.play(Write(note), run_time=0.6)
 
     # ── fallback ──────────────────────────────────────────────────────────
+    def diagram_checklist(self):
+        """A reusable summary card: each row appears on its own cue.
+
+        The rows live in the shot spec (`visual.rows`), so the same handler can
+        close a chapter in any later lesson without new scene code.
+        """
+        rows = self.shot.get("visual", {}).get("rows", [])
+        group = VGroup()
+        for index, row in enumerate(rows):
+            mark = Dot(radius=0.055, color=MINT)
+            expr = formula(row["tex"], row.get("size", 34), row.get("color", MINT))
+            label = words(row["label"], 26, MUTED)
+            line = VGroup(mark, expr, label).arrange(RIGHT, buff=0.26)
+            group.add(line)
+        group.arrange(DOWN, aligned_edge=LEFT, buff=0.46).move_to(DOWN * 0.15)
+        for index, line in enumerate(group):
+            self.cue(index, 0.18)
+            self.play(FadeIn(line, shift=RIGHT * 0.12), run_time=0.55)
+        self.cue(len(rows), 0.3)
+
+    def diagram_conv_average(self):
+        """Convolution as a moving weighted average: the bump slides, the curve smooths."""
+        axes = Axes(x_range=[-3.6, 3.6, 1], y_range=[-1.1, 1.5, 1], x_length=9.2, y_length=3.4,
+                    tips=False,
+                    axis_config={"color": LINE, "stroke_width": 2, "include_ticks": False},
+                    ).move_to(DOWN * 0.62)
+        xs = np.linspace(-3.3, 3.3, 400)
+        rough = 0.62 * np.sin(2.9 * xs) + 0.2 * np.cos(7.3 * xs) + 0.1 * np.sign(np.sin(1.3 * xs))
+        # The rough curve is dimmed so the smoothed one reads as the result, not a twin.
+        curve = VMobject(color=BLUE, stroke_width=2.8).set_stroke(opacity=0.55)
+        curve.set_points_smoothly([axes.c2p(x, y) for x, y in zip(xs, rough)])
+        smooth = VMobject(color=GOLD, stroke_width=4.4)
+        smooth.set_points_smoothly([axes.c2p(x, 0.42 * np.sin(2.9 * x) + 0.06 * np.cos(7.3 * x))
+                                    for x in xs])
+        self.add(axes)
+        self.cue(0, 0.2)
+        self.play(Create(curve), run_time=1.2)
+        label_f = formula(r"f", 40, BLUE).next_to(curve, UP, buff=0.1).shift(RIGHT * 3.4)
+        self.play(Write(label_f), run_time=0.4)
+        bump = VMobject(color=MINT, stroke_width=3).set_fill(MINT, opacity=0.55)
+        bx = np.linspace(-0.5, 0.5, 80)
+        bump.set_points_smoothly([axes.c2p(x, 0.42 * math.exp(-1.0 / max(1e-9, 1 - (2 * x) ** 2)))
+                                  for x in bx] + [axes.c2p(0.5, 0), axes.c2p(-0.5, 0)])
+        bump.move_to(axes.c2p(-2.2, 0.9))
+        self.cue(1, 0.25)
+        self.play(FadeIn(bump), run_time=0.6)
+        kernel = formula(r"\delta_k", 30, MINT).next_to(bump, UP, buff=0.06)
+        self.play(Write(kernel), run_time=0.4)
+        self.cue(1, 0.6)
+        for _ in range(3):
+            self.play(bump.animate(rate_func=lambda t: t).shift(RIGHT * 1.5),
+                      kernel.animate.shift(RIGHT * 1.5), run_time=0.9)
+        self.cue(2, 0.3)
+        self.play(Create(smooth), run_time=1.4)
+        out = formula(r"(\delta_k * f)(x)", 38, GOLD).move_to(UP * 1.62)
+        self.play(Write(out), run_time=0.8)
+        note = words("每一点都换成邻近函数值的加权平均", 26, MUTED).move_to(DOWN * 2.86)
+        self.play(FadeIn(note), run_time=0.5)
+
+    def diagram_why_compact(self):
+        """Bounded on a compact set, unbounded on the whole line: why A must be compact."""
+        left = Axes(x_range=[-2.6, 2.6, 1], y_range=[-1.2, 1.7, 1], x_length=4.6, y_length=2.9,
+                    tips=False, axis_config={"color": LINE, "stroke_width": 2, "include_ticks": False},
+                    ).move_to(LEFT * 3.35 + DOWN * 0.75)
+        right = Axes(x_range=[-2.6, 2.6, 1], y_range=[-1.2, 1.7, 1], x_length=4.6, y_length=2.9,
+                     tips=False, axis_config={"color": LINE, "stroke_width": 2, "include_ticks": False},
+                     ).move_to(RIGHT * 3.35 + DOWN * 0.75)
+        xs = np.linspace(-2.4, 2.4, 300)
+        bounded = VMobject(color=BLUE, stroke_width=3.0)
+        bounded.set_points_smoothly([left.c2p(x, 0.8 * math.sin(1.9 * x + 0.3)) for x in xs])
+        band_l = Line(left.c2p(-2.5, 0.82), left.c2p(2.5, 0.82), color=GOLD, stroke_width=2).set_dash(0.12)
+        band_r = Line(right.c2p(-2.5, 1.05), right.c2p(2.5, 1.05), color=CORAL, stroke_width=2).set_dash(0.12)
+        line = VMobject(color=BLUE, stroke_width=3.0)
+        line.set_points_as_corners([right.c2p(x, 0.42 * x) for x in xs])
+        self.add(left, right)
+        self.play(Create(bounded), run_time=1.0)
+        head_l = words("A 紧", 26, MINT).move_to(LEFT * 3.35 + UP * 1.28)
+        head_r = words("A = ℝ", 26, CORAL).move_to(RIGHT * 3.35 + UP * 1.28)
+        self.play(FadeIn(head_l), run_time=0.4)
+        self.cue(1, 0.25)
+        self.play(Create(band_l), run_time=0.5)
+        sup_l = formula(r"\| f \|_{\infty,A} < \infty", 30, GOLD).move_to(LEFT * 3.35 + UP * 0.72)
+        self.play(Write(sup_l), run_time=0.8)
+        self.cue(1, 0.55)
+        self.play(Create(line), run_time=0.9)
+        self.play(FadeIn(head_r), run_time=0.4)
+        sup_r = formula(r"\| f \|_{\infty,\mathbb{R}} = \infty", 30, CORAL).move_to(RIGHT * 3.35 + UP * 0.72)
+        self.play(Write(sup_r), run_time=0.8)
+        self.cue(2, 0.3)
+        note = words("全空间上一致范数可能根本不存在，所以定理必须限制在紧集上", 25, MUTED).move_to(DOWN * 2.86)
+        self.play(FadeIn(note), run_time=0.5)
+
     def steps(self):
         items = self.board["items"]
         for index, item in enumerate(items):

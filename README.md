@@ -97,7 +97,7 @@ Qwen3-TTS 普通话音色可用 `uncle_fu`、`dylan`、`eric`、`vivian` 和 `se
 | `reference.transcript` | 可选的已校对转写。未提供转写时，从原音轨调用本地 Faster Whisper。其他模型可用 `reference.asr_model` 指定 |
 | `spec` / `output` | 教学与分镜 JSON、成片目录。保留旧版时使用新的成片目录 |
 | `knowledge_base` | Obsidian vault 输出目录；保存原片证据、知识点地图、重构教案和分镜草稿 |
-| `duration_seconds` | 本课时长范围，单位秒。第一课设为 `[360, 480]` |
+| `duration_seconds` | 本课时长范围，单位秒。标准是 `[480, 600]`（8–10 分钟），历史课次保留原范围 |
 | `render` | 配音音色、语速、渲染并发和是否采用画板导出。预览与出片读同一配置 |
 
 ```sh
@@ -138,7 +138,7 @@ Qwen3-TTS 普通话音色可用 `uncle_fu`、`dylan`、`eric`、`vivian` 和 `se
 
 ## 制作工作流（固化版）
 
-一节课按五个阶段推进，每个阶段都有可验收的产物。所有命令在项目根目录执行，激活环境后用 `.conda-env/bin/python`（macOS 为 `.venv/bin/python`）。
+一节课按六个阶段推进，每个阶段都有可验收的产物。所有命令在项目根目录执行，激活环境后用 `.conda-env/bin/python`（macOS 为 `.venv/bin/python`）。
 
 ```mermaid
 flowchart LR
@@ -146,7 +146,8 @@ flowchart LR
     B --> C[教学稿与分镜]
     C --> D[Studio 预览]
     D --> E[导出与验收]
-    E -.发现问题.-> C
+    E --> F[审片台人工复核]
+    F -.批注与对话.-> C
 ```
 
 | 阶段 | 命令 | 产物与验收点 |
@@ -156,6 +157,27 @@ flowchart LR
 | 3 教学稿 | 编辑 `lessiondesign/<lesson>.json` | 每个镜头写 `speech`（实际读法）、`caption`（可用数学记号）、`headline`（画面标题）和动画动作。核心演示用 `manim_full_frame`，片头片尾用 Remotion |
 | 4 预览 | `course <manifest> --stage studio` | 打开 Remotion Studio，拖播放头逐镜检查口播对齐、符号写法、动画时机。改完 JSON 重跑 `preview` 即可热加载 |
 | 5 导出 | `course <manifest> --stage build` | 成片、SRT、`timeline.json`、`technical-qc.json`、`production-qc.json`。验收见下 |
+| 6 复核 | `course <manifest> --stage review` | 打开审片台：在时间线上圈区域、写批注、改文案，与 Agent 对话。批注存 `review.json`，重建后自动抓同帧做 before/after |
+
+### 时长与口播（每节课的硬要求）
+
+- **时长 8–10 分钟**：manifest 里 `duration_seconds: [480, 600]`，构建阶段超范围直接失败。时长不够说明缺内容，正确做法是补一个讲解节拍（例子、小结卡、为什么需要这个假设），不是放慢语速。
+- **口播要像人在讲课**：短句、自然的连接词、偶尔向观众提一个问题；不要书面从句、不要"首先/其次/因此"的排比、不要播音腔。`speech`（读出来的话）与 `caption`（字幕、可写记号）分开写，两者都要过术语关卡——口语化不等于不严谨。
+- **文案修改必须同时改口播与字幕**，只改字幕会让音画不同步。
+
+### 审片台（人工复核工作台）
+
+`--stage review` 启动本地工作台（`code/review-studio/`，只依赖标准库）：
+
+- 左栏是**批注 / 对话 / 素材池**；中间是画面与多轨时间线（画面、字幕、配音、配乐），配乐轨上标出章节切点。
+- 批注有三种位置：**单帧**（`N`）、**圈画区域**（`R` 框选 / `F` 自由圈画，坐标归一化）、**时间段**（`I` / `O`）。时间线下方每句字幕带「改这句」，生成 `textEdit` 批注。
+- 状态机 `todo → fixed → verified`（可 `reopened`）。重建后「同步成片」按文件指纹发现成片变化，把同一条批注的帧重新抓取，给出 before/after 对比。
+- 交接：**复制给 Agent**（Markdown + JSON，含帧号与区域坐标）、**导出单文件审阅包**（自包含 HTML，帧图内嵌，可离线打开）。
+- **MCP**：`code/review-studio/mcp_server.py` 暴露 `list_lessons / read_timeline / list_notes / add_note / update_note / read_conversation / say / read_cuesheet`，Agent 直接读同一份 `review.json`。
+
+### 背景配乐
+
+bed 由本地模型生成（`lessiondesign/<lesson>-bgm.wav`，整片循环，约 -26 LUFS，首尾淡入淡出），切点重音由代码叠加：`pipeline.timeline()` 在混音前调用 `music.apply_cue_accents()`，在每个**章节起始帧**垫一个低频重音加少量高频泛音，所以画面切换时音乐同步落点。`render.music_cues: false` 可关闭。章节与切点表由 `curl -s "http://127.0.0.1:8765/api/cuesheet?id=<lesson>"` 导出，也是转场音效与参考片节奏分析的输入。详见 skill 的 `references/music.md`。
 
 ### 时间轴与配音对齐
 
