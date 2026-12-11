@@ -33,8 +33,8 @@ import subprocess
 from pathlib import Path
 
 from manim import (
-    Create, DOWN, LEFT, RIGHT, UP, Line, MathTex, MovingCameraScene, SurroundingRectangle,
-    Text, VGroup, Write, config,
+    Create, Dot, DOWN, LEFT, RIGHT, UP, Line, MathTex, MovingCameraScene, SurroundingRectangle,
+    Rectangle, Text, VGroup, Write, config,
 )
 
 PAPER = "#0b1626"
@@ -94,24 +94,38 @@ class ScrollBoard(MovingCameraScene):
             # the board reads as continuing above the frame, like a page being written.
             row.add_updater(lambda mobject, row=row: self._fade_above(row))
 
-        chrome = self._chrome()
-        self.add(chrome)
+        # Set the camera first: the pinned header is placed against the frame it will
+        # actually be seen in, so the title is in the same place on the first frame and
+        # on every later one (it must never jump between the cut and the first line).
         self.camera.frame.set_y(self.row_y(visual.get("scroll_start", self.new_from)) + self.LEAD)
+        self.add(self._backdrop())
+        chrome = self._chrome()
+        self._place_chrome(chrome)
+        self.add(chrome)
 
         if self.new_from < len(self.rows):
             # One row at a time, each while its part of the narration is spoken, and
             # slower than a slideshow: the viewer reads the line before it scrolls.
             speech = sum(cue["frames"] for cue in self.shot.get("cue_timing", [])) / config.frame_rate
             fresh = len(self.rows) - self.new_from
+            # The first line starts almost at once, so the board is never left empty
+            # while the viewer waits; the rest are spread over the remaining narration.
+            first, rest = 1.0, max(speech - 1.6, 0.4)
             for offset, index in enumerate(range(self.new_from, len(self.rows))):
-                self.wait_until(speech * (offset + 0.55) / fresh)
+                self.wait_until(first + rest * offset / max(fresh - 1, 1))
                 self.play(Write(self.rows[index]), run_time=0.9)
-                self.wait(0.3)
+                self.wait(0.8)   # 审片意见：每一步之间多留半秒
                 self.scroll_to(index)
         elif self.rows:
             # A shot that only carries the argument forward still moves: it closes the
-            # current step instead of showing a frozen frame.
-            box = SurroundingRectangle(self.rows[-1], color=GOLD, buff=0.18, stroke_width=2.4)
+            # current step instead of showing a frozen frame. Highlight a row that is
+            # actually on screen, so the motion is visible.
+            frame_top, frame_bottom = self.camera.frame.get_top()[1], self.camera.frame.get_bottom()[1]
+            visible = [row for row in self.rows
+                       if frame_bottom < row.get_center()[1] < frame_top]
+            box = SurroundingRectangle(visible[-1] if visible else self.rows[-1],
+                                       color=GOLD, buff=0.18, stroke_width=2.4)
+            self.play(self.camera.frame.animate.shift(DOWN * 0.22), run_time=0.8)
             self.play(Create(box), run_time=0.5)
             self.wait(0.4)
 
@@ -148,19 +162,42 @@ class ScrollBoard(MovingCameraScene):
         limit = self.camera.frame.get_top()[1] - 0.55
         row.set_opacity(0.16 if row.get_center()[1] > limit else 1.0)
 
-    # ── pinned chrome: the viewer keeps their bearings while the board moves ──
+    # ── pinned header: identical on every board, so the title never moves ──
     def _chrome(self):
+        """Chapter, headline and progress ticks, pinned to the frame.
+
+        The header sits in the same place on every shot, so the eye never has to
+        find the title again when the cut changes.
+        """
         chapter = Text(self.board["chapter"], font=_CJK, font_size=20, color=MINT)
+        headline = Text(self.shot["headline"], font=_CJK, font_size=34, color=INK)
         ticks = VGroup(*(
             Line(LEFT * 0.115, RIGHT * 0.115, stroke_width=4,
-                  color=MINT if i < self.board["part"] else "#2c4763")
+                 color=MINT if i < self.board["part"] else "#2c4763")
             for i in range(self.board["total"])
         )).arrange(RIGHT, buff=0.11)
-        chrome = VGroup(chapter, ticks)
+        chrome = VGroup(chapter, headline, ticks)
         chrome.add_updater(lambda group: self._place_chrome(group))
         return chrome
 
     def _place_chrome(self, group):
         frame = self.camera.frame
-        group[0].move_to(frame.get_corner(UP + LEFT) + DOWN * 0.42 + RIGHT * 0.55, aligned_edge=LEFT)
-        group[1].move_to(frame.get_corner(UP + RIGHT) + DOWN * 0.42 + LEFT * 0.55, aligned_edge=RIGHT)
+        top, left, right = frame.get_top()[1], frame.get_left()[0], frame.get_right()[0]
+        chapter, headline, ticks = group
+        chapter.move_to([left + 0.55, top - 0.40, 0], aligned_edge=LEFT)
+        headline.move_to([left + 0.55, top - 0.92, 0], aligned_edge=LEFT)
+        ticks.move_to([right - 0.55, top - 0.40, 0], aligned_edge=RIGHT)
+
+    # ── quiet grid: the board is never an empty black frame ────────────
+    def _backdrop(self):
+        """Canvas and dot grid, pinned to the camera so the opening frame is never
+        a blank colour: the viewer sees the board's surface before the first line."""
+        surface = Rectangle(width=config.frame_width + 2, height=config.frame_height + 2,
+                            fill_color=PAPER, fill_opacity=1, stroke_width=0)
+        dots = VGroup(*(
+            Dot([x * 0.72, y * 0.72, 0], radius=0.0085, color="#1a3450")
+            for x in range(-10, 11) for y in range(-6, 7)
+        ))
+        backdrop = VGroup(surface, dots)
+        backdrop.add_updater(lambda group: group.move_to(self.camera.frame.get_center()))
+        return backdrop

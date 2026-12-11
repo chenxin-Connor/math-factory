@@ -81,7 +81,7 @@ def terminology_check(spec, scene_dir=None):
         # gate exists to close, so treat it as a failure of the whole course.
         return {"status": "failed", "concepts_checked": 0,
                 "rules": ["registration", "naming", "forbidden", "notation", "quantifiers",
-                      "english_caption"],
+                      "english_caption", "register"],
                 "problems": [{"rule": "glossary", "where": spec.get("title", "spec"),
                               "detail": "缺少 terms 术语表：每个概念都要登记中文名、英文名与记号"}]}
     entries = terms.get("entries") or []
@@ -132,6 +132,23 @@ def terminology_check(spec, scene_dir=None):
             fail("english_caption", f"term:{entry.get('zh', english)}",
                  f"字幕未标注英文原名：{entry.get('zh', '')}（{english}）")
 
+    # Register: the words on screen read like mathematics, not like a chat.
+    # Colloquial shortcuts survive every other gate because they are not wrong,
+    # only unprofessional; this rule keeps them off the board.
+    informal = ["四条账", "两条账", "一笔账", "拉进积分", "塞进", "好办", "证明的心脏"]
+    informal += terms.get("register_forbidden", [])
+    on_screen = []
+    for shot in spec.get("shots", []):
+        on_screen += [shot.get("headline", ""), shot.get("caption", "")]
+        visual = shot.get("visual") or {}
+        for field in ("rows", "carry_rows"):
+            on_screen += [row for row in visual.get(field, []) if isinstance(row, str)]
+    on_screen += [item for board in spec.get("boards", []) for item in board.get("items", [])]
+    for word in informal:
+        for text in on_screen:
+            if word in text:
+                fail("register", f"screen text: {word}", f"屏幕文字用了口语说法「{word}」，请改用标准表述")
+
     corpus = _corpus(spec, scene_dir)
     for rule in terms.get("forbidden", []):
         pattern, why = rule.get("pattern"), rule.get("why", "")
@@ -143,7 +160,7 @@ def terminology_check(spec, scene_dir=None):
     status = "passed" if not problems else "failed"
     return {"status": status, "concepts_checked": len(concepts),
             "rules": ["registration", "naming", "forbidden", "notation", "quantifiers",
-                      "english_caption"],
+                      "english_caption", "register"],
             "problems": problems}
 
 

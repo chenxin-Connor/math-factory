@@ -78,11 +78,15 @@ the report is the evidence, not a formality.
    one at a time, each while its sentence is spoken, written slowly enough to
    read. Only a change of chapter or object clears the screen, with a transition. See
    [references/visual-continuity.md](references/visual-continuity.md).
-6. **Subtitles carry the English original of every mathematical term.** The
+6. **Screen wording is professional.** Captions, headlines and board text use
+   standard mathematical wording; metaphors and chat phrasing ("四条账", "把 f(x)
+   拉进积分") stay out of them. `term_qc`'s `register` rule rejects them; speech
+   stays natural but never replaces a standard name with a nickname.
+7. **Subtitles carry the English original of every mathematical term.** The
    spoken Chinese name appears with its English name in the caption the first
    time it is on screen, for example 标准磨光子（standard mollifier）. `term_qc`
    fails a lesson whose registered term never shows its English original.
-7. **Music follows the picture.** A locally generated bed plus accents placed on
+8. **Music follows the picture.** A locally generated bed plus accents placed on
    the chapter cuts (`render.music_cues`). See
    [references/music.md](references/music.md).
 

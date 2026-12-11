@@ -66,8 +66,9 @@
 .conda-env/bin/python code/term_qc.py lessiondesign/lesson-02.json
 ```
 
-五条规则：`registration`（R1）、`naming`（R2）、`forbidden`（R3/R5 的禁用写法）、
-`notation`（R3）、`quantifiers`（R4）。任一条失败，构建直接报错并列出位置。
+七条规则：`registration`（R1）、`naming`（R2）、`forbidden`（R3/R5 的禁用写法）、
+`notation`（R3）、`quantifiers`（R4）、`english_caption`（术语首次出现时字幕带英文原名）、
+`register`（屏幕文字必须是专业表述）。任一条失败，构建直接报错并列出位置。
 
 ## 复核流程
 
@@ -91,3 +92,6 @@
 | `∫_{B_ε^c}` | `∫_{B_ε(0)^c}` | 补集要写清是谁的补集 |
 | 概念只写中文名 | 加 `english` | 英文名是读者去查资料的检索词 |
 | 术语表缺失 | 必填，缺表即失败 | 否则新课会静默通过 |
+| 屏幕上写"四条账" | "标准磨光子的基本性质" | 口语比喻不能进字幕、标题与板面 |
+| 屏幕上写"把 f(x) 拉进积分" | "把 f(x) 并入积分" | 同上；`register` 规则会拦截 |
+| 字幕只有中文术语 | 标准磨光子（standard mollifier） | 读者据此检索文献 |

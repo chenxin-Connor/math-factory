@@ -124,15 +124,13 @@ class LessonMotion(Scene):
             LEFT * 6.36 + UP * (fh / 2 - 0.52), aligned_edge=LEFT)
         headline = words(self.shot["headline"], 40, INK).move_to(
             LEFT * 6.36 + UP * (fh / 2 - 1.04), aligned_edge=LEFT)
-        accent = Line(LEFT * 6.36 + UP * (fh / 2 - 1.52),
-                      LEFT * 6.36 + RIGHT * 0.62 + UP * (fh / 2 - 1.52), color=MINT, stroke_width=3)
         indicators = VGroup(*(
             Line(LEFT * 0.115, RIGHT * 0.115, stroke_width=4,
                  color=MINT if i < self.board["part"] else "#2c4763")
             for i in range(self.board["total"])
         )).arrange(RIGHT, buff=0.11).move_to(RIGHT * 6.36 + UP * (fh / 2 - 0.55), aligned_edge=RIGHT)
         rule = Line(LEFT * 6.36 + DOWN * 3.36, RIGHT * 6.36 + DOWN * 3.36, color=RULE, stroke_width=1.2)
-        self.add(dots, chapter, headline, accent, indicators, rule)
+        self.add(dots, chapter, headline, indicators, rule)
 
     # ── 1 opening ─────────────────────────────────────────────────────────
     def diagram_opening(self):
@@ -542,8 +540,9 @@ class LessonMotion(Scene):
         group.arrange(DOWN, aligned_edge=LEFT, buff=0.46).move_to(DOWN * 0.15)
         # One row per beat of the narration, written slowly enough to read.
         speech = sum(cue["frames"] for cue in self.shot.get("cue_timing", [])) / config.frame_rate
+        first, rest = 1.0, max(speech - 1.6, 0.4)
         for index, line in enumerate(group):
-            target = speech * (index + 0.55) / max(len(group), 1)
+            target = first + rest * index / max(len(group) - 1, 1)
             frames = math.floor((target - self.renderer.time) * config.frame_rate + 1e-7)
             if frames >= 1:
                 self.wait(frames / config.frame_rate)
@@ -697,12 +696,10 @@ class Mollifier3D(ThreeDScene):
             LEFT * 6.36 + UP * (fh / 2 - 0.52), aligned_edge=LEFT)
         headline = words(self.shot["headline"], 40, INK).move_to(
             LEFT * 6.36 + UP * (fh / 2 - 1.04), aligned_edge=LEFT)
-        accent = Line(LEFT * 6.36 + UP * (fh / 2 - 1.52),
-                      LEFT * 6.36 + RIGHT * 0.62 + UP * (fh / 2 - 1.52), color=MINT, stroke_width=3)
         indicators = VGroup(*(
             Line(LEFT * 0.115, RIGHT * 0.115, stroke_width=4,
                  color=MINT if i < self.board["part"] else "#2c4763")
             for i in range(self.board["total"])
         )).arrange(RIGHT, buff=0.11).move_to(RIGHT * 6.36 + UP * (fh / 2 - 0.55), aligned_edge=RIGHT)
         rule = Line(LEFT * 6.36 + DOWN * 3.36, RIGHT * 6.36 + DOWN * 3.36, color=RULE, stroke_width=1.2)
-        return VGroup(dots, chapter, headline, accent, indicators, rule)
+        return VGroup(dots, chapter, headline, indicators, rule)
