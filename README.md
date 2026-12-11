@@ -215,6 +215,13 @@ bed 由本地模型生成（`lessiondesign/<lesson>-bgm.wav`，整片循环，�
 
 术语、记号、量词三样东西在缩略图里都看不出来，但对数学课是硬伤。每节课的 spec 必须带 `terms`（标准中文名 + 英文名 + 别名 + 禁用写法），概念必须标 `kind`（触发量词检查）和 `space`（触发范数检查）。完整规则、术语表格式与复核流程见 `math-course-video` skill 的 [references/terminology.md](/home/ethan/.codex/skills/math-course-video/references/terminology.md)。复核顺序固定为：术语 → 记号一致性 → 定理量词 → LaTeX 使用 → 版面 → 运动，改完必须重建让关卡重跑，不允许只改渲染结果。
 
+### 字幕：只出外挂文件（既定约定）
+
+成片不烧录口播字幕，`lesson.srt` 单独导出。交付时 MP4 与 SRT 一起给；平台上传用 SRT，
+本地播放器（VLC 等）会自动加载同名 SRT 并用它自己的字号渲染——这是播放器行为，不是成片问题。
+关闭字幕即回到无口播文字的纯净画面。若将来要改，先在 `render` 里加显式开关，
+不要逐课手工改渲染结果。
+
 ### 视觉规范
 
 - **画布** 1280×720 / 30fps。安全边距左右 64px、上下 44px。

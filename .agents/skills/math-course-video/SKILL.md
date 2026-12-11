@@ -85,6 +85,9 @@ contact sheet, inspect the frames that the sheet renders too small to judge
 - Speech text is hashed for TTS caching: changing a caption re-renders only the
   affected shots, which makes a terminology fix cheap to rebuild.
 - Prefer local models (Qwen TTS, local MusicGen) — the project avoids paid APIs.
+- Subtitles are external only: `lesson.srt` ships next to `lesson.mp4` and nothing is
+  burned into the picture. Ship the two together; a player that auto-loads the SRT
+  renders it in its own size, which is expected.
 - Standing defaults live in `code/defaults.py` (8–10 minutes, local TTS, music
   accents); a manifest may narrow them, never silently drop them.
 - After changing the pipeline, a template or any gate, run `python code/selftest.py`
