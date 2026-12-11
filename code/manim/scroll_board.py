@@ -99,9 +99,14 @@ class ScrollBoard(MovingCameraScene):
         self.camera.frame.set_y(self.row_y(visual.get("scroll_start", self.new_from)) + self.LEAD)
 
         if self.new_from < len(self.rows):
-            for index in range(self.new_from, len(self.rows)):
-                self.cue(index - self.new_from)
-                self.play(Write(self.rows[index]), run_time=0.55)
+            # One row at a time, each while its part of the narration is spoken, and
+            # slower than a slideshow: the viewer reads the line before it scrolls.
+            speech = sum(cue["frames"] for cue in self.shot.get("cue_timing", [])) / config.frame_rate
+            fresh = len(self.rows) - self.new_from
+            for offset, index in enumerate(range(self.new_from, len(self.rows))):
+                self.wait_until(speech * (offset + 0.55) / fresh)
+                self.play(Write(self.rows[index]), run_time=0.9)
+                self.wait(0.3)
                 self.scroll_to(index)
         elif self.rows:
             # A shot that only carries the argument forward still moves: it closes the
@@ -130,8 +135,14 @@ class ScrollBoard(MovingCameraScene):
         current = self.camera.frame.get_y()
         if abs(current - target) < 1e-6:
             return
-        # A constant short move keeps the pace even when the argument accelerates.
-        self.play(self.camera.frame.animate.set_y(target), run_time=0.6)
+        # A constant, unhurried move keeps the pace even when the argument speeds up.
+        self.play(self.camera.frame.animate.set_y(target), run_time=0.8)
+
+    def wait_until(self, seconds: float):
+        """Hold until a moment of the narration, so a row lands on its own sentence."""
+        frames = math.floor((seconds - self.renderer.time) * config.frame_rate + 1e-7)
+        if frames >= 1:
+            self.wait(frames / config.frame_rate)
 
     def _fade_above(self, row):
         limit = self.camera.frame.get_top()[1] - 0.55

@@ -540,10 +540,15 @@ class LessonMotion(Scene):
             line = VGroup(mark, expr, label).arrange(RIGHT, buff=0.26)
             group.add(line)
         group.arrange(DOWN, aligned_edge=LEFT, buff=0.46).move_to(DOWN * 0.15)
+        # One row per beat of the narration, written slowly enough to read.
+        speech = sum(cue["frames"] for cue in self.shot.get("cue_timing", [])) / config.frame_rate
         for index, line in enumerate(group):
-            self.cue(index, 0.18)
-            self.play(FadeIn(line, shift=RIGHT * 0.12), run_time=0.55)
-        self.cue(len(rows), 0.3)
+            target = speech * (index + 0.55) / max(len(group), 1)
+            frames = math.floor((target - self.renderer.time) * config.frame_rate + 1e-7)
+            if frames >= 1:
+                self.wait(frames / config.frame_rate)
+            self.play(FadeIn(line, shift=RIGHT * 0.12), run_time=0.85)
+            self.wait(0.25)
 
     def diagram_conv_average(self):
         """Convolution as a moving weighted average: the bump slides, the curve smooths."""

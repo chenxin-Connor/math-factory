@@ -74,8 +74,9 @@ the report is the evidence, not a formality.
 5. **Navigation: flip between modules, scroll inside a module.** A chapter is
    one board. Related facts, steps of a proof and successive cases appear on
    that board one by one; when the board is full the camera scrolls down
-   (`ScrollBoard`), carrying the earlier rows into the next shot. Only a change
-   of chapter or object clears the screen, with a transition. See
+   (`ScrollBoard`), carrying the earlier rows into the next shot. Rows appear
+   one at a time, each while its sentence is spoken, written slowly enough to
+   read. Only a change of chapter or object clears the screen, with a transition. See
    [references/visual-continuity.md](references/visual-continuity.md).
 6. **Subtitles carry the English original of every mathematical term.** The
    spoken Chinese name appears with its English name in the caption the first
