@@ -1220,5 +1220,154 @@
         ]
       }
     }
-  ]
+  ],
+  "knowledge": {
+    "concepts": [
+      {
+        "id": "set",
+        "name": "集合",
+        "no_notation": true,
+        "kind": "object",
+        "english": "set",
+        "definition": "把若干不同对象作为一个整体来谈。",
+        "chapter": "集合与元素"
+      },
+      {
+        "id": "membership",
+        "name": "元素归属",
+        "kind": "relation",
+        "english": "membership",
+        "notation": "x ∈ M / x ∉ M",
+        "definition": "用成员关系判断对象是否在集合中。",
+        "chapter": "属于与不属于"
+      },
+      {
+        "id": "negation",
+        "name": "否定关系",
+        "kind": "relation",
+        "english": "negation",
+        "notation": "x ∉ M ⇔ ¬(x ∈ M)",
+        "definition": "不属于是属于命题的否定。",
+        "chapter": "属于与不属于"
+      },
+      {
+        "id": "extension",
+        "name": "列举法与定义",
+        "kind": "notation",
+        "english": "listing (roster) notation and definition",
+        "notation": "A := {2, 5, 6}",
+        "definition": "有限集合可以在花括号中列出全部元素，顺序不影响集合。",
+        "chapter": "用花括号写集合"
+      },
+      {
+        "id": "empty-set",
+        "name": "空集",
+        "kind": "object",
+        "english": "empty set",
+        "notation": "∅ = {}",
+        "definition": "没有任何元素的唯一集合。",
+        "chapter": "空集"
+      },
+      {
+        "id": "number-sets",
+        "name": "常见数集",
+        "kind": "notation",
+        "english": "standard number sets",
+        "notation": "ℕ, ℕ₀, ℤ, ℚ, ℝ, ℂ",
+        "definition": "先认识常用记号，严格定义留到后续课程。",
+        "chapter": "常见数集"
+      },
+      {
+        "id": "predicate",
+        "name": "谓词",
+        "kind": "definition",
+        "english": "predicate",
+        "notation": "x ∈ ℕ",
+        "definition": "含变量的条件，代入对象后成为可判断真假的命题。",
+        "chapter": "从列举走向谓词"
+      },
+      {
+        "id": "quantifier",
+        "name": "量词",
+        "kind": "notation",
+        "english": "quantifier",
+        "notation": "∀, ∃",
+        "definition": "用于表达对所有对象或至少存在一个对象。",
+        "chapter": "从列举走向谓词"
+      }
+    ]
+  },
+  "terms": {
+    "entries": [
+      {
+        "zh": "集合",
+        "en": "set",
+        "aliases": [
+          "集"
+        ],
+        "kind": "object"
+      },
+      {
+        "zh": "元素归属",
+        "en": "membership",
+        "aliases": [
+          "属于"
+        ],
+        "kind": "relation"
+      },
+      {
+        "zh": "否定关系",
+        "en": "negation",
+        "aliases": [
+          "不属于"
+        ],
+        "kind": "relation"
+      },
+      {
+        "zh": "列举法与定义",
+        "en": "listing (roster) notation and definition",
+        "aliases": [
+          "列举法",
+          "穷举法"
+        ],
+        "kind": "notation"
+      },
+      {
+        "zh": "空集",
+        "en": "empty set",
+        "aliases": [],
+        "kind": "object"
+      },
+      {
+        "zh": "常见数集",
+        "en": "standard number sets",
+        "aliases": [
+          "数集"
+        ],
+        "kind": "notation"
+      },
+      {
+        "zh": "谓词",
+        "en": "predicate",
+        "aliases": [],
+        "kind": "definition"
+      },
+      {
+        "zh": "量词",
+        "en": "quantifier",
+        "aliases": [],
+        "kind": "notation"
+      }
+    ],
+    "forbidden": [
+      {
+        "pattern": "空集\\s*=\\s*\\{0\\}",
+        "why": "空集是 ∅，{0} 是含元素 0 的单元素集"
+      },
+      {
+        "pattern": "∈\\s*≠|∉\\s*=",
+        "why": "∈ 与 ∉ 互为否定，不能写成等号"
+      }
+    ]
+  }
 }

@@ -138,6 +138,14 @@ def verify_export(output, lesson, bounds, reference, readback, model, knowledge_
         if layout["problems"]:
             raise ValueError("Layout check failed: " + "; ".join(
                 f"{item['shot']} {item['kind']} {item.get('a', '')}" for item in layout["problems"]))
+    if spec is not None:
+        from term_qc import terminology_check
+
+        terminology = terminology_check(spec)
+        report["terminology"] = terminology
+        if terminology["problems"]:
+            raise ValueError("Terminology check failed: " + "; ".join(
+                f"{item['rule']} {item['where']} {item['detail']}" for item in terminology["problems"]))
     if knowledge_path is not None:
         manifest = knowledge_path / "kb-manifest.json"
         if not manifest.is_file():

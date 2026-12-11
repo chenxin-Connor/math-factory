@@ -74,7 +74,7 @@ def panel(width, height, color=LINE, fill=PANEL):
 
 
 def eta_1d(x):
-    """exp(-1/(1-|x|^2)) for |x| < 1, else 0. Peak value is e^{-1} ~ 0.368."""
+    """exp(-1/(1-u^2)) for u^2 < 1, else 0. Peak value is e^{-1} ~ 0.368."""
     t = 1.0 - x * x
     return math.exp(-1.0 / t) if t > 0 else 0.0
 
@@ -398,7 +398,12 @@ class LessonMotion(Scene):
         self.play(FadeIn(note), run_time=0.5)
 
     def diagram_theorem(self):
-        top = formula(r"f \in C(A), \quad A \subset \mathbb{R}^n \ \text{compact}", 38, BLUE).move_to(UP * 1.86)
+        # CJK cannot go inside \text{} (pdflatex), so the Chinese qualifier is a
+        # separate Text object laid out next to the formula.
+        top = VGroup(
+            formula(r"f \in C(\mathbb{R}^n), \quad A \subset \mathbb{R}^n", 38, BLUE),
+            words("（紧集）", 30, BLUE),
+        ).arrange(RIGHT, buff=0.24).move_to(UP * 1.86)
         arrow = Arrow(UP * 1.24, UP * 0.86, color=MUTED, stroke_width=3)
         claim = formula(r"\forall \varepsilon > 0 \ \ \exists \, g \in C^{\infty}: \ \ \| f - g \|_{\infty,A} < \varepsilon", 32, MINT).move_to(UP * 0.44)
         self.play(Write(top), run_time=0.7)

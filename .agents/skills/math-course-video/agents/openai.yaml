@@ -1,0 +1,4 @@
+interface:
+  display_name: "Math Course Video"
+  short_description: "Build and review math lecture videos with enforced LaTeX and terminology checks"
+  default_prompt: "Use $math-course-video to build or review a lesson in math-factory"

@@ -5,7 +5,7 @@
     "asr_backend": "faster-whisper",
     "asr_model": "large-v3",
     "asr_language": "en",
-    "asr_initial_prompt": "Mathematics lecture on the Weierstrass approximation theorem, continuous functions, polynomials, uniform convergence, Bernstein polynomials.",
+    "asr_initial_prompt": "Mathematics lecture on the standard mollifier, Dirac sequences, convolution, and uniform approximation of continuous functions by smooth functions.",
     "asr_device": "cuda",
     "asr_compute_type": "float16"
   },

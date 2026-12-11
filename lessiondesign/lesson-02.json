@@ -39,7 +39,7 @@
   ],
   "checks": [
     {
-      "question": "η 在 |x| ≥ 1 时取值为 0，它为什么仍然无限可微？",
+      "question": "η 在 ‖x‖ ≥ 1 时取值为 0，它为什么仍然无限可微？",
       "answer": "在边界处所有阶导数都趋于 0，与外侧的零函数平滑拼接；e^{-1/t} 型函数是经典的 C∞ 但非解析的例子。"
     },
     {
@@ -60,44 +60,73 @@
       {
         "id": "mollifier",
         "name": "标准磨光子",
-        "notation": "η(x) = c·e^{-1/(1-|x|²)} (|x|<1), 0 (|x|≥1)",
-        "definition": "一个光滑、非负、积分为 1 且支集紧的函数，用来把粗糙的对象磨平。",
-        "chapter": "标准磨光子"
+        "notation": "η(x) = c·e^{1/(‖x‖²−1)}（‖x‖ < 1），0（‖x‖ ≥ 1）",
+        "definition": "光滑、非负、积分为 1、支集为闭单位球 {‖x‖ ≤ 1} 的函数；球内为正，球外恒为零，用来把粗糙的对象磨平。",
+        "chapter": "标准磨光子",
+        "english": "standard mollifier",
+        "kind": "object",
+        "space": "ℝⁿ",
+        "aliases": [
+          "磨光子",
+          "光滑化子"
+        ]
       },
       {
         "id": "dirac-sequence",
         "name": "Dirac 序列",
         "notation": "δ_k(x) = k^n·η(kx)",
-        "definition": "由磨光子缩放得到的函数序列，质量向原点集中。",
-        "chapter": "Dirac 序列"
+        "definition": "由磨光子按 k 缩放得到的函数序列：支集半径缩到 1/k，高度升到 k^n，质量向原点集中。",
+        "chapter": "Dirac 序列",
+        "english": "Dirac sequence",
+        "kind": "object",
+        "space": "ℝⁿ",
+        "aliases": [
+          "狄拉克序列",
+          "近似单位",
+          "单位近似"
+        ]
       },
       {
         "id": "dirac-properties",
         "name": "Dirac 序列的三条性质",
-        "notation": "δ_k ≥ 0, ∫δ_k = 1, lim_{k→∞} ∫_{B_ε^c} δ_k = 0",
-        "definition": "非负、归一、质量集中在原点附近；三者合起来刻画了逼近单位元的行为。",
-        "chapter": "Dirac 序列的三条性质"
+        "notation": "δ_k ≥ 0；∫_{ℝⁿ} δ_k dx = 1；∀ε > 0：lim_{k→∞} ∫_{B_ε(0)^c} δ_k dx = 0",
+        "definition": "非负、归一化（总积分为 1）、质量集中在原点附近：对每个 ε > 0，球外积分都趋于 0。",
+        "chapter": "Dirac 序列的三条性质",
+        "english": "defining properties of a Dirac sequence",
+        "kind": "definition",
+        "space": "ℝⁿ"
       },
       {
         "id": "approximation-theorem",
         "name": "逼近定理",
-        "notation": "‖f − δ_k ∗ f‖_{∞,A} → 0",
-        "definition": "紧集上的连续函数可以被 C∞ 函数一致逼近。",
-        "chapter": "逼近定理的陈述"
+        "notation": "f ∈ C(ℝⁿ)，A ⊂ ℝⁿ 紧 ⇒ ∀ε > 0 ∃k₀ ∀k ≥ k₀：‖f − δ_k ∗ f‖_{∞,A} < ε",
+        "definition": "全空间上的连续函数在任意紧集上可被 C^∞ 函数（卷积 δ_k ∗ f）一致逼近。",
+        "chapter": "逼近定理的陈述",
+        "english": "approximation of continuous functions by smooth functions",
+        "kind": "theorem",
+        "distinguished_from": [
+          "魏尔斯特拉斯多项式逼近定理：用多项式逼近，本课不涉及"
+        ]
       },
       {
         "id": "uniform-continuity",
         "name": "一致连续性",
-        "notation": "∀ε>0 ∃δ>0 ∀x,x̃∈A: |x−x̃|<δ ⇒ |f(x)−f(x̃)|<ε",
+        "notation": "∀ε > 0 ∃δ > 0 ∀x, x̃ ∈ A：‖x − x̃‖ < δ ⇒ |f(x) − f(x̃)| < ε",
         "definition": "紧集上的连续函数自动一致连续，δ 可以与 x 无关地选取。",
-        "chapter": "定理的证明"
+        "chapter": "定理的证明",
+        "english": "uniform continuity",
+        "kind": "property",
+        "space": "ℝⁿ"
       },
       {
         "id": "convolution",
         "name": "卷积",
-        "notation": "(δ_k ∗ f)(x) = ∫ δ_k(y) f(x−y) dy",
+        "notation": "(δ_k ∗ f)(x) = ∫_{ℝⁿ} δ_k(y) f(x − y) dy",
         "definition": "用核函数对 f 做加权平均；磨光子做核时，结果自动光滑。",
-        "chapter": "定理的证明"
+        "chapter": "定理的证明",
+        "english": "convolution",
+        "kind": "operation",
+        "space": "ℝⁿ"
       }
     ],
     "source_notes": {
@@ -170,16 +199,16 @@
       "id": "p02-01",
       "renderer": "manim",
       "headline": "造一个光滑的鼓包",
-      "caption": "它是一个光滑、非负、只在原点附近非零的鼓包。",
-      "speech": "证明的起点是一个特殊的函数，叫做标准磨光子。它是一个光滑、非负、只在原点附近非零的鼓包。",
+      "caption": "它是一个光滑、非负、球内为正、球外恒为零的鼓包。",
+      "speech": "证明的起点是一个特殊的函数，叫做标准磨光子。它是一个光滑、非负、球内为正、球外恒为零的鼓包。",
       "cues": [
         {
           "speech": "证明的起点是一个特殊的函数，叫做标准磨光子。",
           "caption": "证明的起点是一个特殊的函数，叫做标准磨光子。"
         },
         {
-          "speech": "它是一个光滑、非负、只在原点附近非零的鼓包。",
-          "caption": "它是一个光滑、非负、只在原点附近非零的鼓包。"
+          "speech": "它是一个光滑、非负、球内为正、球外恒为零的鼓包。",
+          "caption": "它是一个光滑、非负、球内为正、球外恒为零的鼓包。"
         }
       ],
       "pause_ms": 300,
@@ -239,16 +268,16 @@
       "id": "p02-03",
       "renderer": "manim",
       "headline": "磨光子的定义",
-      "caption": "模大于等于一时，η 等于零。",
-      "speech": "把 t 取成一减去 x 的模的平方，就得到定义：模小于一时，η 等于 c 乘以指数。模大于等于一时，η 等于零。",
+      "caption": "范数大于等于一时，η 等于零。",
+      "speech": "把 t 取成一减去 x 的范数的平方，就得到定义：范数小于一时，η 等于 c 乘以指数。范数大于等于一时，η 等于零。",
       "cues": [
         {
-          "speech": "把 t 取成一减去 x 的模的平方，就得到定义：模小于一时，η 等于 c 乘以指数。",
-          "caption": "把 t 取成一减去 x 的模的平方，就得到定义：模小于一时，η 等于 c 乘以指数。"
+          "speech": "把 t 取成一减去 x 的范数的平方，就得到定义：范数小于一时，η 等于 c 乘以指数。",
+          "caption": "把 t 取成一减去 x 的范数的平方，就得到定义：范数小于一时，η 等于 c 乘以指数。"
         },
         {
-          "speech": "模大于等于一时，η 等于零。",
-          "caption": "模大于等于一时，η 等于零。"
+          "speech": "范数大于等于一时，η 等于零。",
+          "caption": "范数大于等于一时，η 等于零。"
         }
       ],
       "pause_ms": 340,
@@ -258,10 +287,10 @@
         "total": 7,
         "note": "分段定义",
         "items": [
-          "η(x) = c·exp(1/(|x|²−1))",
+          "η(x) = c·exp(1/(‖x‖²−1))",
           "0",
-          "|x| < 1",
-          "|x| ≥ 1"
+          "‖x‖ < 1",
+          "‖x‖ ≥ 1"
         ]
       },
       "manim_module": "lesson-02-scenes.py",
@@ -555,11 +584,11 @@
       "renderer": "manim",
       "headline": "逼近定理",
       "caption": "由于 δ_k 是 C∞ 函数，卷积也是 C∞ 的，所以 f 被光滑函数一致逼近。",
-      "speech": "逼近定理说：f 与它的卷积逼近之间的差，在 A 上的一致范数趋于零。由于 δ_k 是 C∞ 函数，卷积也是 C∞ 的，所以 f 被光滑函数一致逼近。",
+      "speech": "逼近定理说：f 是全空间上的连续函数，在紧集 A 上，它与卷积逼近之间的差的一致范数趋于零。由于 δ_k 是 C∞ 函数，卷积也是 C∞ 的，所以 f 被光滑函数一致逼近。",
       "cues": [
         {
-          "speech": "逼近定理说：f 与它的卷积逼近之间的差，在 A 上的一致范数趋于零。",
-          "caption": "逼近定理说：f 与它的卷积逼近之间的差，在 A 上的一致范数趋于零。"
+          "speech": "逼近定理说：f 是全空间上的连续函数，在紧集 A 上，它与卷积逼近之间的差的一致范数趋于零。",
+          "caption": "逼近定理说：f 是全空间上的连续函数，在紧集 A 上，它与卷积逼近之间的差的一致范数趋于零。"
         },
         {
           "speech": "由于 δ_k 是 C∞ 函数，卷积也是 C∞ 的，所以 f 被光滑函数一致逼近。",
@@ -891,5 +920,68 @@
         ]
       }
     }
-  ]
+  ],
+  "terms": {
+    "norm_notation": "‖x‖",
+    "norm_forbidden": [
+      "\\|x\\|"
+    ],
+    "entries": [
+      {
+        "zh": "标准磨光子",
+        "en": "standard mollifier",
+        "aliases": [
+          "磨光子",
+          "光滑化子"
+        ],
+        "kind": "object"
+      },
+      {
+        "zh": "Dirac 序列",
+        "en": "Dirac sequence",
+        "aliases": [
+          "狄拉克序列",
+          "近似单位",
+          "单位近似"
+        ],
+        "kind": "object"
+      },
+      {
+        "zh": "Dirac 序列的三条性质",
+        "en": "defining properties of a Dirac sequence",
+        "aliases": [],
+        "kind": "definition"
+      },
+      {
+        "zh": "逼近定理",
+        "en": "approximation of continuous functions by smooth functions",
+        "aliases": [],
+        "kind": "theorem"
+      },
+      {
+        "zh": "一致连续性",
+        "en": "uniform continuity",
+        "aliases": [
+          "一致连续"
+        ],
+        "kind": "property"
+      },
+      {
+        "zh": "卷积",
+        "en": "convolution",
+        "aliases": [],
+        "kind": "operation"
+      }
+    ],
+    "forbidden": [
+      {
+        "pattern": "\\|x\\|",
+        "why": "ℝⁿ 中的范数应写 ‖x‖，|x| 只表示实数的绝对值"
+      },
+      {
+        "pattern": "魏尔斯特拉斯|Weierstrass|伯恩斯坦|Bernstein",
+        "why": "本课证的是用 C^∞ 函数一致逼近，与多项式逼近无关，不可混称"
+      }
+    ]
+  }
 }
