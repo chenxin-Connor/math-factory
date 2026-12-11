@@ -80,7 +80,8 @@ def terminology_check(spec, scene_dir=None):
         # A lesson without a glossary would pass silently; that is the gap this
         # gate exists to close, so treat it as a failure of the whole course.
         return {"status": "failed", "concepts_checked": 0,
-                "rules": ["registration", "naming", "forbidden", "notation", "quantifiers"],
+                "rules": ["registration", "naming", "forbidden", "notation", "quantifiers",
+                      "english_caption"],
                 "problems": [{"rule": "glossary", "where": spec.get("title", "spec"),
                               "detail": "缺少 terms 术语表：每个概念都要登记中文名、英文名与记号"}]}
     entries = terms.get("entries") or []
@@ -116,6 +117,21 @@ def terminology_check(spec, scene_dir=None):
             if not re.search(r"∀|∃|\\forall|\\exists", concept["notation"]):
                 fail("quantifiers", where, "定理陈述缺少量词（∀ / ∃）")
 
+    # Every mathematical term carries its English original in the subtitles, so a
+    # viewer can map the Chinese name to the literature. Speech stays Chinese.
+    captions = []
+    for shot in spec.get("shots", []):
+        captions.append(shot.get("caption", ""))
+        captions.extend(cue.get("caption", "") for cue in shot.get("cues", []))
+    caption_text = "\n".join(captions)
+    # New lessons are checked by default; a legacy lesson may opt out explicitly.
+    require_english = terms.get("english_in_captions", True)
+    for entry in entries if require_english else []:
+        english = entry.get("en", "")
+        if english and english not in caption_text:
+            fail("english_caption", f"term:{entry.get('zh', english)}",
+                 f"字幕未标注英文原名：{entry.get('zh', '')}（{english}）")
+
     corpus = _corpus(spec, scene_dir)
     for rule in terms.get("forbidden", []):
         pattern, why = rule.get("pattern"), rule.get("why", "")
@@ -126,7 +142,8 @@ def terminology_check(spec, scene_dir=None):
 
     status = "passed" if not problems else "failed"
     return {"status": status, "concepts_checked": len(concepts),
-            "rules": ["registration", "naming", "forbidden", "notation", "quantifiers"],
+            "rules": ["registration", "naming", "forbidden", "notation", "quantifiers",
+                      "english_caption"],
             "problems": problems}
 
 

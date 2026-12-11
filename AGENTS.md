@@ -7,7 +7,8 @@
 
 ## 流程固化（所有课程复用）
 
-- 新课先用 `code/pipeline.py scaffold <lesson> --title "…" --url <链接>` 生成配置、教学稿骨架和 Manim 场景文件，再填教学内容。硬性默认值在 `code/defaults.py`：8–10 分钟、本地 Qwen 配音、口语化口播、章节切点配乐重音。
+- 新课先用 `code/pipeline.py scaffold <lesson> --title "…" --url <链接>` 生成配置、教学稿骨架和 Manim 场景文件，再填教学内容。硬性默认值在 `code/defaults.py`：与原片等长（不压缩内容）、本地 Qwen 配音、口语化口播、章节切点配乐重音。
+- 内容以原稿为准：先完整提取转写，再消化整理，最后才写口播；证明保留原稿的每一步与原顺序，不得简化。
 - 交付门槛是 `code/pipeline.py course <manifest> --stage ship`：自动关卡全部通过，且审片人在审片台签收了这一版成片。有未验收批注、未签收或成片已重建都会失败。
 - 改动流水线、模板或任何验收关卡后，运行 `code/selftest.py`，必须全绿。
 - 数学术语严格性（标准名、英文名、记号、量词、禁用写法）由 `code/term_qc.py` 在每次 verify 时强制执行，规则见 `math-course-video` skill 的 `references/terminology.md`。

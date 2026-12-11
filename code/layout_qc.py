@@ -52,6 +52,13 @@ def _final_state(scene):
         scene.construct()
     finally:
         scene.play = original_play
+    # Pinned chrome (chapter label, progress ticks) is positioned by updaters,
+    # which only run during playback. Run them once so the checked picture is the
+    # picture the viewer sees.
+    for _ in range(2):
+        for mobject in scene.mobjects:
+            for updater in getattr(mobject, "updaters", []):
+                updater(mobject)
 
 
 def _texts(mobject, out):
@@ -92,25 +99,40 @@ def check_shot(shot, module_path):
         scene = scene_class()
         _final_state(scene)
 
+    # A moving-camera scene (the scrolling proof board) shows only part of a tall
+    # board at a time, so the frame is the camera frame, not the canvas.
+    camera_frame = getattr(getattr(scene, "camera", None), "frame", None)
+    if camera_frame is not None:
+        left, bottom, right, top = camera_frame.get_left()[0], camera_frame.get_bottom()[1], \
+            camera_frame.get_right()[0], camera_frame.get_top()[1]
+    else:
+        left, right = -config.frame_width / 2, config.frame_width / 2
+        bottom, top = -config.frame_height / 2, config.frame_height / 2
+
     texts, containers = [], []
     for mobject in scene.mobjects:
         _texts(mobject, texts)
         _containers(mobject, containers)
 
     problems = []
-    boxes = [(t.text.replace("\n", " "), _box(t)) for t in texts]
+    def faded(mobject):
+        return max(getattr(mobject, "fill_opacity", 1) or 0,
+                   getattr(mobject, "stroke_opacity", 1) or 0) < 0.3
+
+    boxes = [(t.text.replace("\n", " "), _box(t), faded(t)) for t in texts]
     for i in range(len(boxes)):
-        label_a, a = boxes[i]
-        if a[0] < -config.frame_width / 2 + MARGIN or a[1] > config.frame_width / 2 - MARGIN \
-                or a[2] < -config.frame_height / 2 + MARGIN or a[3] > config.frame_height / 2 - MARGIN:
+        label_a, a, faded_a = boxes[i]
+        # A row faded out by the scrolling board is intentionally off the frame.
+        if not faded_a and (a[0] < left + MARGIN or a[1] > right - MARGIN
+                          or a[2] < bottom + MARGIN or a[3] > top - MARGIN):
             problems.append({"kind": "out-of-frame", "a": label_a[:40]})
         for j in range(i + 1, len(boxes)):
-            label_b, b = boxes[j]
+            label_b, b, _ = boxes[j]
             ox, oy = _overlap(a, b)
             if ox > 0.03 and oy > 0.03:
                 problems.append({"kind": "text-overlap", "a": label_a[:40], "b": label_b[:40],
                                  "ox": round(float(ox), 3), "oy": round(float(oy), 3)})
-    for label, tb in boxes:
+    for label, tb, _ in boxes:
         for container in containers:
             if not container.get_stroke_width() or container.get_stroke_width() < 1:
                 continue

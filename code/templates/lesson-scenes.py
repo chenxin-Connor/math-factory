@@ -98,10 +98,37 @@ class LessonMotion(Scene):
         rule = Line(LEFT * 6.36 + DOWN * 3.36, RIGHT * 6.36 + DOWN * 3.36, color=RULE, stroke_width=1.2)
         self.add(dots, chapter, headline, accent, ticks, rule)
 
+    # ── continuity: start from the picture the previous shot ended on ─
+    def slots(self, count):
+        """Stable row positions. Every shot of a chapter uses the same layout, so a
+        cut continues the same board instead of looking like a new page."""
+        top = 1.5 if count <= 4 else 1.85
+        step = 2.9 / max(count - 1, 1)
+        return [UP * (top - index * step) for index in range(count)]
+
+    def carry(self):
+        """Draw what was already on the board at frame 0, in the shared layout.
+
+        `visual.carry` holds LaTeX, `visual.carry_text` plain words. The shot then
+        continues from this picture; the previous shot's last item must appear here
+        in the same position and colour."""
+        visual = self.shot.get("visual", {})
+        tex = visual.get("carry", [])
+        text = visual.get("carry_text", [])
+        rows = VGroup()
+        for index, item in enumerate(tex):
+            rows.add(formula(item, 40, MINT).move_to(self.slots(len(tex) + len(text))[index]))
+        for offset, item in enumerate(text):
+            rows.add(words(item, 30, MUTED).move_to(
+                self.slots(len(tex) + len(text))[len(tex) + offset]))
+        self.add(rows)
+        return rows
+
     # ── the template diagram: replace the body with this lesson's picture ─
     def diagram_template(self):
         """A statement and a picture that answers it. Keep the cue() calls so the
         picture changes while the corresponding sentence is spoken."""
+        carried = self.carry()
         statement = formula(r"f \in C_c(\mathbb{R}^n)")
         label = words("把结论写出来，再问学生它为什么成立。", 30, MUTED)
         statement.move_to(UP * 0.5)

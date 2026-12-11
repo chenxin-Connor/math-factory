@@ -11,6 +11,14 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "code" / "manim"))
+from scroll_board import ScrollBoard as _ScrollBoard
+
+
+class ScrollBoard(_ScrollBoard):
+    """Declared here so Manim lists it as one of this lesson's scenes."""
+
 from manim import (
     Arrow, Axes, Create, DashedLine, Dot, DOWN, FadeIn, FadeOut, GrowArrow, LEFT, Line,
     MathTex, Polygon, RIGHT, Transform, RoundedRectangle, Scene, SurroundingRectangle, Text, ThreeDAxes,
@@ -658,12 +666,12 @@ class Mollifier3D(ThreeDScene):
         # Frame decoration must stay in the screen plane while the camera moves.
         frame = self.frame_decoration()
         self.add_fixed_in_frame_mobjects(frame)
-        self.wait(self.hold(0, 0.28))
+        self.wait(max(self.hold(0, 0.28), 1 / config.frame_rate))
         self.play(Create(surface), run_time=1.5)
         label = formula(r"\eta : \mathbb{R}^n \to \mathbb{R}", 38, MINT).move_to(UP * 1.42)
         self.add_fixed_in_frame_mobjects(label)
         self.play(Write(label), run_time=0.7)
-        self.wait(self.hold(1, 0.30))
+        self.wait(max(self.hold(1, 0.30), 1 / config.frame_rate))
         self.begin_ambient_camera_rotation(rate=0.16)
         self.wait(max(1.0, self.shot["frames"] / config.frame_rate - self.renderer.time - 0.2))
         self.stop_ambient_camera_rotation()

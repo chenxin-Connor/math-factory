@@ -16,10 +16,6 @@
     "evidence": "audio-and-keyframes",
     "visual_style": "M1"
   },
-  "duration_seconds": [
-    480,
-    600
-  ],
   "render": {
     "voice": "Tingting",
     "rate": 185,

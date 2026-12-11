@@ -43,17 +43,26 @@ the report is the evidence, not a formality.
 
 ## Standing requirements for every lesson
 
-1. **Duration 8–10 minutes.** `duration_seconds: [480, 600]` in the pipeline
-   manifest; the build fails outside the range. A lesson that runs short is a
-   lesson missing beats (an example, a summary card, a "why this hypothesis"
-   beat), not a lesson to be padded with slower speech.
-2. **Spoken copy.** Narration is something a teacher says out loud: short
+1. **The lesson keeps its source's length and content.** No compression, no
+   padding: the lesson runs within `DURATION_TOLERANCE` of the source video
+   (`code/defaults.py`), and the build fails outside that range. A lesson that
+   runs short has dropped content — restore it from the transcript; do not slow
+   the speech down to fill time.
+2. **Content follows the source, completely.** The order of work is fixed:
+   extract the source transcript and its mathematics completely → digest and
+   organize it → only then write the narration. Do not simplify, abbreviate or
+   re-order a proof to save screen space: the proof keeps every step the source
+   takes, in the source's order. Pedagogy may add a summary or a picture, never
+   remove a step. Every shot in a chapter with source timestamps must cite the
+   moments it covers (`source`), so a gap in the original argument shows up in
+   `production-qc.json` as a coverage failure.
+3. **Spoken copy.** Narration is something a teacher says out loud: short
    sentences, ordinary connectives, an occasional question to the viewer. No
    written-style clause chains, no 首先/其次/因此 ladders, no announcer tone. The
    written register belongs to captions and formulas; the spoken register
    belongs to `speech`. Both must still pass the terminology gate — colloquial
    never means imprecise.
-3. **Human review on the timeline.** Nothing ships on automated gates alone.
+4. **Human review on the timeline.** Nothing ships on automated gates alone.
    Open the workbench (`--stage review`), read the notes, resolve them, then let
    the workbench re-capture the same frame so a `fixed` note can be compared
    before/after and marked `verified`. When every note is verified the reviewer
@@ -62,7 +71,17 @@ the report is the evidence, not a formality.
    without it. Read
    [references/review-loop.md](references/review-loop.md) before the first review
    of a course; it defines the note kinds, the status machine and the MCP bridge.
-4. **Music follows the picture.** A locally generated bed plus accents placed on
+5. **Navigation: flip between modules, scroll inside a module.** A chapter is
+   one board. Related facts, steps of a proof and successive cases appear on
+   that board one by one; when the board is full the camera scrolls down
+   (`ScrollBoard`), carrying the earlier rows into the next shot. Only a change
+   of chapter or object clears the screen, with a transition. See
+   [references/visual-continuity.md](references/visual-continuity.md).
+6. **Subtitles carry the English original of every mathematical term.** The
+   spoken Chinese name appears with its English name in the caption the first
+   time it is on screen, for example 标准磨光子（standard mollifier）. `term_qc`
+   fails a lesson whose registered term never shows its English original.
+7. **Music follows the picture.** A locally generated bed plus accents placed on
    the chapter cuts (`render.music_cues`). See
    [references/music.md](references/music.md).
 
@@ -88,8 +107,8 @@ contact sheet, inspect the frames that the sheet renders too small to judge
 - Subtitles are external only: `lesson.srt` ships next to `lesson.mp4` and nothing is
   burned into the picture. Ship the two together; a player that auto-loads the SRT
   renders it in its own size, which is expected.
-- Standing defaults live in `code/defaults.py` (8–10 minutes, local TTS, music
-  accents); a manifest may narrow them, never silently drop them.
+- Standing defaults live in `code/defaults.py` (source-relative duration, local
+  TTS, music accents); a manifest may narrow them, never silently drop them.
 - After changing the pipeline, a template or any gate, run `python code/selftest.py`
   and keep it green: it checks the defaults, spec validation, the terminology and
   layout gates on built lessons, the review sign-off state machine and the scaffold.

@@ -1,11 +1,67 @@
 {
   "title": "测试课 · 数物体",
   "audience": "刚开始学习用数字表达数量的中文学习者",
-  "prerequisites": ["会从一数到三"],
-  "objectives": ["能说出一组圆点的数量"],
-  "source_takeaways": ["把物体逐个数一遍，最后一个数就是数量。"],
-  "teaching_sequence": ["提出问题", "显示并数出三个圆点", "说出数量"],
-  "checks": [{"question": "画面上一共有几个圆点？", "answer": "三个"}],
+  "prerequisites": [
+    "会从一数到三"
+  ],
+  "objectives": [
+    "能说出一组圆点的数量"
+  ],
+  "source_takeaways": [
+    "把物体逐个数一遍，最后一个数就是数量。"
+  ],
+  "teaching_sequence": [
+    "提出问题",
+    "显示并数出三个圆点",
+    "说出数量"
+  ],
+  "boards": [
+    {
+      "id": "b01",
+      "chapter": "这一组有几个？",
+      "layout": "replace",
+      "purpose": "这一组有几个？",
+      "items": [
+        "这一组有几个？"
+      ],
+      "animation": "定格画板：这一组有几个？",
+      "shots": [
+        "question"
+      ]
+    },
+    {
+      "id": "b02",
+      "chapter": "一、二、三",
+      "layout": "replace",
+      "purpose": "一、二、三",
+      "items": [
+        "一、二、三"
+      ],
+      "animation": "定格画板：一、二、三",
+      "shots": [
+        "count"
+      ]
+    },
+    {
+      "id": "b03",
+      "chapter": "一共 3 个",
+      "layout": "replace",
+      "purpose": "一共 3 个",
+      "items": [
+        "一共 3 个"
+      ],
+      "animation": "定格画板：一共 3 个",
+      "shots": [
+        "answer"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "question": "画面上一共有几个圆点？",
+      "answer": "三个"
+    }
+  ],
   "shots": [
     {
       "id": "question",
@@ -22,7 +78,9 @@
       "speech": "一个，两个，三个。",
       "caption": "一个、两个、三个。",
       "pause_ms": 450,
-      "visual": {"count": 3}
+      "visual": {
+        "count": 3
+      }
     },
     {
       "id": "answer",

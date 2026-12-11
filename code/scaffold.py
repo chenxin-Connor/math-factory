@@ -63,7 +63,7 @@ def report(lesson_id, targets):
     steps = [
         f"--stage source    建立原片档案与转写",
         f"--stage knowledge  写知识点地图（先读转写，再改教案）",
-        f"--stage preview    听时长与语速，8–10 分钟是硬性区间",
+        f"--stage preview    听时长与语速，时长应与原片相当",
         f"--stage build      Manim + 本地 TTS + Remotion 合成",
         f"--stage verify     全部自动关卡：同步、运动、版面、术语、知识库",
         f"--stage review    人工审片，批注必须验收",

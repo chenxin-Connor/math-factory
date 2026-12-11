@@ -1,0 +1,155 @@
+"""A board the camera walks down: continuity for content that outgrows one screen.
+
+A proof does not fit on one screen, and cutting to a fresh screen for every step
+loses the thread. This scene keeps the whole argument on one tall board: rows are
+written one by one, the camera slides down as the argument grows, and the next shot
+starts with the rows the previous one already wrote (``carry_rows``), at the scroll
+position it ended on (``scroll_start``). The chapter label and progress ticks stay
+pinned to the frame, so the viewer always knows where in the lesson they are.
+
+Shot contract (the pipeline passes the shot as LESSON_SHOT):
+
+    "manim_scene": "ScrollBoard",
+    "manim_full_frame": true,
+    "visual": {
+        "carry_rows": ["ε > 0", "A 紧"],         # already written when this shot starts
+        "rows": ["f − δ_k ∗ f 写成积分", "…"],   # written during this shot, in speech order
+        "scroll_start": 2                       # row index the camera is looking at
+    }
+
+Row strings are LaTeX by default; prefix plain Chinese with "text:".
+The lesson's scene file only needs:
+
+    import sys; from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "code" / "manim"))
+    from scroll_board import ScrollBoard
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import subprocess
+from pathlib import Path
+
+from manim import (
+    Create, DOWN, LEFT, RIGHT, UP, Line, MathTex, MovingCameraScene, SurroundingRectangle,
+    Text, VGroup, Write, config,
+)
+
+PAPER = "#0b1626"
+LINE = "#2b4664"
+RULE = "#1d3550"
+INK = "#f2f6fb"
+MUTED = "#9fb3c8"
+MINT = "#5ee6c0"
+GOLD = "#ffc978"
+
+
+def _available(*candidates):
+    for family in candidates:
+        found = subprocess.run(["fc-match", "-f", "%{family}", family],
+                               capture_output=True, text=True).stdout.split(",")[0].strip()
+        if found == family:
+            return family
+    return candidates[-1]
+
+
+_CJK = _available("Noto Sans CJK SC", "PingFang SC", "Noto Sans")
+_MATH = _available("STIX Two Math", "DejaVu Sans")
+
+
+def _row(source: str, size: int = 34):
+    """One board row, kept inside the frame: a long line is scaled, never clipped."""
+    if source.startswith("text:"):
+        row = Text(source[5:], font=_CJK, font_size=size - 4, color=MUTED)
+    else:
+        row = MathTex(source, font_size=size, color=INK)
+    if row.width > 10.8:
+        row.scale_to_fit_width(10.8)
+    return row
+
+
+class ScrollBoard(MovingCameraScene):
+    """One continuous board for a long argument."""
+
+    GAP = 1.05          # vertical distance between rows
+    TOP = 3.2           # y of the first row
+    LEAD = 1.35        # newest row sits this far below the frame centre
+
+    def construct(self):
+        self.shot = json.loads(Path(os.environ["LESSON_SHOT"]).read_text(encoding="utf-8"))
+        self.board = self.shot["course_board"]
+        visual = self.shot.get("visual", {})
+        carried = list(visual.get("carry_rows", []))
+        fresh = list(visual.get("rows", []))
+        self.rows = [_row(source) for source in carried + fresh]
+        self.new_from = len(carried)
+        self.camera.background_color = PAPER
+        for index, row in enumerate(self.rows):
+            row.move_to(UP * self.row_y(index))
+        self.add(*self.rows[: self.new_from])  # the board already looks like the last shot
+        for row in self.rows:
+            # Rows that scroll past the top edge fade instead of being cut in half:
+            # the board reads as continuing above the frame, like a page being written.
+            row.add_updater(lambda mobject, row=row: self._fade_above(row))
+
+        chrome = self._chrome()
+        self.add(chrome)
+        self.camera.frame.set_y(self.row_y(visual.get("scroll_start", self.new_from)) + self.LEAD)
+
+        if self.new_from < len(self.rows):
+            for index in range(self.new_from, len(self.rows)):
+                self.cue(index - self.new_from)
+                self.play(Write(self.rows[index]), run_time=0.55)
+                self.scroll_to(index)
+        elif self.rows:
+            # A shot that only carries the argument forward still moves: it closes the
+            # current step instead of showing a frozen frame.
+            box = SurroundingRectangle(self.rows[-1], color=GOLD, buff=0.18, stroke_width=2.4)
+            self.play(Create(box), run_time=0.5)
+            self.wait(0.4)
+
+    # ── layout ────────────────────────────────────────────────────────
+    def row_y(self, index: int) -> float:
+        return self.TOP - index * self.GAP
+
+    def cue(self, index: int, offset: float = 0.15):
+        """Land the next row inside the spoken cue it belongs to."""
+        cues = self.shot.get("cue_timing", [])
+        if index >= len(cues):
+            return
+        target = (cues[index]["from"] + cues[index]["frames"] * offset) / config.frame_rate
+        frames = math.floor((target - self.renderer.time) * config.frame_rate + 1e-7)
+        if frames >= 1:
+            self.wait(frames / config.frame_rate)
+
+    def scroll_to(self, index: int):
+        """Slide the camera so the newest row sits in the lower third of the frame."""
+        target = self.row_y(index) + self.LEAD
+        current = self.camera.frame.get_y()
+        if abs(current - target) < 1e-6:
+            return
+        # A constant short move keeps the pace even when the argument accelerates.
+        self.play(self.camera.frame.animate.set_y(target), run_time=0.6)
+
+    def _fade_above(self, row):
+        limit = self.camera.frame.get_top()[1] - 0.55
+        row.set_opacity(0.16 if row.get_center()[1] > limit else 1.0)
+
+    # ── pinned chrome: the viewer keeps their bearings while the board moves ──
+    def _chrome(self):
+        chapter = Text(self.board["chapter"], font=_CJK, font_size=20, color=MINT)
+        ticks = VGroup(*(
+            Line(LEFT * 0.115, RIGHT * 0.115, stroke_width=4,
+                  color=MINT if i < self.board["part"] else "#2c4763")
+            for i in range(self.board["total"])
+        )).arrange(RIGHT, buff=0.11)
+        chrome = VGroup(chapter, ticks)
+        chrome.add_updater(lambda group: self._place_chrome(group))
+        return chrome
+
+    def _place_chrome(self, group):
+        frame = self.camera.frame
+        group[0].move_to(frame.get_corner(UP + LEFT) + DOWN * 0.42 + RIGHT * 0.55, aligned_edge=LEFT)
+        group[1].move_to(frame.get_corner(UP + RIGHT) + DOWN * 0.42 + LEFT * 0.55, aligned_edge=RIGHT)

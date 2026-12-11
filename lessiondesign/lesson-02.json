@@ -37,6 +37,144 @@
     "证明",
     "片尾"
   ],
+  "boards": [
+    {
+      "id": "b01",
+      "chapter": "开场",
+      "layout": "left-right",
+      "purpose": "把「连续但带尖角」与「无限光滑」放在同一画面，提出本课要回答的问题。",
+      "items": [
+        "f 连续，可能带尖角",
+        "g ∈ C^∞",
+        "‖f − g‖_{∞,A} → 0"
+      ],
+      "animation": "左栏画出带尖角的 f，右栏让光滑的 g 贴上来；差值的上确界范数在底部出现，作为全课要证的目标。",
+      "shots": [
+        "p01-01",
+        "p01-02"
+      ]
+    },
+    {
+      "id": "b02",
+      "chapter": "标准磨光子",
+      "layout": "left-right",
+      "purpose": "用一块板讲完磨光子的构造与四条性质，避免每条性质各开一页。",
+      "items": [
+        "η(x) = c·exp(1/(‖x‖² − 1))，‖x‖ < 1",
+        "η(x) = 0，‖x‖ ≥ 1",
+        "∫ η dx = 1",
+        "supp η ⊆ 闭单位球"
+      ],
+      "animation": "左栏画鼓包，右栏按口播逐条写出分段定义；随后让曲线压扁、放大，演示 c 的归一化；最后四条性质合成一张表并整体高亮。",
+      "shots": [
+        "p02-01",
+        "p02-02",
+        "p02-03",
+        "p02-04",
+        "p02-05",
+        "p02-06"
+      ]
+    },
+    {
+      "id": "b03",
+      "chapter": "Dirac 序列",
+      "layout": "replace",
+      "purpose": "在同一张图上演示 Dirac 序列：鼓包被压扁、拉高，质量向原点集中。",
+      "items": [
+        "δ_k(x) = kⁿ η(kx)",
+        "k ↑ ⇒ 更窄更高",
+        "质量集中在原点",
+        "卷积 = 局部加权平均"
+      ],
+      "animation": "曲线随 k 增大而变窄变高（Transform，不换图），面积始终为 1；再演示卷积把棱角磨平。",
+      "shots": [
+        "p03-01",
+        "p03-02",
+        "p03-03"
+      ]
+    },
+    {
+      "id": "b04",
+      "chapter": "Dirac 序列的三条性质",
+      "layout": "rows",
+      "purpose": "三条性质放在同一块板上并列说明，逐条出现，最后合成「Dirac 序列」这个整体。",
+      "items": [
+        "δ_k ≥ 0",
+        "∫_{ℝⁿ} δ_k dx = 1",
+        "∫_{B_ε^c} δ_k dx → 0 (k → ∞)"
+      ],
+      "animation": "三行按口播逐条 Write；每条出现时右侧曲线同步变化（压扁、拉高、质量外移）；最后三行整体高亮并归纳为 Dirac 序列。",
+      "shots": [
+        "p04-01",
+        "p04-02",
+        "p04-03"
+      ]
+    },
+    {
+      "id": "b05",
+      "chapter": "逼近定理的陈述",
+      "layout": "top-bottom",
+      "purpose": "先给一致范数，再给定理，最后解释为什么必须限制在紧集上。",
+      "items": [
+        "‖h‖_{∞,A} = sup_{x∈A} |h(x)|",
+        "∀f∈C(A) ∀ε>0 ∃g∈C^∞: ‖f−g‖_{∞,A}<ε",
+        "A 紧是必需的",
+        "A = ℝ 时反例"
+      ],
+      "animation": "上方先写范数，再写定理并圈出量词；下方用一条振荡的连续函数说明：在 ℝ 上做不到一致逼近，从而引出紧集。",
+      "shots": [
+        "p05-01",
+        "p05-02",
+        "p05-03",
+        "p05-04"
+      ]
+    },
+    {
+      "id": "b06",
+      "chapter": "定理的证明",
+      "layout": "rows",
+      "purpose": "先固定容差和紧集",
+      "items": [
+        "先固定容差和紧集",
+        "紧集上自动一致连续",
+        "一致连续的含义",
+        "换成卷积要用的形式",
+        "把误差写成积分",
+        "把 f(x) 拉进积分"
+      ],
+      "animation": "定格画板：先固定容差和紧集；定格画板：紧集上自动一致连续；定格画板：一致连续的含义；定格画板：换成卷积要用的形式；定格画板：把误差写成积分；定格画板：把 f(x) 拉进积分；定格画板：三角不等式；定格画板：按球拆开；定格画板：球内的估计；定格画板：球外的估计；定格画板：取足够大的 k；定格画板：取上确界收尾；定格画板：证明讲完了",
+      "shots": [
+        "p06-01",
+        "p06-02",
+        "p06-03",
+        "p06-04",
+        "p06-05",
+        "p06-06",
+        "p06-07",
+        "p06-08",
+        "p06-09",
+        "p06-10",
+        "p06-11",
+        "p06-12",
+        "p06-13"
+      ]
+    },
+    {
+      "id": "b07",
+      "chapter": "片尾",
+      "layout": "replace",
+      "purpose": "收束全课：光滑鼓包、质量集中、一致逼近三件事连成一条线。",
+      "items": [
+        "磨光子",
+        "Dirac 序列",
+        "一致逼近"
+      ],
+      "animation": "三个关键词依次出现并连成一条线，落到定理上；片尾留白给观众消化。",
+      "shots": [
+        "p07-01"
+      ]
+    }
+  ],
   "checks": [
     {
       "question": "η 在 ‖x‖ ≥ 1 时取值为 0，它为什么仍然无限可微？",
@@ -138,279 +276,181 @@
   "shots": [
     {
       "id": "p01-01",
-      "renderer": "remotion",
-      "headline": "逼近定理",
-      "caption": "一个连续函数，可能带着尖角，也可能有折痕。我们想问的是：能不能找到一个无限光滑的函数，和它要多接近就有多接近？",
-      "speech": "一个连续函数，可能带着尖角，也可能有折痕。我们想问的是：能不能找到一个无限光滑的函数，和它要多接近就有多接近？这节课就来回答它。",
-      "cues": [
-        {
-          "speech": "一个连续函数，可能带着尖角，也可能有折痕。我们想问的是：能不能找到一个无限光滑的函数，和它要多接近就有多接近？这节课就来回答它。",
-          "caption": "一个连续函数，可能带着尖角，也可能有折痕。我们想问的是：能不能找到一个无限光滑的函数，和它要多接近就有多接近？这节课就来回答它。"
-        }
-      ],
-      "pause_ms": 320,
+      "renderer": "manim",
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "开场",
         "part": 1,
-        "total": 7,
-        "note": "连续函数与光滑函数",
-        "items": [
-          "C⁰",
-          "C∞"
-        ]
-      }
+        "total": 7
+      },
+      "headline": "逼近定理",
+      "speech": "今天想聊一个听起来有点矛盾的愿望：手上只有一个连续函数，它可能带着尖角，也可能有折痕，我们却想用一个无限光滑的函数去代替它，而且要多接近有多接近。这件事有个名字，叫连续函数的逼近定理。做法很漂亮：先造一个光滑的小鼓包，再把它越压越窄、越拉越高。",
+      "caption": "连续函数可能带尖角；能否用无限光滑的函数任意逼近？",
+      "pause_ms": 300,
+      "visual": {
+        "diagram": "opening"
+      },
+      "source": [
+        0.18
+      ]
     },
     {
       "id": "p01-02",
       "renderer": "manim",
-      "headline": "问题是什么",
-      "caption": "先把问题问清楚。我们不要求在整个空间上逼近，只在一个紧集上问。",
-      "speech": "先把问题问清楚。我们不要求在整个空间上逼近，只在一个紧集上问。具体说：能不能找到无穷次可微的函数，在这个紧集上和 f 的差，一致地小于任意给定的精度。",
-      "cues": [
-        {
-          "speech": "先把问题问清楚。我们不要求在整个空间上逼近，只在一个紧集上问。",
-          "caption": "先把问题问清楚。我们不要求在整个空间上逼近，只在一个紧集上问。"
-        },
-        {
-          "speech": "具体说：能不能找到无穷次可微的函数，在这个紧集上和 f 的差，一致地小于任意给定的精度。",
-          "caption": "具体说：能不能找到无穷次可微的函数，在这个紧集上和 f 的差，一致地小于任意给定的精度。"
-        }
-      ],
-      "pause_ms": 280,
-      "course_board": {
-        "chapter": "开场",
-        "part": 1,
-        "total": 7,
-        "note": "一致逼近的含义",
-        "items": [
-          "f 连续",
-          "g 光滑",
-          "‖f − g‖ → 0"
-        ]
-      },
       "manim_module": "lesson-02-scenes.py",
       "manim_scene": "LessonMotion",
       "manim_full_frame": true,
+      "course_board": {
+        "chapter": "开场",
+        "part": 1,
+        "total": 7
+      },
+      "headline": "问题是什么",
+      "speech": "先把问题问准确。我们不在整个空间上要求逼近，只在一个紧集上问：能不能找到无穷次可微的函数，在这个紧集上和 f 的差，一致地小于事先给定的任意精度。整个证明只用两样东西：连续，还有紧集。",
+      "caption": "只在一个紧集（compact set） A 上一致逼近",
+      "pause_ms": 350,
       "visual": {
         "diagram": "opening"
-      }
+      },
+      "source": [
+        17.0,
+        47.0
+      ]
     },
     {
       "id": "p02-01",
       "renderer": "manim",
-      "headline": "造一个光滑的鼓包",
-      "caption": "整个证明的起点，是一个看起来有点奇怪的函数，名字叫标准磨光子。",
-      "speech": "整个证明的起点，是一个看起来有点奇怪的函数，名字叫标准磨光子。你可以把它想成一个鼓包：中间鼓起来，边缘完全贴平，而且在单位球外面，它严格等于零。",
-      "cues": [
-        {
-          "speech": "整个证明的起点，是一个看起来有点奇怪的函数，名字叫标准磨光子。",
-          "caption": "整个证明的起点，是一个看起来有点奇怪的函数，名字叫标准磨光子。"
-        },
-        {
-          "speech": "你可以把它想成一个鼓包：中间鼓起来，边缘完全贴平，而且在单位球外面，它严格等于零。",
-          "caption": "你可以把它想成一个鼓包：中间鼓起来，边缘完全贴平，而且在单位球外面，它严格等于零。"
-        }
-      ],
-      "pause_ms": 300,
-      "course_board": {
-        "chapter": "标准磨光子",
-        "part": 2,
-        "total": 7,
-        "note": "C∞ 且支集紧",
-        "items": [
-          "光滑",
-          "非负",
-          "支集紧"
-        ]
-      },
       "manim_module": "lesson-02-scenes.py",
       "manim_scene": "LessonMotion",
       "manim_full_frame": true,
+      "course_board": {
+        "chapter": "标准磨光子",
+        "part": 2,
+        "total": 7
+      },
+      "headline": "造一个光滑的鼓包",
+      "speech": "证明的起点是一个特殊的函数，叫标准磨光子。它是一个无穷次可微的函数，而且支集是紧的。看一维的图像：它光滑地贴到零函数上，只在一小段上取正值，形状像一个鼓包。",
+      "caption": "标准磨光子（standard mollifier）：C^∞ 且支集（support）紧",
+      "pause_ms": 400,
       "visual": {
         "diagram": "mollifier-sketch"
-      }
+      },
+      "source": [
+        60.0,
+        74.0
+      ]
     },
     {
       "id": "p02-02",
       "renderer": "manim",
-      "headline": "指数函数负责贴平",
-      "caption": "它为什么能贴得这么平？靠的是一个指数技巧：当 t 从正数这边趋于零时，e 的负 t 分之一次方，比任何多项式下降得都快。",
-      "speech": "它为什么能贴得这么平？靠的是一个指数技巧：当 t 从正数这边趋于零时，e 的负 t 分之一次方，比任何多项式下降得都快。所以它不光自己趋于零，连它的各阶导数也都跟着趋于零。这一点是整个构造的关键。",
-      "cues": [
-        {
-          "speech": "它为什么能贴得这么平？靠的是一个指数技巧：当 t 从正数这边趋于零时，e 的负 t 分之一次方，比任何多项式下降得都快。",
-          "caption": "它为什么能贴得这么平？靠的是一个指数技巧：当 t 从正数这边趋于零时，e 的负 t 分之一次方，比任何多项式下降得都快。"
-        },
-        {
-          "speech": "所以它不光自己趋于零，连它的各阶导数也都跟着趋于零。这一点是整个构造的关键。",
-          "caption": "所以它不光自己趋于零，连它的各阶导数也都跟着趋于零。这一点是整个构造的关键。"
-        }
-      ],
-      "pause_ms": 300,
-      "course_board": {
-        "chapter": "标准磨光子",
-        "part": 2,
-        "total": 7,
-        "note": "比任何多项式都快",
-        "items": [
-          "e^{−1/t}",
-          "t → 0⁺"
-        ]
-      },
       "manim_module": "lesson-02-scenes.py",
       "manim_scene": "LessonMotion",
       "manim_full_frame": true,
+      "course_board": {
+        "chapter": "标准磨光子",
+        "part": 2,
+        "total": 7
+      },
+      "headline": "指数函数负责贴平",
+      "speech": "这个形状怎么造出来？办法不复杂，用指数函数，让它光滑地过渡到零函数。",
+      "caption": "用指数函数光滑地贴到零",
+      "pause_ms": 300,
       "visual": {
         "diagram": "exp-flat"
-      }
+      },
+      "source": [
+        80.0,
+        85.0
+      ]
     },
     {
       "id": "p02-03",
       "renderer": "manim",
-      "headline": "磨光子的定义",
-      "caption": "把 t 取成一减去 x 的范数的平方，定义就出来了：范数小于一的时候，η 等于 c 乘上这个指数；",
-      "speech": "把 t 取成一减去 x 的范数的平方，定义就出来了：范数小于一的时候，η 等于 c 乘上这个指数；范数大于等于一的时候，η 直接取零。两段拼在一起，中间没有任何缝。",
-      "cues": [
-        {
-          "speech": "把 t 取成一减去 x 的范数的平方，定义就出来了：范数小于一的时候，η 等于 c 乘上这个指数；",
-          "caption": "把 t 取成一减去 x 的范数的平方，定义就出来了：范数小于一的时候，η 等于 c 乘上这个指数；"
-        },
-        {
-          "speech": "范数大于等于一的时候，η 直接取零。两段拼在一起，中间没有任何缝。",
-          "caption": "范数大于等于一的时候，η 直接取零。两段拼在一起，中间没有任何缝。"
-        }
-      ],
-      "pause_ms": 340,
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "Mollifier3D",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "标准磨光子",
         "part": 2,
-        "total": 7,
-        "note": "分段定义",
-        "items": [
-          "η(x) = c·exp(1/(‖x‖²−1))",
-          "0",
-          "‖x‖ < 1",
-          "‖x‖ ≥ 1"
-        ]
+        "total": 7
       },
-      "manim_module": "lesson-02-scenes.py",
-      "manim_scene": "LessonMotion",
-      "manim_full_frame": true,
+      "headline": "高维也成立",
+      "speech": "这个定义在高维同样成立。比如二维，它的图像也是一座光滑贴零的小山丘。所以可以直接在整个 n 维空间上定义这个函数 η，它的取值是一个实数。",
+      "caption": "高维同样成立：η 定义在整个 ℝⁿ 上",
+      "pause_ms": 400,
       "visual": {
-        "diagram": "mollifier-piecewise"
-      }
+        "diagram": "mollifier-3d"
+      },
+      "source": [
+        89.0,
+        104.0
+      ]
     },
     {
       "id": "p02-04",
       "renderer": "manim",
-      "headline": "常数 c 把面积归一",
-      "caption": "常数 c 是一个正数，它的作用只有一个：把 η 在整个空间上的积分，调成恰好等于一。",
-      "speech": "常数 c 是一个正数，它的作用只有一个：把 η 在整个空间上的积分，调成恰好等于一。为什么要费这个劲？因为后面我们要把 f 在一点的值塞进一个积分里，靠的就是总质量等于一。",
-      "cues": [
-        {
-          "speech": "常数 c 是一个正数，它的作用只有一个：把 η 在整个空间上的积分，调成恰好等于一。",
-          "caption": "常数 c 是一个正数，它的作用只有一个：把 η 在整个空间上的积分，调成恰好等于一。"
-        },
-        {
-          "speech": "为什么要费这个劲？因为后面我们要把 f 在一点的值塞进一个积分里，靠的就是总质量等于一。",
-          "caption": "为什么要费这个劲？因为后面我们要把 f 在一点的值塞进一个积分里，靠的就是总质量等于一。"
-        }
-      ],
-      "pause_ms": 300,
-      "course_board": {
-        "chapter": "标准磨光子",
-        "part": 2,
-        "total": 7,
-        "note": "归一化",
-        "items": [
-          "∫ η dx = 1"
-        ]
-      },
       "manim_module": "lesson-02-scenes.py",
       "manim_scene": "LessonMotion",
       "manim_full_frame": true,
+      "course_board": {
+        "chapter": "标准磨光子",
+        "part": 2,
+        "total": 7
+      },
+      "headline": "磨光子的定义",
+      "speech": "定义分两种情况。第一种情况，函数值由指数函数给出；第二种情况，函数值取零。一般情形里，指数里放的是一除以 x 的范数平方减一。范数小于一时，它是负指数；越靠近边界，这个指数函数就越小，正好光滑地贴到零函数上。为什么是负指数？因为范数小于一时，‖x‖² 减一是负数，指数取了负号，越靠近边界，这个指数函数就越小，正好光滑地接到零上，各阶导数也一起趋于零。",
+      "caption": "‖x‖<1 时用指数，其余取零",
+      "pause_ms": 400,
       "visual": {
-        "diagram": "normalize"
-      }
+        "diagram": "mollifier-piecewise"
+      },
+      "source": [
+        111.0,
+        128.0,
+        152.0
+      ]
     },
     {
       "id": "p02-05",
       "renderer": "manim",
-      "headline": "高维也成立",
-      "caption": "这个定义对任意维数都成立，不是一维的巧合。",
-      "speech": "这个定义对任意维数都成立，不是一维的巧合。维数越高，图像越难画，但定义和推理一点不变。在二维，它的图像就是一座光滑的小山丘，山顶正好在原点。山脚以外，函数值严格等于零，所以它的支集是紧的。",
-      "cues": [
-        {
-          "speech": "这个定义对任意维数都成立，不是一维的巧合。维数越高，图像越难画，但定义和推理一点不变。",
-          "caption": "这个定义对任意维数都成立，不是一维的巧合。维数越高，图像越难画，但定义和推理一点不变。"
-        },
-        {
-          "speech": "在二维，它的图像就是一座光滑的小山丘，山顶正好在原点。",
-          "caption": "在二维，它的图像就是一座光滑的小山丘，山顶正好在原点。"
-        },
-        {
-          "speech": "山脚以外，函数值严格等于零，所以它的支集是紧的。",
-          "caption": "山脚以外，函数值严格等于零，所以它的支集是紧的。"
-        }
-      ],
-      "pause_ms": 320,
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "标准磨光子",
         "part": 2,
-        "total": 7,
-        "note": "支集紧",
-        "items": [
-          "η : ℝⁿ → ℝ",
-          "图像是一个尖峰"
-        ]
+        "total": 7
       },
-      "manim_module": "lesson-02-scenes.py",
-      "manim_scene": "Mollifier3D",
-      "manim_full_frame": true,
+      "headline": "常数 c 把面积归一",
+      "speech": "再乘上一个正常数 c，让 η 在整个空间上的积分恰好等于一，也就是把它归一化。具体的积分值我们不必每个维数都算一遍，只要知道它算得出来，c 就是那个值的倒数。这样我们就不必对每个维数分别算一遍积分：先算出指数函数的积分值，c 就是它的倒数。",
+      "caption": "乘正常数 c，使 ∫η dx = 1",
+      "pause_ms": 400,
       "visual": {
-        "diagram": "mollifier-3d"
-      }
+        "diagram": "normalize"
+      },
+      "source": [
+        158.0,
+        177.0,
+        188.0
+      ]
     },
     {
       "id": "p02-06",
       "renderer": "manim",
-      "headline": "磨光子的四条账",
-      "caption": "把标准磨光子的性质收在一张表上，这四条后面每一条都要用。",
-      "speech": "把标准磨光子的性质收在一张表上，这四条后面每一条都要用。第一，它是 C 无穷次的，无穷次可微。第二，它处处非负。第三，它在整个空间上的积分恰好等于一。第四，它的支集是闭单位球，所以是紧的。四条缺一条，后面的证明就走不下去。",
-      "cues": [
-        {
-          "speech": "把标准磨光子的性质收在一张表上，这四条后面每一条都要用。",
-          "caption": "把标准磨光子的性质收在一张表上，这四条后面每一条都要用。"
-        },
-        {
-          "speech": "第一，它是 C 无穷次的，无穷次可微。",
-          "caption": "第一，它是 C 无穷次的，无穷次可微。"
-        },
-        {
-          "speech": "第二，它处处非负。第三，它在整个空间上的积分恰好等于一。",
-          "caption": "第二，它处处非负。第三，它在整个空间上的积分恰好等于一。"
-        },
-        {
-          "speech": "第四，它的支集是闭单位球，所以是紧的。四条缺一条，后面的证明就走不下去。",
-          "caption": "第四，它的支集是闭单位球，所以是紧的。四条缺一条，后面的证明就走不下去。"
-        }
-      ],
-      "pause_ms": 340,
-      "course_board": {
-        "chapter": "标准磨光子",
-        "part": 2,
-        "total": 7,
-        "note": "四条性质一张表",
-        "items": [
-          "光滑",
-          "非负",
-          "积分为 1",
-          "支集紧"
-        ]
-      },
       "manim_module": "lesson-02-scenes.py",
       "manim_scene": "LessonMotion",
       "manim_full_frame": true,
+      "course_board": {
+        "chapter": "标准磨光子",
+        "part": 2,
+        "total": 7
+      },
+      "headline": "磨光子的四条账",
+      "speech": "把磨光子的性质收成一张表，四条后面每一条都要用：它是无穷次可微的；它处处非负；它在整个空间上的积分恰好等于一；它的支集是闭单位球。有了这个函数，还能造出一整列形状相同、但定义区域越来越小的函数。有了它，就能造出一整列形状相同的函数，只是定义的区域随着指标增大而缩小。",
+      "caption": "四条性质：C^∞、非负、积分为一、支集（support）紧",
+      "pause_ms": 400,
       "visual": {
         "diagram": "checklist",
         "rows": [
@@ -423,705 +463,769 @@
             "label": "处处非负"
           },
           {
-            "tex": "\\int_{\\mathbb{R}^n} \\eta(x) \\, dx = 1",
+            "tex": "\\int_{\\mathbb{R}^n} \\eta(x)\\,dx = 1",
             "label": "总质量为一"
           },
           {
-            "tex": "\\operatorname{supp} \\eta = \\{\\|x\\| \\leq 1\\}",
+            "tex": "\\operatorname{supp}\\eta = \\{\\|x\\| \\leq 1\\}",
             "label": "支集是闭单位球"
           }
         ]
-      }
+      },
+      "source": [
+        193.0,
+        198.0
+      ]
     },
     {
       "id": "p03-01",
       "renderer": "manim",
-      "headline": "把鼓包压扁、拉高",
-      "caption": "现在把磨光子按 k 缩放：输入乘 k，输出乘 k 的 n 次方。",
-      "speech": "现在把磨光子按 k 缩放：输入乘 k，输出乘 k 的 n 次方。这样一缩放，每个 δ_k 的积分还是一，但是鼓包越来越窄，也越来越高。你也可以把它想成把质量往一个点上压。",
-      "cues": [
-        {
-          "speech": "现在把磨光子按 k 缩放：输入乘 k，输出乘 k 的 n 次方。",
-          "caption": "现在把磨光子按 k 缩放：输入乘 k，输出乘 k 的 n 次方。"
-        },
-        {
-          "speech": "这样一缩放，每个 δ_k 的积分还是一，但是鼓包越来越窄，也越来越高。你也可以把它想成把质量往一个点上压。",
-          "caption": "这样一缩放，每个 δ_k 的积分还是一，但是鼓包越来越窄，也越来越高。你也可以把它想成把质量往一个点上压。"
-        }
-      ],
-      "pause_ms": 300,
-      "course_board": {
-        "chapter": "Dirac 序列",
-        "part": 3,
-        "total": 7,
-        "note": "缩放",
-        "items": [
-          "δ_k(x) = kⁿ·η(kx)"
-        ]
-      },
       "manim_module": "lesson-02-scenes.py",
       "manim_scene": "LessonMotion",
       "manim_full_frame": true,
+      "course_board": {
+        "chapter": "Dirac 序列",
+        "part": 3,
+        "total": 7
+      },
+      "headline": "把鼓包压扁、拉高",
+      "speech": "这样的一列函数有一个专门的名字，叫 Dirac 序列，记成 δ_k。它还是那个磨光子，只是做了缩放：峰值按 k 放大，输入也按 k 缩放，于是我们考虑的球，半径恰好是 k 分之一。峰值按 k 放大，输入按 k 缩放，所以球的半径恰好是 k 分之一。",
+      "caption": "δ_k(x) = k^n η(kx)，球半径为 1/k",
+      "pause_ms": 400,
       "visual": {
         "diagram": "dirac-scale"
-      }
+      },
+      "source": [
+        203.0,
+        220.0,
+        234.0
+      ]
     },
     {
       "id": "p03-02",
       "renderer": "manim",
-      "headline": "这样的序列叫 Dirac 序列",
-      "caption": "满足这三条性质的函数序列，我们把它叫做 Dirac 序列。",
-      "speech": "满足这三条性质的函数序列，我们把它叫做 Dirac 序列。三条性质合起来，说的其实只有一件事：质量不断向原点集中。",
-      "cues": [
-        {
-          "speech": "满足这三条性质的函数序列，我们把它叫做 Dirac 序列。",
-          "caption": "满足这三条性质的函数序列，我们把它叫做 Dirac 序列。"
-        },
-        {
-          "speech": "三条性质合起来，说的其实只有一件事：质量不断向原点集中。",
-          "caption": "三条性质合起来，说的其实只有一件事：质量不断向原点集中。"
-        }
-      ],
-      "pause_ms": 300,
-      "course_board": {
-        "chapter": "Dirac 序列",
-        "part": 3,
-        "total": 7,
-        "note": "三条性质",
-        "items": [
-          "非负",
-          "积分为一",
-          "质量集中在原点"
-        ]
-      },
       "manim_module": "lesson-02-scenes.py",
       "manim_scene": "LessonMotion",
       "manim_full_frame": true,
+      "course_board": {
+        "chapter": "Dirac 序列",
+        "part": 3,
+        "total": 7
+      },
+      "headline": "越窄越高",
+      "speech": "所以可以记住这个画面：k 增大时，图像越来越小，也越来越高。",
+      "caption": "k 增大：更窄、更高",
+      "pause_ms": 300,
       "visual": {
         "diagram": "dirac-intro"
-      }
+      },
+      "source": [
+        235.0,
+        241.0
+      ]
     },
     {
       "id": "p03-03",
       "renderer": "manim",
-      "headline": "卷积在做什么",
-      "caption": "在往下算之前，先说清楚卷积到底在做什么，不然这个符号会一直很抽象。",
-      "speech": "在往下算之前，先说清楚卷积到底在做什么，不然这个符号会一直很抽象。把磨光子当成一个小窗口，沿着横轴滑过去。每滑到一个位置，就用窗口里的权重，给附近的函数值做一次加权平均。窗口很窄的时候，平均值几乎就是函数自己；窗口宽一点，尖角和毛刺就被抹平了。这就是卷积，它是光滑化的机器。",
-      "cues": [
-        {
-          "speech": "在往下算之前，先说清楚卷积到底在做什么，不然这个符号会一直很抽象。",
-          "caption": "在往下算之前，先说清楚卷积到底在做什么，不然这个符号会一直很抽象。"
-        },
-        {
-          "speech": "把磨光子当成一个小窗口，沿着横轴滑过去。每滑到一个位置，就用窗口里的权重，",
-          "caption": "把磨光子当成一个小窗口，沿着横轴滑过去。每滑到一个位置，就用窗口里的权重，"
-        },
-        {
-          "speech": "给附近的函数值做一次加权平均。窗口很窄的时候，平均值几乎就是函数自己；",
-          "caption": "给附近的函数值做一次加权平均。窗口很窄的时候，平均值几乎就是函数自己；"
-        },
-        {
-          "speech": "窗口宽一点，尖角和毛刺就被抹平了。这就是卷积，它是光滑化的机器。",
-          "caption": "窗口宽一点，尖角和毛刺就被抹平了。这就是卷积，它是光滑化的机器。"
-        }
-      ],
-      "pause_ms": 320,
-      "course_board": {
-        "chapter": "Dirac 序列",
-        "part": 3,
-        "total": 7,
-        "note": "滑动平均",
-        "items": [
-          "局部加权平均",
-          "磨平棱角"
-        ]
-      },
       "manim_module": "lesson-02-scenes.py",
       "manim_scene": "LessonMotion",
       "manim_full_frame": true,
+      "course_board": {
+        "chapter": "Dirac 序列",
+        "part": 3,
+        "total": 7
+      },
+      "headline": "三条性质才是定义",
+      "speech": "不过，Dirac 序列真正的定义只有三条性质。这三条性质说到底是同一件事：质量不断向原点集中。这三条性质合起来说的是同一件事：质量不断向原点集中。",
+      "caption": "Dirac 序列（Dirac sequence）由三条性质（defining properties of a Dirac sequence）定义",
+      "pause_ms": 350,
       "visual": {
-        "diagram": "conv-average"
-      }
+        "diagram": "dirac-intro"
+      },
+      "source": [
+        244.0,
+        249.0
+      ]
     },
     {
       "id": "p04-01",
       "renderer": "manim",
-      "headline": "一：非负",
-      "caption": "第一条，每个 δ_k 都是非负的。",
-      "speech": "第一条，每个 δ_k 都是非负的。这一条很实用：积分里的绝对值，可以直接拿掉。后面估计误差的时候，这一步会省掉很多麻烦。",
-      "cues": [
-        {
-          "speech": "第一条，每个 δ_k 都是非负的。",
-          "caption": "第一条，每个 δ_k 都是非负的。"
-        },
-        {
-          "speech": "这一条很实用：积分里的绝对值，可以直接拿掉。后面估计误差的时候，这一步会省掉很多麻烦。",
-          "caption": "这一条很实用：积分里的绝对值，可以直接拿掉。后面估计误差的时候，这一步会省掉很多麻烦。"
-        }
-      ],
-      "pause_ms": 280,
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "Dirac 序列的三条性质",
         "part": 4,
-        "total": 7,
-        "note": "非负",
-        "items": [
-          "δ_k ≥ 0"
-        ]
+        "total": 7
       },
-      "manim_module": "lesson-02-scenes.py",
-      "manim_scene": "LessonMotion",
-      "manim_full_frame": true,
+      "headline": "一：非负",
+      "speech": "第一条性质让一切变得简单：每个函数都非负。这一条在这里显然满足，而且它在我们处理积分里面的函数时会帮上忙。非负这一条，在我们处理积分里的绝对值时会帮上忙。",
+      "caption": "性质一：δ_k ≥ 0",
+      "pause_ms": 250,
       "visual": {
-        "diagram": "dirac-prop1"
-      }
+        "carry_rows": [],
+        "rows": [
+          "\\delta_k \\geq 0"
+        ],
+        "scroll_start": 0
+      },
+      "source": [
+        253.0,
+        259.0,
+        265.0
+      ]
     },
     {
       "id": "p04-02",
       "renderer": "manim",
-      "headline": "二：积分为一",
-      "caption": "第二条，每个 δ_k 的积分都等于一。",
-      "speech": "第二条，每个 δ_k 的积分都等于一。这就是近似单位的意思：拿它给 f 做加权平均，总的权重正好是一。",
-      "cues": [
-        {
-          "speech": "第二条，每个 δ_k 的积分都等于一。",
-          "caption": "第二条，每个 δ_k 的积分都等于一。"
-        },
-        {
-          "speech": "这就是近似单位的意思：拿它给 f 做加权平均，总的权重正好是一。",
-          "caption": "这就是近似单位的意思：拿它给 f 做加权平均，总的权重正好是一。"
-        }
-      ],
-      "pause_ms": 280,
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "Dirac 序列的三条性质",
         "part": 4,
-        "total": 7,
-        "note": "归一",
-        "items": [
-          "∫ δ_k = 1"
-        ]
+        "total": 7
       },
-      "manim_module": "lesson-02-scenes.py",
-      "manim_scene": "LessonMotion",
-      "manim_full_frame": true,
+      "headline": "二：积分为一",
+      "speech": "第二条性质说的是积分：把 δ_k 在整个 n 维空间上积分，结果应该是一，而且对每个 k 都成立。这一条这里也满足，不需要另证，因为磨光子已经满足它，这里只是积分里做了一次替换。这一条对每个 k 都成立，因为磨光子已经满足它，这里只是积分里做了一次变量替换。",
+      "caption": "性质二：∫ δ_k dx = 1（对每个 k）",
+      "pause_ms": 250,
       "visual": {
-        "diagram": "dirac-prop2"
-      }
+        "carry_rows": [
+          "\\delta_k \\geq 0"
+        ],
+        "rows": [
+          "\\int_{\\mathbb{R}^n} \\delta_k \\, dx = 1"
+        ],
+        "scroll_start": 1
+      },
+      "source": [
+        265.0,
+        272.0,
+        285.0
+      ]
     },
     {
       "id": "p04-03",
       "renderer": "manim",
-      "headline": "三：质量集中在原点",
-      "caption": "第三条最关键：对任何 ε，把原点那个小球挖掉以后，剩下的积分趋于零。",
-      "speech": "第三条最关键：对任何 ε，把原点那个小球挖掉以后，剩下的积分趋于零。注意 ε 是任意的，所以这说的是质量几乎全部挤在原点附近。说得更具体一点：只要 k 足够大，鼓包就整个落在这个小球里面，球外自然一点质量都没有。",
-      "cues": [
-        {
-          "speech": "第三条最关键：对任何 ε，把原点那个小球挖掉以后，剩下的积分趋于零。",
-          "caption": "第三条最关键：对任何 ε，把原点那个小球挖掉以后，剩下的积分趋于零。"
-        },
-        {
-          "speech": "注意 ε 是任意的，所以这说的是质量几乎全部挤在原点附近。",
-          "caption": "注意 ε 是任意的，所以这说的是质量几乎全部挤在原点附近。"
-        },
-        {
-          "speech": "说得更具体一点：只要 k 足够大，鼓包就整个落在这个小球里面，球外自然一点质量都没有。",
-          "caption": "说得更具体一点：只要 k 足够大，鼓包就整个落在这个小球里面，球外自然一点质量都没有。"
-        }
-      ],
-      "pause_ms": 320,
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "Dirac 序列的三条性质",
         "part": 4,
-        "total": 7,
-        "note": "集中",
-        "items": [
-          "∫_{B_ε^c} δ_k → 0"
-        ]
+        "total": 7
       },
-      "manim_module": "lesson-02-scenes.py",
-      "manim_scene": "LessonMotion",
-      "manim_full_frame": true,
+      "headline": "三：质量集中在原点",
+      "speech": "第三条最重要。它说的是：这个序列的一切，都发生在一个小小的 ε 球里。ε 球就是所有满足 y 的范数小于 ε 的点，也就是原点的一个小开邻域。更好的看法是看它的余集：把小球以外的部分拿去积分。图像已经告诉我们答案：k 足够大时，积分区域上函数恒为零，所以这个积分趋于零，而且与我们一开始取的 ε 无关。任何满足这三条性质的函数序列，我们都叫它 Dirac 序列。这里的积分都是 n 维积分；ε 球是原点的一个小开邻域。k 足够大时，积分区域上函数恒为零，所以极限是零，而且与我们一开始取的 ε 无关。任何满足这三条性质的函数序列，我们都叫它 Dirac 序列。",
+      "caption": "性质三：球外的质量趋于零，与 ε 无关",
+      "pause_ms": 400,
       "visual": {
-        "diagram": "dirac-prop3"
-      }
+        "carry_rows": [
+          "\\delta_k \\geq 0",
+          "\\int_{\\mathbb{R}^n} \\delta_k \\, dx = 1"
+        ],
+        "rows": [
+          "B_\\varepsilon(0) = \\{ y : \\|y\\| < \\varepsilon \\}",
+          "\\int_{B_\\varepsilon(0)^c} \\delta_k \\, dx \\xrightarrow{k \\to \\infty} 0"
+        ],
+        "scroll_start": 2
+      },
+      "source": [
+        288.0,
+        294.0,
+        306.0,
+        332.0,
+        343.0,
+        359.0,
+        371.0
+      ]
     },
     {
       "id": "p05-01",
       "renderer": "manim",
-      "headline": "紧集上的一致范数",
-      "caption": "现在固定一个紧集 A，把 f 限制在 A 上来看。",
-      "speech": "现在固定一个紧集 A，把 f 限制在 A 上来看。连续函数在紧集上是有界的，所以我们可以取 A 上函数值的上确界，把它定义成一致范数。这个上确界是一个有限的实数。后面所有关于误差的话，都是在这个范数下说的。",
-      "cues": [
-        {
-          "speech": "现在固定一个紧集 A，把 f 限制在 A 上来看。",
-          "caption": "现在固定一个紧集 A，把 f 限制在 A 上来看。"
-        },
-        {
-          "speech": "连续函数在紧集上是有界的，所以我们可以取 A 上函数值的上确界，把它定义成一致范数。",
-          "caption": "连续函数在紧集上是有界的，所以我们可以取 A 上函数值的上确界，把它定义成一致范数。"
-        },
-        {
-          "speech": "这个上确界是一个有限的实数。后面所有关于误差的话，都是在这个范数下说的。",
-          "caption": "这个上确界是一个有限的实数。后面所有关于误差的话，都是在这个范数下说的。"
-        }
-      ],
-      "pause_ms": 320,
-      "course_board": {
-        "chapter": "逼近定理的陈述",
-        "part": 5,
-        "total": 7,
-        "note": "上确界范数",
-        "items": [
-          "‖h‖_{∞,A} = sup_{x∈A} |h(x)|"
-        ]
-      },
       "manim_module": "lesson-02-scenes.py",
       "manim_scene": "LessonMotion",
       "manim_full_frame": true,
+      "course_board": {
+        "chapter": "逼近定理的陈述",
+        "part": 5,
+        "total": 7
+      },
+      "headline": "先把 f 限制在紧集上",
+      "speech": "现在固定一个连续函数 f。它定义在整个 n 维空间上，但取值可以落在整个复数域里。再任取一个紧集 A，把 f 限制在 A 上来看。限制在紧集上的连续函数一定有界，所以它的上确界是一个有限的数，一致范数才有意义。f 定义在整个 n 维空间上，但取值可以落在整个复数域里。",
+      "caption": "f: ℝⁿ → ℂ 连续；限制在紧集（compact set） A 上有界",
+      "pause_ms": 400,
       "visual": {
         "diagram": "supnorm"
-      }
+      },
+      "source": [
+        377.0,
+        392.0,
+        400.0
+      ]
     },
     {
       "id": "p05-02",
       "renderer": "manim",
-      "headline": "逼近定理",
-      "caption": "逼近定理说：f 是全空间上的连续函数，A 是紧集，那么用 δ_k 和 f 做卷积，",
-      "speech": "逼近定理说：f 是全空间上的连续函数，A 是紧集，那么用 δ_k 和 f 做卷积，在 A 上，它和 f 的差的一致范数趋于零。δ_k 是 C 无穷次的，卷积之后还是 C 无穷次的，所以 f 确实被光滑函数一致逼近了。",
-      "cues": [
-        {
-          "speech": "逼近定理说：f 是全空间上的连续函数，A 是紧集，那么用 δ_k 和 f 做卷积，",
-          "caption": "逼近定理说：f 是全空间上的连续函数，A 是紧集，那么用 δ_k 和 f 做卷积，"
-        },
-        {
-          "speech": "在 A 上，它和 f 的差的一致范数趋于零。δ_k 是 C 无穷次的，卷积之后还是 C 无穷次的，所以 f 确实被光滑函数一致逼近了。",
-          "caption": "在 A 上，它和 f 的差的一致范数趋于零。δ_k 是 C 无穷次的，卷积之后还是 C 无穷次的，所以 f 确实被光滑函数一致逼近了。"
-        }
-      ],
-      "pause_ms": 380,
-      "course_board": {
-        "chapter": "逼近定理的陈述",
-        "part": 5,
-        "total": 7,
-        "note": "紧集上可被 C∞ 一致逼近",
-        "items": [
-          "‖f − δ_k ∗ f‖_{∞,A} → 0"
-        ]
-      },
       "manim_module": "lesson-02-scenes.py",
       "manim_scene": "LessonMotion",
       "manim_full_frame": true,
+      "course_board": {
+        "chapter": "逼近定理的陈述",
+        "part": 5,
+        "total": 7
+      },
+      "headline": "一致范数的记号",
+      "speech": "一致范数的记号写成带下标 ∞ 和 A 的范数：先对所有 A 里的 x 取函数值的绝对值，再取上确界。我们要估计的，是 f 减去 δ_k 与 f 的卷积。因为 δ_k 是无穷次可微的，这个卷积也是无穷次可微的——这正是我们造出来的逼近函数。这也说明，只要选这一列 Dirac 序列，卷积就是无穷次可微的。",
+      "caption": "‖h‖_{∞,A} = sup_{x∈A} |h(x)|；δ_k ∗ f 是 C^∞",
+      "pause_ms": 400,
       "visual": {
-        "diagram": "theorem"
-      }
+        "diagram": "supnorm"
+      },
+      "source": [
+        406.0,
+        426.0,
+        437.0
+      ]
     },
     {
       "id": "p05-03",
       "renderer": "manim",
-      "headline": "为什么必须是紧集",
-      "caption": "定理里那句 A 是紧集，不是客套话。我们把 A 拿掉，看看会坏在哪里。",
-      "speech": "定理里那句 A 是紧集，不是客套话。我们把 A 拿掉，看看会坏在哪里。在紧集上，连续函数一定有界，所以上确界是一个有限的数，一致范数才有意义。可要是在整个实数轴上，一个很普通的函数，比如恒等函数，就会一直涨上去，上确界是无穷大。这时候一致范数根本不存在，更谈不上逼近。所以说，紧集这个条件是必需的。",
-      "cues": [
-        {
-          "speech": "定理里那句 A 是紧集，不是客套话。我们把 A 拿掉，看看会坏在哪里。",
-          "caption": "定理里那句 A 是紧集，不是客套话。我们把 A 拿掉，看看会坏在哪里。"
-        },
-        {
-          "speech": "在紧集上，连续函数一定有界，所以上确界是一个有限的数，一致范数才有意义。",
-          "caption": "在紧集上，连续函数一定有界，所以上确界是一个有限的数，一致范数才有意义。"
-        },
-        {
-          "speech": "可要是在整个实数轴上，一个很普通的函数，比如恒等函数，就会一直涨上去，上确界是无穷大。",
-          "caption": "可要是在整个实数轴上，一个很普通的函数，比如恒等函数，就会一直涨上去，上确界是无穷大。"
-        },
-        {
-          "speech": "这时候一致范数根本不存在，更谈不上逼近。所以说，紧集这个条件是必需的。",
-          "caption": "这时候一致范数根本不存在，更谈不上逼近。所以说，紧集这个条件是必需的。"
-        }
-      ],
-      "pause_ms": 340,
-      "course_board": {
-        "chapter": "逼近定理的陈述",
-        "part": 5,
-        "total": 7,
-        "note": "没有紧集就没有一致范数",
-        "items": [
-          "A 紧",
-          "A = ℝ"
-        ]
-      },
       "manim_module": "lesson-02-scenes.py",
       "manim_scene": "LessonMotion",
       "manim_full_frame": true,
+      "course_board": {
+        "chapter": "逼近定理的陈述",
+        "part": 5,
+        "total": 7
+      },
+      "headline": "逼近定理",
+      "speech": "逼近定理说的是：这个一致范数，当 k 趋于无穷时趋于零。也就是说，这一列函数在 A 上一致收敛到 f。请注意，这件事只有在把一切限制在紧集上时才成立。也就是说，这一列函数在 A 上一致收敛到 f。",
+      "caption": "逼近定理（approximation of continuous functions by smooth functions）：‖f − δ_k ∗ f‖_{∞,A} → 0，仅在紧集（compact set）上",
+      "pause_ms": 400,
+      "visual": {
+        "diagram": "theorem"
+      },
+      "source": [
+        453.0,
+        462.0,
+        469.0
+      ]
+    },
+    {
+      "id": "p05-04",
+      "renderer": "manim",
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "course_board": {
+        "chapter": "逼近定理的陈述",
+        "part": 5,
+        "total": 7
+      },
+      "headline": "为什么必须是紧集",
+      "speech": "为什么非要紧集？因为在整个空间上，一个普通的连续函数可能无界，上确界根本不存在，一致范数就无从谈起。所以紧集不是客套话，它是这个定理成立的前提。",
+      "caption": "紧集（compact set）是定理成立的前提",
+      "pause_ms": 350,
       "visual": {
         "diagram": "why-compact"
-      }
+      },
+      "source": [
+        474.0,
+        480.0
+      ]
     },
     {
       "id": "p06-01",
       "renderer": "manim",
-      "headline": "先固定容差",
-      "caption": "证明开始。先固定两样东西：一个任意的容差 ε，还有紧集 A。",
-      "speech": "证明开始。先固定两样东西：一个任意的容差 ε，还有紧集 A。我们要找一个 k，让误差不超过这个 ε。",
-      "cues": [
-        {
-          "speech": "证明开始。先固定两样东西：一个任意的容差 ε，还有紧集 A。",
-          "caption": "证明开始。先固定两样东西：一个任意的容差 ε，还有紧集 A。"
-        },
-        {
-          "speech": "我们要找一个 k，让误差不超过这个 ε。",
-          "caption": "我们要找一个 k，让误差不超过这个 ε。"
-        }
-      ],
-      "pause_ms": 780,
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
         "part": 6,
-        "total": 7,
-        "note": "任意给定",
-        "items": [
-          "ε > 0",
-          "A 紧"
-        ]
+        "total": 7
       },
-      "manim_module": "lesson-02-scenes.py",
-      "manim_scene": "LessonMotion",
-      "manim_full_frame": true,
+      "headline": "先固定容差和紧集",
+      "speech": "证明开始，先固定两样东西：一个任意的 ε，还有一个紧集 A。因为只看紧集，我们只需要处理一个有界集；f 连续，所以在 A 上它是有界的。只看紧集，所以我们只需要处理一个有界集；f 连续，因此在 A 上有界。",
+      "caption": "先固定容差和紧集（compact set）",
+      "pause_ms": 250,
       "visual": {
-        "diagram": "proof-setup"
-      }
+        "carry_rows": [],
+        "rows": [
+          "\\varepsilon > 0,\\quad A \\subset \\mathbb{R}^n \\text{ compact}"
+        ],
+        "scroll_start": 0
+      },
+      "source": [
+        480.0,
+        485.0,
+        490.0
+      ]
     },
     {
       "id": "p06-02",
       "renderer": "manim",
-      "headline": "紧集上自动一致连续",
-      "caption": "f 在紧集 A 上是一致连续的：能找到一个与 x 无关的 δ，",
-      "speech": "f 在紧集 A 上是一致连续的：能找到一个与 x 无关的 δ，只要两点的距离小于 δ，函数值的差就小于 ε。这一步是整个证明的心脏。如果只知道逐点连续，δ 会依赖 x，我们就没办法用一个统一的 δ 去控制整个积分。",
-      "cues": [
-        {
-          "speech": "f 在紧集 A 上是一致连续的：能找到一个与 x 无关的 δ，",
-          "caption": "f 在紧集 A 上是一致连续的：能找到一个与 x 无关的 δ，"
-        },
-        {
-          "speech": "只要两点的距离小于 δ，函数值的差就小于 ε。",
-          "caption": "只要两点的距离小于 δ，函数值的差就小于 ε。"
-        },
-        {
-          "speech": "这一步是整个证明的心脏。如果只知道逐点连续，δ 会依赖 x，我们就没办法用一个统一的 δ 去控制整个积分。",
-          "caption": "这一步是整个证明的心脏。如果只知道逐点连续，δ 会依赖 x，我们就没办法用一个统一的 δ 去控制整个积分。"
-        }
-      ],
-      "pause_ms": 820,
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
         "part": 6,
-        "total": 7,
-        "note": "δ 与 x 无关",
-        "items": [
-          "|x − x̃| < δ",
-          "⇒ |f(x) − f(x̃)| < ε"
-        ]
+        "total": 7
       },
-      "manim_module": "lesson-02-scenes.py",
-      "manim_scene": "LessonMotion",
-      "manim_full_frame": true,
+      "headline": "紧集上自动一致连续",
+      "speech": "把 f 限制在紧集上，它自动是一致连续的。这一点很关键：在连续的 ε-δ 定义里，我们可以选一个全局的 δ。更准确地说，对每个 ε，都能找到一个 δ，它对所有 x 都管用。这一步是整个证明的心脏。如果只知道逐点连续，δ 会依赖 x，我们就没办法用一个统一的 δ 去控制整个积分。",
+      "caption": "紧集（compact set）上自动一致连续（uniform continuity）",
+      "pause_ms": 250,
       "visual": {
-        "diagram": "uniform-cont"
-      }
+        "carry_rows": [
+          "\\varepsilon > 0,\\quad A \\subset \\mathbb{R}^n \\text{ compact}"
+        ],
+        "rows": [
+          "f|_A \\text{ bounded}"
+        ],
+        "scroll_start": 1
+      },
+      "source": [
+        496.0,
+        502.0,
+        508.0
+      ]
     },
     {
       "id": "p06-03",
       "renderer": "manim",
-      "headline": "把误差写成积分",
-      "caption": "把误差写开：f 在 x 处的值，减去卷积在 x 处的值。",
-      "speech": "把误差写开：f 在 x 处的值，减去卷积在 x 处的值。卷积就是一个积分，δ_k 做核，f 是被磨平的那个函数。",
-      "cues": [
-        {
-          "speech": "把误差写开：f 在 x 处的值，减去卷积在 x 处的值。",
-          "caption": "把误差写开：f 在 x 处的值，减去卷积在 x 处的值。"
-        },
-        {
-          "speech": "卷积就是一个积分，δ_k 做核，f 是被磨平的那个函数。",
-          "caption": "卷积就是一个积分，δ_k 做核，f 是被磨平的那个函数。"
-        }
-      ],
-      "pause_ms": 800,
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
         "part": 6,
-        "total": 7,
-        "note": "卷积展开",
-        "items": [
-          "f(x) − (δ_k ∗ f)(x)"
-        ]
+        "total": 7
       },
-      "manim_module": "lesson-02-scenes.py",
-      "manim_scene": "LessonMotion",
-      "manim_full_frame": true,
+      "headline": "一致连续的含义",
+      "speech": "具体写出来就是：只要 x 与 x̃ 的距离，也就是它们之差的范数小于 δ，函数值的差就小于 ε。这就是一致连续的含义：δ 可以取得与点 x 无关。这也是我们后面能控制整个积分的原因。关键就在这里：δ 取得与点 x 无关。",
+      "caption": "一致连续（uniform continuity）的含义",
+      "pause_ms": 250,
       "visual": {
-        "diagram": "proof-conv"
-      }
+        "carry_rows": [
+          "\\varepsilon > 0,\\quad A \\subset \\mathbb{R}^n \\text{ compact}",
+          "f|_A \\text{ bounded}"
+        ],
+        "rows": [
+          "\\forall \\varepsilon > 0\\ \\exists \\delta > 0\\ \\forall x,\\tilde{x} \\in A:\\ \\|x - \\tilde{x}\\| < \\delta \\Rightarrow |f(x) - f(\\tilde{x})| < \\varepsilon"
+        ],
+        "scroll_start": 2
+      },
+      "source": [
+        516.0,
+        522.0,
+        530.0
+      ]
     },
     {
       "id": "p06-04",
       "renderer": "manim",
-      "headline": "把函数值拉进积分",
-      "caption": "这里用第二条性质：积分等于一，所以 f(x) 乘上它，还是 f(x)。",
-      "speech": "这里用第二条性质：积分等于一，所以 f(x) 乘上它，还是 f(x)。于是两个积分合并成一个，被积函数变成 δ_k 乘以 f(x) 减 f(x 减 y)。",
-      "cues": [
-        {
-          "speech": "这里用第二条性质：积分等于一，所以 f(x) 乘上它，还是 f(x)。",
-          "caption": "这里用第二条性质：积分等于一，所以 f(x) 乘上它，还是 f(x)。"
-        },
-        {
-          "speech": "于是两个积分合并成一个，被积函数变成 δ_k 乘以 f(x) 减 f(x 减 y)。",
-          "caption": "于是两个积分合并成一个，被积函数变成 δ_k 乘以 f(x) 减 f(x 减 y)。"
-        }
-      ],
-      "pause_ms": 820,
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
         "part": 6,
-        "total": 7,
-        "note": "用 ∫δ_k = 1",
-        "items": [
-          "f(x) = ∫ δ_k(y) f(x) dy"
-        ]
+        "total": 7
       },
-      "manim_module": "lesson-02-scenes.py",
-      "manim_scene": "LessonMotion",
-      "manim_full_frame": true,
+      "headline": "换成卷积要用的形式",
+      "speech": "换句话说，现在能找到一个实数 δ，使得对 A 里的任意点 x，以及 δ 球里的任意 y，两个函数值的差都小于 ε。我们代进 f 的，一个是 x 减 y，另一个就是 x。这样两个点的距离小于 δ，输出自然小于 ε。之所以需要这个形式，是因为接下来要处理卷积。之所以需要这个形式，是因为卷积里出现的正是 x 减 y 与 x 这两个点。",
+      "caption": "换成卷积（convolution）要用的形式",
+      "pause_ms": 250,
       "visual": {
-        "diagram": "proof-merge"
-      }
+        "carry_rows": [
+          "\\varepsilon > 0,\\quad A \\subset \\mathbb{R}^n \\text{ compact}",
+          "f|_A \\text{ bounded}",
+          "\\forall \\varepsilon > 0\\ \\exists \\delta > 0\\ \\forall x,\\tilde{x} \\in A:\\ \\|x - \\tilde{x}\\| < \\delta \\Rightarrow |f(x) - f(\\tilde{x})| < \\varepsilon"
+        ],
+        "rows": [
+          "\\forall x \\in A\\ \\forall y \\in B_\\delta(0):\\ |f(x-y) - f(x)| < \\varepsilon"
+        ],
+        "scroll_start": 3
+      },
+      "source": [
+        541.0,
+        556.0,
+        563.0
+      ]
     },
     {
       "id": "p06-05",
       "renderer": "manim",
-      "headline": "三角不等式",
-      "caption": "用积分的三角不等式，把绝对值放到积分里面去。",
-      "speech": "用积分的三角不等式，把绝对值放到积分里面去。又因为 δ_k 非负，绝对值只需要套在 f 的差上。",
-      "cues": [
-        {
-          "speech": "用积分的三角不等式，把绝对值放到积分里面去。",
-          "caption": "用积分的三角不等式，把绝对值放到积分里面去。"
-        },
-        {
-          "speech": "又因为 δ_k 非负，绝对值只需要套在 f 的差上。",
-          "caption": "又因为 δ_k 非负，绝对值只需要套在 f 的差上。"
-        }
-      ],
-      "pause_ms": 800,
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
         "part": 6,
-        "total": 7,
-        "note": "δ_k ≥ 0",
-        "items": [
-          "|∫ g| ≤ ∫ |g|"
-        ]
+        "total": 7
       },
-      "manim_module": "lesson-02-scenes.py",
-      "manim_scene": "LessonMotion",
-      "manim_full_frame": true,
+      "headline": "把误差写成积分",
+      "speech": "现在来算这个一致范数。先看绝对值，把点 x 代进去，然后用卷积的定义：它就是整个 n 维空间上的一个积分，被积函数是 δ_k(y) 乘 f(x 减 y)。这里 x 固定，积分变量是 y。",
+      "caption": "把误差写成积分",
+      "pause_ms": 250,
       "visual": {
-        "diagram": "proof-triangle"
-      }
+        "carry_rows": [
+          "\\varepsilon > 0,\\quad A \\subset \\mathbb{R}^n \\text{ compact}",
+          "f|_A \\text{ bounded}",
+          "\\forall \\varepsilon > 0\\ \\exists \\delta > 0\\ \\forall x,\\tilde{x} \\in A:\\ \\|x - \\tilde{x}\\| < \\delta \\Rightarrow |f(x) - f(\\tilde{x})| < \\varepsilon",
+          "\\forall x \\in A\\ \\forall y \\in B_\\delta(0):\\ |f(x-y) - f(x)| < \\varepsilon"
+        ],
+        "rows": [
+          "|f(x) - (\\delta_k * f)(x)|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\, f(x-y)\\, dy \\right|"
+        ],
+        "scroll_start": 4
+      },
+      "source": [
+        576.0,
+        589.0,
+        600.0
+      ]
     },
     {
       "id": "p06-06",
       "renderer": "manim",
-      "headline": "按球拆开",
-      "caption": "现在用第三条性质，把积分拆成两部分：小球里面，和小球外面。",
-      "speech": "现在用第三条性质，把积分拆成两部分：小球里面，和小球外面。球内，两个函数值的差小于 ε，所以这一部分不超过 ε。于是问题被拆成两半：球内靠一致连续性，球外靠鼓包的收缩。",
-      "cues": [
-        {
-          "speech": "现在用第三条性质，把积分拆成两部分：小球里面，和小球外面。",
-          "caption": "现在用第三条性质，把积分拆成两部分：小球里面，和小球外面。"
-        },
-        {
-          "speech": "球内，两个函数值的差小于 ε，所以这一部分不超过 ε。",
-          "caption": "球内，两个函数值的差小于 ε，所以这一部分不超过 ε。"
-        },
-        {
-          "speech": "于是问题被拆成两半：球内靠一致连续性，球外靠鼓包的收缩。",
-          "caption": "于是问题被拆成两半：球内靠一致连续性，球外靠鼓包的收缩。"
-        }
-      ],
-      "pause_ms": 840,
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
         "part": 6,
-        "total": 7,
-        "note": "球内球外",
-        "items": [
-          "∫_{B_δ} + ∫_{B_δ^c}"
-        ]
+        "total": 7
       },
-      "manim_module": "lesson-02-scenes.py",
-      "manim_scene": "LessonMotion",
-      "manim_full_frame": true,
+      "headline": "把 f(x) 拉进积分",
+      "speech": "接下来的想法，是把 f(x) 也拉进积分里。这完全没有问题，因为我们可以人为地再引入一个积分：δ_k 的积分等于一，这里正好用到 Dirac 序列的第二条性质。把 f(x) 写进去，两个积分就可以合并成一个，被积函数变成 δ_k(y) 乘上 f(x) 减 f(x 减 y)。这一步正好用到 Dirac 序列的第二条性质。",
+      "caption": "把 f(x) 拉进积分",
+      "pause_ms": 250,
       "visual": {
-        "diagram": "proof-split"
-      }
+        "carry_rows": [
+          "\\varepsilon > 0,\\quad A \\subset \\mathbb{R}^n \\text{ compact}",
+          "f|_A \\text{ bounded}",
+          "\\forall \\varepsilon > 0\\ \\exists \\delta > 0\\ \\forall x,\\tilde{x} \\in A:\\ \\|x - \\tilde{x}\\| < \\delta \\Rightarrow |f(x) - f(\\tilde{x})| < \\varepsilon",
+          "\\forall x \\in A\\ \\forall y \\in B_\\delta(0):\\ |f(x-y) - f(x)| < \\varepsilon",
+          "|f(x) - (\\delta_k * f)(x)|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\, f(x-y)\\, dy \\right|"
+        ],
+        "rows": [
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|"
+        ],
+        "scroll_start": 6
+      },
+      "source": [
+        604.0,
+        616.0,
+        626.0
+      ]
     },
     {
       "id": "p06-07",
       "renderer": "manim",
-      "headline": "球外消失",
-      "caption": "球外这一半好办：只要 k 足够大，δ_k 的支集整个落进球内，积分就恒等于零。",
-      "speech": "球外这一半好办：只要 k 足够大，δ_k 的支集整个落进球内，积分就恒等于零。于是总误差不超过 ε。这里也正好用到磨光子是 C 无穷次的：卷积保持光滑，所以我们造出来的逼近函数，确实光滑。",
-      "cues": [
-        {
-          "speech": "球外这一半好办：只要 k 足够大，δ_k 的支集整个落进球内，积分就恒等于零。",
-          "caption": "球外这一半好办：只要 k 足够大，δ_k 的支集整个落进球内，积分就恒等于零。"
-        },
-        {
-          "speech": "于是总误差不超过 ε。",
-          "caption": "于是总误差不超过 ε。"
-        },
-        {
-          "speech": "这里也正好用到磨光子是 C 无穷次的：卷积保持光滑，所以我们造出来的逼近函数，确实光滑。",
-          "caption": "这里也正好用到磨光子是 C 无穷次的：卷积保持光滑，所以我们造出来的逼近函数，确实光滑。"
-        }
-      ],
-      "pause_ms": 840,
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
         "part": 6,
-        "total": 7,
-        "note": "取 k 足够大",
-        "items": [
-          "supp δ_k ⊂ B_{1/k}",
-          "1/k < δ"
-        ]
+        "total": 7
       },
-      "manim_module": "lesson-02-scenes.py",
-      "manim_scene": "LessonMotion",
-      "manim_full_frame": true,
+      "headline": "三角不等式",
+      "speech": "到这里就能用积分的三角不等式，把绝对值放到积分里面去。δ_k 外面不需要再套绝对值，因为第一条性质告诉我们 δ_k(y) 处处非负。好处是：绝对值只套在 f 的差上。这一步用到第一条性质：δ_k 非负。",
+      "caption": "三角不等式（triangle inequality）",
+      "pause_ms": 250,
       "visual": {
-        "diagram": "proof-vanish"
-      }
+        "carry_rows": [
+          "\\varepsilon > 0,\\quad A \\subset \\mathbb{R}^n \\text{ compact}",
+          "f|_A \\text{ bounded}",
+          "\\forall \\varepsilon > 0\\ \\exists \\delta > 0\\ \\forall x,\\tilde{x} \\in A:\\ \\|x - \\tilde{x}\\| < \\delta \\Rightarrow |f(x) - f(\\tilde{x})| < \\varepsilon",
+          "\\forall x \\in A\\ \\forall y \\in B_\\delta(0):\\ |f(x-y) - f(x)| < \\varepsilon",
+          "|f(x) - (\\delta_k * f)(x)|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\, f(x-y)\\, dy \\right|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|"
+        ],
+        "rows": [
+          "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy"
+        ],
+        "scroll_start": 7
+      },
+      "source": [
+        644.0,
+        649.0,
+        660.0
+      ]
     },
     {
       "id": "p06-08",
       "renderer": "manim",
-      "headline": "取上确界收尾",
-      "caption": "把上确界移到左边，右边仍然是 ε。",
-      "speech": "把上确界移到左边，右边仍然是 ε。ε 是任意的，所以一致范数趋于零。证毕。整个证明里，我们没有用到 f 的任何导数，只用到它连续，还有紧集。",
-      "cues": [
-        {
-          "speech": "把上确界移到左边，右边仍然是 ε。",
-          "caption": "把上确界移到左边，右边仍然是 ε。"
-        },
-        {
-          "speech": "ε 是任意的，所以一致范数趋于零。证毕。整个证明里，我们没有用到 f 的任何导数，只用到它连续，还有紧集。",
-          "caption": "ε 是任意的，所以一致范数趋于零。证毕。整个证明里，我们没有用到 f 的任何导数，只用到它连续，还有紧集。"
-        }
-      ],
-      "pause_ms": 880,
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
         "part": 6,
-        "total": 7,
-        "note": "ε 任意",
-        "items": [
-          "‖f − δ_k ∗ f‖_{∞,A} ≤ ε"
-        ]
+        "total": 7
       },
-      "manim_module": "lesson-02-scenes.py",
-      "manim_scene": "LessonMotion",
-      "manim_full_frame": true,
+      "headline": "按球拆开",
+      "speech": "现在要用第三条性质，把积分拆成两部分。这里用上面的 δ，但还要留一点安全余量，所以半径取 δ 的一半。右边的第二个积分，就落在半径 δ/2 的球的外面。这里取 δ 的一半，是为了留一点安全距离。",
+      "caption": "按球拆开",
+      "pause_ms": 250,
       "visual": {
-        "diagram": "proof-finish"
-      }
+        "carry_rows": [
+          "\\varepsilon > 0,\\quad A \\subset \\mathbb{R}^n \\text{ compact}",
+          "f|_A \\text{ bounded}",
+          "\\forall \\varepsilon > 0\\ \\exists \\delta > 0\\ \\forall x,\\tilde{x} \\in A:\\ \\|x - \\tilde{x}\\| < \\delta \\Rightarrow |f(x) - f(\\tilde{x})| < \\varepsilon",
+          "\\forall x \\in A\\ \\forall y \\in B_\\delta(0):\\ |f(x-y) - f(x)| < \\varepsilon",
+          "|f(x) - (\\delta_k * f)(x)|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\, f(x-y)\\, dy \\right|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|",
+          "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy"
+        ],
+        "rows": [
+          "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots"
+        ],
+        "scroll_start": 8
+      },
+      "source": [
+        669.0,
+        680.0,
+        692.0
+      ]
     },
     {
       "id": "p06-09",
       "renderer": "manim",
-      "headline": "证明的骨架",
-      "caption": "把证明收在三行式子上，你会更容易记住它。",
-      "speech": "把证明收在三行式子上，你会更容易记住它。第一行，球内的积分，用一致连续性，它不超过 ε。第二行，球外的积分，k 足够大时它恒等于零。第三行，两行相加再取上确界，就得到我们要的结论。",
-      "cues": [
-        {
-          "speech": "把证明收在三行式子上，你会更容易记住它。",
-          "caption": "把证明收在三行式子上，你会更容易记住它。"
-        },
-        {
-          "speech": "第一行，球内的积分，用一致连续性，它不超过 ε。",
-          "caption": "第一行，球内的积分，用一致连续性，它不超过 ε。"
-        },
-        {
-          "speech": "第二行，球外的积分，k 足够大时它恒等于零。",
-          "caption": "第二行，球外的积分，k 足够大时它恒等于零。"
-        },
-        {
-          "speech": "第三行，两行相加再取上确界，就得到我们要的结论。",
-          "caption": "第三行，两行相加再取上确界，就得到我们要的结论。"
-        }
-      ],
-      "pause_ms": 840,
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
         "part": 6,
-        "total": 7,
-        "note": "三步收尾",
-        "items": [
-          "球内",
-          "球外",
-          "取上确界"
-        ]
+        "total": 7
       },
-      "manim_module": "lesson-02-scenes.py",
-      "manim_scene": "LessonMotion",
-      "manim_full_frame": true,
+      "headline": "球内的估计",
+      "speech": "球内这一半，我们已经有一个事实：函数值的差小于 ε。请注意，这个 δ 就是一致连续里选出来的那个 δ。再由 δ_k 的性质，整个球内积分小于等于 ε。",
+      "caption": "球内的估计",
+      "pause_ms": 250,
       "visual": {
-        "diagram": "checklist",
+        "carry_rows": [
+          "\\varepsilon > 0,\\quad A \\subset \\mathbb{R}^n \\text{ compact}",
+          "f|_A \\text{ bounded}",
+          "\\forall \\varepsilon > 0\\ \\exists \\delta > 0\\ \\forall x,\\tilde{x} \\in A:\\ \\|x - \\tilde{x}\\| < \\delta \\Rightarrow |f(x) - f(\\tilde{x})| < \\varepsilon",
+          "\\forall x \\in A\\ \\forall y \\in B_\\delta(0):\\ |f(x-y) - f(x)| < \\varepsilon",
+          "|f(x) - (\\delta_k * f)(x)|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\, f(x-y)\\, dy \\right|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|",
+          "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy",
+          "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots"
+        ],
         "rows": [
-          {
-            "tex": "\\int_{B_{\\delta}(0)} \\delta_k(y) \\, |f(x) - f(x-y)| \\, dy \\leq \\varepsilon",
-            "label": "球内，一致连续性"
-          },
-          {
-            "tex": "\\int_{B_{\\delta}(0)^c} \\delta_k(y) \\, |f(x) - f(x-y)| \\, dy = 0",
-            "label": "球外，k 足够大"
-          },
-          {
-            "tex": "\\| f - \\delta_k * f \\|_{\\infty,A} \\leq \\varepsilon",
-            "label": "取上确界收尾"
-          }
-        ]
-      }
+          "text:球内：函数值的差小于 ε，所以积分 ≤ ε"
+        ],
+        "scroll_start": 9
+      },
+      "source": [
+        692.0,
+        700.0,
+        710.0
+      ]
+    },
+    {
+      "id": "p06-10",
+      "renderer": "manim",
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
+      "course_board": {
+        "chapter": "定理的证明",
+        "part": 6,
+        "total": 7
+      },
+      "headline": "球外的估计",
+      "speech": "于是只剩第二个积分。这里绝对值同样用三角不等式，原来的减号变成加号——这没关系，我们本来只要一个估计。到这里证明分成两种可能：如果对一般的 Dirac 序列证明，就必须假设 f 在整个 n 维空间上有界；如果用我们这个由磨光子给出的显式序列，就不需要任何有界性假设，因为整个积分会直接消失。这正是原稿在这里分开讨论的两种情形。",
+      "caption": "球外的估计",
+      "pause_ms": 250,
+      "visual": {
+        "carry_rows": [
+          "\\varepsilon > 0,\\quad A \\subset \\mathbb{R}^n \\text{ compact}",
+          "f|_A \\text{ bounded}",
+          "\\forall \\varepsilon > 0\\ \\exists \\delta > 0\\ \\forall x,\\tilde{x} \\in A:\\ \\|x - \\tilde{x}\\| < \\delta \\Rightarrow |f(x) - f(\\tilde{x})| < \\varepsilon",
+          "\\forall x \\in A\\ \\forall y \\in B_\\delta(0):\\ |f(x-y) - f(x)| < \\varepsilon",
+          "|f(x) - (\\delta_k * f)(x)|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\, f(x-y)\\, dy \\right|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|",
+          "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy",
+          "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots",
+          "text:球内：函数值的差小于 ε，所以积分 ≤ ε"
+        ],
+        "rows": [
+          "text:球外：用三角不等式，减号变成加号",
+          "text:一般 Dirac 序列：需要 f 在整个 ℝⁿ 上有界"
+        ],
+        "scroll_start": 10
+      },
+      "source": [
+        714.0,
+        719.0,
+        725.0,
+        730.0
+      ]
+    },
+    {
+      "id": "p06-11",
+      "renderer": "manim",
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
+      "course_board": {
+        "chapter": "定理的证明",
+        "part": 6,
+        "total": 7
+      },
+      "headline": "取足够大的 k",
+      "speech": "这正是我们要说明的：把 k 取得足够大，让 δ_k 的支集整个落在这个开球里面。更准确地说，存在一个指标 K，使得对所有大于 K 的 k，这个积分都等于零。这样，对某个指标之后的所有 k，球外的积分都等于零。",
+      "caption": "取足够大的 k",
+      "pause_ms": 250,
+      "visual": {
+        "carry_rows": [
+          "\\varepsilon > 0,\\quad A \\subset \\mathbb{R}^n \\text{ compact}",
+          "f|_A \\text{ bounded}",
+          "\\forall \\varepsilon > 0\\ \\exists \\delta > 0\\ \\forall x,\\tilde{x} \\in A:\\ \\|x - \\tilde{x}\\| < \\delta \\Rightarrow |f(x) - f(\\tilde{x})| < \\varepsilon",
+          "\\forall x \\in A\\ \\forall y \\in B_\\delta(0):\\ |f(x-y) - f(x)| < \\varepsilon",
+          "|f(x) - (\\delta_k * f)(x)|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\, f(x-y)\\, dy \\right|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|",
+          "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy",
+          "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots",
+          "text:球内：函数值的差小于 ε，所以积分 ≤ ε",
+          "text:球外：用三角不等式，减号变成加号",
+          "text:一般 Dirac 序列：需要 f 在整个 ℝⁿ 上有界"
+        ],
+        "rows": [
+          "text:显式序列：支集进球，积分直接为零",
+          "text:存在 K，使得 k > K 时球外积分为零"
+        ],
+        "scroll_start": 12
+      },
+      "source": [
+        756.0,
+        762.0,
+        766.0
+      ]
+    },
+    {
+      "id": "p06-12",
+      "renderer": "manim",
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
+      "course_board": {
+        "chapter": "定理的证明",
+        "part": 6,
+        "total": 7
+      },
+      "headline": "取上确界收尾",
+      "speech": "于是整个一致范数小于等于 ε，收敛就成立了。最后把上确界移到等式左边，右边仍然是 ε，结论不变。把上确界移到左边，右边仍然是 ε，结论不变。",
+      "caption": "取上确界（supremum）收尾",
+      "pause_ms": 250,
+      "visual": {
+        "carry_rows": [
+          "\\varepsilon > 0,\\quad A \\subset \\mathbb{R}^n \\text{ compact}",
+          "f|_A \\text{ bounded}",
+          "\\forall \\varepsilon > 0\\ \\exists \\delta > 0\\ \\forall x,\\tilde{x} \\in A:\\ \\|x - \\tilde{x}\\| < \\delta \\Rightarrow |f(x) - f(\\tilde{x})| < \\varepsilon",
+          "\\forall x \\in A\\ \\forall y \\in B_\\delta(0):\\ |f(x-y) - f(x)| < \\varepsilon",
+          "|f(x) - (\\delta_k * f)(x)|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\, f(x-y)\\, dy \\right|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|",
+          "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy",
+          "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots",
+          "text:球内：函数值的差小于 ε，所以积分 ≤ ε",
+          "text:球外：用三角不等式，减号变成加号",
+          "text:一般 Dirac 序列：需要 f 在整个 ℝⁿ 上有界",
+          "text:显式序列：支集进球，积分直接为零",
+          "text:存在 K，使得 k > K 时球外积分为零"
+        ],
+        "rows": [
+          "\\| f - \\delta_k * f \\|_{\\infty,A} \\leq \\varepsilon"
+        ],
+        "scroll_start": 14
+      },
+      "source": [
+        772.0,
+        778.0,
+        783.0
+      ]
+    },
+    {
+      "id": "p06-13",
+      "renderer": "manim",
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "ScrollBoard",
+      "manim_full_frame": true,
+      "course_board": {
+        "chapter": "定理的证明",
+        "part": 6,
+        "total": 7
+      },
+      "headline": "证明讲完了",
+      "speech": "这就证明了在紧集上的一致收敛，也就是说，一个连续函数可以被无穷次可微的函数一致逼近。这正是今天要证的逼近定理。",
+      "caption": "证明讲完了",
+      "pause_ms": 400,
+      "visual": {
+        "carry_rows": [
+          "\\varepsilon > 0,\\quad A \\subset \\mathbb{R}^n \\text{ compact}",
+          "f|_A \\text{ bounded}",
+          "\\forall \\varepsilon > 0\\ \\exists \\delta > 0\\ \\forall x,\\tilde{x} \\in A:\\ \\|x - \\tilde{x}\\| < \\delta \\Rightarrow |f(x) - f(\\tilde{x})| < \\varepsilon",
+          "\\forall x \\in A\\ \\forall y \\in B_\\delta(0):\\ |f(x-y) - f(x)| < \\varepsilon",
+          "|f(x) - (\\delta_k * f)(x)|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\, f(x-y)\\, dy \\right|",
+          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|",
+          "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy",
+          "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots",
+          "text:球内：函数值的差小于 ε，所以积分 ≤ ε",
+          "text:球外：用三角不等式，减号变成加号",
+          "text:一般 Dirac 序列：需要 f 在整个 ℝⁿ 上有界",
+          "text:显式序列：支集进球，积分直接为零",
+          "text:存在 K，使得 k > K 时球外积分为零",
+          "\\| f - \\delta_k * f \\|_{\\infty,A} \\leq \\varepsilon"
+        ],
+        "rows": [],
+        "scroll_start": 15
+      },
+      "source": [
+        795.0,
+        801.0,
+        805.0
+      ]
     },
     {
       "id": "p07-01",
-      "renderer": "remotion",
-      "headline": "逼近定理",
-      "caption": "连续函数可以在紧集上，被光滑函数一致逼近。",
-      "speech": "连续函数可以在紧集上，被光滑函数一致逼近。记住这个工具：标准磨光子。下次再遇到需要磨平的地方，你还会用到它。下一课我们会看到，它还能用来构造所谓的光滑截断。",
-      "cues": [
-        {
-          "speech": "连续函数可以在紧集上，被光滑函数一致逼近。",
-          "caption": "连续函数可以在紧集上，被光滑函数一致逼近。"
-        },
-        {
-          "speech": "记住这个工具：标准磨光子。下次再遇到需要磨平的地方，你还会用到它。下一课我们会看到，它还能用来构造所谓的光滑截断。",
-          "caption": "记住这个工具：标准磨光子。下次再遇到需要磨平的地方，你还会用到它。下一课我们会看到，它还能用来构造所谓的光滑截断。"
-        }
-      ],
-      "pause_ms": 500,
+      "renderer": "manim",
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
       "course_board": {
         "chapter": "片尾",
         "part": 7,
-        "total": 7,
-        "note": "磨光子 · Dirac 序列 · 卷积",
-        "items": [
-          "光滑鼓包",
-          "质量集中",
-          "一致逼近"
-        ]
-      }
+        "total": 7
+      },
+      "headline": "逼近定理",
+      "speech": "回顾一下这条线：先造一个光滑的鼓包，把它越压越窄、越拉越高，质量向原点集中；再用它做卷积，把连续函数磨平。这就是用光滑函数一致逼近连续函数的证明。",
+      "caption": "磨光子（standard mollifier） → Dirac 序列 → 一致逼近",
+      "pause_ms": 900,
+      "visual": {
+        "diagram": "opening"
+      },
+      "source": [
+        815.0
+      ]
     }
   ],
   "terms": {
@@ -1186,5 +1290,6 @@
         "why": "本课证的是用 C^∞ 函数一致逼近，与多项式逼近无关，不可混称"
       }
     ]
-  }
+  },
+  "fidelity": "full"
 }

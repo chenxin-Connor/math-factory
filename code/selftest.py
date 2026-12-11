@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "code"))
 
-from defaults import DURATION_SECONDS, MUSIC_CUES, TTS  # noqa: E402
+from defaults import DURATION_TOLERANCE, MUSIC_CUES, TTS  # noqa: E402
 from pipeline import prepare_preview, validate  # noqa: E402
 from review_gate import review_status  # noqa: E402
 
@@ -39,7 +39,8 @@ def specs():
 
 
 def main():
-    check("defaults.duration", DURATION_SECONDS == [480, 600], str(DURATION_SECONDS))
+    low, high = DURATION_TOLERANCE
+    check("defaults.duration_matches_source", low <= 1.0 <= high, str(DURATION_TOLERANCE))
     check("defaults.music_cues", MUSIC_CUES is True)
     check("defaults.tts_is_local", TTS["backend"] == "qwen3", TTS["model"])
     check("defaults.tts_spoken_register", "口语" in TTS["instruct"] and "播音腔" in TTS["instruct"])
@@ -103,6 +104,61 @@ def main():
             data["signoff"]["video"] = video_fingerprint(folder / "lesson.mp4")
             (folder / "review.json").write_text(json.dumps(data), encoding="utf-8")
             check("review.signed_passes", review_status(folder)["ok"])
+
+    # The board plan is mandatory and must cover every shot.
+    from board_plan import check_boards
+    from continuity import continuity_check
+    base = json.loads((ROOT / "code/fixtures/lesson.json").read_text(encoding="utf-8"))
+    try:
+        stripped = dict(base)
+        stripped.pop("boards")
+        validate(stripped)
+        check("boards.required", False, "spec without boards passed validate()")
+    except ValueError:
+        check("boards.required", True)
+    gaps = check_boards({**base, "boards": base["boards"][:1]})
+    check("boards.coverage", any("without a board" in problem for problem in gaps), str(gaps)[:120])
+    flipped = {"shots": [
+        {"id": f"s{i}", "headline": f"第 {i} 条", "manim_full_frame": True,
+         "course_board": {"chapter": "三条性质", "part": 1, "total": 1, "items": [f"第 {i} 条"]}}
+        for i in range(3)]}
+    risk = continuity_check(flipped)
+    check("continuity.flags_page_flipping", len(risk["flip_risk"]) == 1, risk["advice"][:80])
+    carried = {"shots": [
+        {"id": f"s{i}", "headline": f"第 {i} 条", "manim_full_frame": True,
+         "course_board": {"chapter": "三条性质", "part": 1, "total": 1, "items": [f"第 {i} 条"]},
+         "visual": {"carry": [f"第 {j} 条" for j in range(i)]}}
+        for i in range(3)]}
+    check("continuity.accepts_carried_board", not continuity_check(carried)["flip_risk"])
+    template = json.loads((ROOT / "code/templates/lesson.json").read_text(encoding="utf-8"))
+    check("boards.in_template", not check_boards({**template, "shots": [
+        {"id": shot["id"], "headline": shot["headline"]} for shot in template["shots"]]}))
+
+    # Source coverage: the lesson must walk the transcript, not skip stretches.
+    from source_coverage import source_coverage_check
+    knowledge = {"chapters": [{"label": "证明", "start": 0.0, "end": 400.0, "transcript": [1]}]}
+    sparse = {"fidelity": "full", "shots": [
+        {"id": "s1", "headline": "证明", "course_board": {"chapter": "证明"}, "source": ["00:10"]}]}
+    gap = source_coverage_check(sparse, knowledge)
+    check("source_coverage.flags_gap", bool(gap["problems"]), str(gap["problems"])[:100])
+    dense = {"fidelity": "full", "shots": [
+        {"id": "s1", "headline": "证明", "course_board": {"chapter": "证明"}, "source": ["00:00"]},
+        {"id": "s2", "headline": "证明", "course_board": {"chapter": "证明"}, "source": ["01:30"]},
+        {"id": "s3", "headline": "证明", "course_board": {"chapter": "证明"}, "source": ["03:00", "04:30"]},
+        {"id": "s4", "headline": "证明", "course_board": {"chapter": "证明"}, "source": ["06:00", "06:30"]}]}
+    check("source_coverage.accepts_dense_citations", not source_coverage_check(dense, knowledge)["problems"])
+
+    # Every registered term shows its English original in the subtitles.
+    import copy
+    from term_qc import terminology_check
+    lesson02 = json.loads((ROOT / "lessiondesign/lesson-02.json").read_text(encoding="utf-8"))
+    check("terms.english_in_captions", not terminology_check(lesson02)["problems"])
+    stripped = copy.deepcopy(lesson02)
+    for shot in stripped["shots"]:
+        shot["caption"] = "去掉所有英文后的字幕"
+    problems = terminology_check(stripped)["problems"]
+    check("terms.english_gate_detects_loss",
+          any(item["rule"] == "english_caption" for item in problems))
 
     # Scaffold produces a valid, compiling lesson.
     from scaffold import create

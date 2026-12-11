@@ -22,6 +22,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from defaults import TTS as DEFAULT_TTS
+from board_plan import check_boards
 from music import apply_cue_accents, compose_ambient
 from plate_export import encode_lesson
 
@@ -154,6 +155,11 @@ def validate(lesson):
     for field in ("checks", "shots"):
         if not isinstance(lesson[field], list) or not lesson[field]:
             raise ValueError(f"{field} must be a nonempty list.")
+    if not isinstance(lesson.get("boards"), list) or not lesson["boards"]:
+        raise ValueError("boards must be a nonempty list: plan the boards before writing the shots.")
+    board_problems = check_boards(lesson)
+    if board_problems:
+        raise ValueError("Board plan is incomplete: " + " ".join(board_problems[:3]))
     for check in lesson["checks"]:
         for field in ("question", "answer"):
             required_text(check, field)
@@ -247,7 +253,14 @@ def render_manim(shot, spec, assets):
     if shot.get("manim_module"):
         path = (spec.parent / shot["manim_module"]).resolve()
     scene = shot.get("manim_scene", "GroupedObjects")
-    key = cache_key(shot, str(path), path.read_text(encoding="utf-8"))
+    # The cache key must follow every file the scene can execute: a lesson scene
+    # imports shared modules (the scroll board), so hashing only the lesson file
+    # would reuse stale clips after a shared-module fix.
+    sources = [path.read_text(encoding="utf-8")]
+    for extra in sorted(path.parent.glob("*.py")) + sorted((CODE / "manim").glob("*.py")):
+        if extra != path:
+            sources.append(extra.name + "\n" + extra.read_text(encoding="utf-8"))
+    key = cache_key(shot, str(path), sources)
     target = assets / f"manim-{key}.mp4"
     if target.is_file():
         return target.name

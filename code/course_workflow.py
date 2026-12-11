@@ -11,7 +11,7 @@ from pipeline import (
     record_source, required_text, run, subtitle_text, validate, write_json,
 )
 from knowledge_base import build_knowledge_base
-from defaults import DURATION_SECONDS, MUSIC_CUES
+from defaults import DURATION_TOLERANCE, MUSIC_CUES
 from review_gate import review_status
 
 DEFAULT_MODEL = ROOT / "asr/models/large-v3"
@@ -178,6 +178,12 @@ def verify_export(output, lesson, bounds, reference, readback, model, knowledge_
         if not manifest.is_file():
             raise ValueError(f"Knowledge base manifest is missing: {manifest}")
         knowledge = read_json(manifest)
+        from source_coverage import source_coverage_check
+        coverage = source_coverage_check(lesson, knowledge)
+        report["source_coverage"] = coverage
+        if coverage["fidelity"] == "full" and coverage["problems"]:
+            raise ValueError("Source coverage failed: " + "; ".join(
+                f"{item['chapter']} {item['detail']}" for item in coverage["problems"]))
         report["knowledge_base"] = {
             "path": str(knowledge_path),
             "schema": knowledge.get("schema"),
@@ -188,6 +194,8 @@ def verify_export(output, lesson, bounds, reference, readback, model, knowledge_
             "concepts": len(knowledge.get("concepts", [])),
             "visual_style": knowledge.get("style", {}).get("id"),
         }
+    from continuity import continuity_check
+    report["continuity"] = continuity_check(lesson)
     report["environment"] = environment()
     # The human gate runs even on --stage verify, so the report always shows
     # whether the current render has been reviewed; --stage ship enforces it.
@@ -250,9 +258,19 @@ def execute_course(args):
     voice = render.get("voice", "Tingting")
     rate = render.get("rate", 185)
     tts = {**DEFAULT_TTS, **render.get("tts", {})}
-    # Standing target for a course lesson: 8-10 minutes. A manifest can narrow it,
-    # but omitting the field must not mean "any length".
-    bounds = config.get("duration_seconds", DURATION_SECONDS)
+    # Standing target for a course lesson: the length of its own source video, so
+    # the content is neither compressed nor padded. A manifest may set explicit
+    # bounds; omitting the field inherits the source-relative rule.
+    bounds = config.get("duration_seconds")
+    if bounds is None:
+        source_seconds = None
+        source_meta = archive / "source.json"
+        if source_meta.is_file():
+            source_seconds = read_json(source_meta).get("duration_seconds")
+        if not source_seconds:
+            raise ValueError("No source duration to size the lesson against: set duration_seconds in the manifest.")
+        low, high = DURATION_TOLERANCE
+        bounds = [round(source_seconds * low), round(source_seconds * high)]
     if bounds is not None and (
         not isinstance(bounds, list) or len(bounds) != 2
         or any(type(value) not in (int, float) or not math.isfinite(value) for value in bounds)
