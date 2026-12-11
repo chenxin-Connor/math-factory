@@ -12,8 +12,12 @@ import json
 import re
 import subprocess
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from review_gate import review_status, video_fingerprint  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -97,6 +101,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(cue_sheet(lesson_dir(params["id"])))
         if path == "/api/export":
             return self._export(lesson_dir(params["id"]))
+        if path == "/api/status":
+            return self._json(review_status(lesson_dir(params["id"])))
 
         static = (STATIC / path.lstrip("/")).resolve()
         if STATIC.resolve() not in static.parents and static != STATIC:
@@ -115,7 +121,7 @@ class Handler(BaseHTTPRequestHandler):
                       if "=" in pair)
         length = int(self.headers.get("Content-Length", 0))
         payload = self.rfile.read(length)
-        if path != "/api/notes":
+        if path not in ("/api/notes", "/api/signoff"):
             return self._send(b"not found", "text/plain", 404)
         try:
             data = json.loads(payload.decode("utf-8"))
@@ -123,8 +129,33 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(b"invalid json", "text/plain", 400)
         folder = lesson_dir(params["id"])
         target = folder / "review.json"
+        if path == "/api/signoff":
+            self._signoff(folder, data)
+            return
         target.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         self._json({"ok": True, "path": str(target)})
+
+    def _signoff(self, folder: Path, data: dict):
+        """Record that a person reviewed this exact render. Signing is refused while
+        a note is still open, so the button cannot stand in for reading the notes."""
+        current = review_status(folder)
+        if current["open_notes"]:
+            return self._json({"ok": False, "error": f"{current['open_notes']} 条批注还没验收，先处理再签收"},
+                              409)
+        timeline = json.loads((folder / "timeline.json").read_text(encoding="utf-8"))
+        review_path = folder / "review.json"
+        record = json.loads(review_path.read_text(encoding="utf-8")) if review_path.is_file() else {}
+        record["notes"] = data.get("notes", record.get("notes", []))
+        record["signoff"] = {
+            "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "reviewer": data.get("reviewer") or "reviewer",
+            "video": video_fingerprint(folder / "lesson.mp4"),
+            "frames": timeline["frames"],
+            "notes": len(record["notes"]),
+        }
+        (folder / "review.json").write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n",
+                                            encoding="utf-8")
+        self._json({"ok": True, "signoff": record["signoff"]})
 
     def _frame(self, lesson_id: str, frame: str, tag: str):
         """Extract one exact frame, so a note always carries the picture it was

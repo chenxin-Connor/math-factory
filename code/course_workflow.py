@@ -11,6 +11,8 @@ from pipeline import (
     record_source, required_text, run, subtitle_text, validate, write_json,
 )
 from knowledge_base import build_knowledge_base
+from defaults import DURATION_SECONDS, MUSIC_CUES
+from review_gate import review_status
 
 DEFAULT_MODEL = ROOT / "asr/models/large-v3"
 
@@ -27,7 +29,9 @@ def configured_model(value, folder, fallback):
 def add_course_command(subparsers):
     command = subparsers.add_parser("course", help="Produce or verify a lesson from a reference and a course manifest.")
     command.add_argument("manifest", type=Path)
-    command.add_argument("--stage", choices=("source", "knowledge", "preview", "studio", "build", "verify", "review"), default="build")
+    command.add_argument("--stage", choices=("source", "knowledge", "preview", "studio", "build", "verify", "review", "ship"),
+                         default="build",
+                         help="ship = every automated gate plus a signed human review of this render.")
     command.add_argument("--browser", type=Path, help="Override the Remotion rendering browser.")
     command.add_argument("--port", type=int, default=3000, help="Studio port.")
     command.add_argument("--no-open", action="store_true", help="Start Studio without opening a browser tab.")
@@ -109,7 +113,30 @@ def source_archive(archive, reference, folder):
             "transcripts": [str(archive / name) for name in metadata["transcripts"]]}
 
 
-def verify_export(output, lesson, bounds, reference, readback, model, knowledge_path=None, spec=None):
+def environment():
+    """Tool versions and the commit that produced this render, for reproducibility."""
+    def version(*command):
+        result = run(*command, capture_output=True, text=True)
+        return " ".join(result.stdout.split())[:120]
+    data = {}
+    for name, command in (
+        ("python", (sys.executable, "--version")),
+        ("manim", (sys.executable, "-m", "manim", "--version")),
+        ("ffmpeg", ("ffmpeg", "-version")),
+        ("git", ("git", "-C", ROOT, "rev-parse", "--short", "HEAD")),
+    ):
+        try:
+            data[name] = version(*command)
+        except Exception as error:  # a missing optional tool must not block a build
+            data[name] = f"unavailable ({type(error).__name__})"
+    remotion = ROOT / "code/remotion/node_modules/remotion/package.json"
+    if remotion.is_file():
+        data["remotion"] = json.loads(remotion.read_text(encoding="utf-8")).get("version")
+    return data
+
+
+def verify_export(output, lesson, bounds, reference, readback, model, knowledge_path=None, spec=None,
+                  require_signoff=False):
     from course_qc import motion_check, narration_check
 
     movie = output / "lesson.mp4"
@@ -161,6 +188,13 @@ def verify_export(output, lesson, bounds, reference, readback, model, knowledge_
             "concepts": len(knowledge.get("concepts", [])),
             "visual_style": knowledge.get("style", {}).get("id"),
         }
+    report["environment"] = environment()
+    # The human gate runs even on --stage verify, so the report always shows
+    # whether the current render has been reviewed; --stage ship enforces it.
+    report["review"] = review_status(output)
+    atomic_json(output / "production-qc.json", report)
+    if require_signoff and not report["review"]["ok"]:
+        raise ValueError("Review gate failed: " + "; ".join(report["review"]["problems"]))
     if readback:
         target = output / "readback"
         target.mkdir(exist_ok=True)
@@ -181,7 +215,7 @@ def verify_export(output, lesson, bounds, reference, readback, model, knowledge_
             command += ["--compute-type", reference["asr_compute_type"]]
         run(*command)
         report["audio_readback"] = str(target / "spoken.json")
-    atomic_json(output / "production-qc.json", report)
+        atomic_json(output / "production-qc.json", report)
     print(output / "production-qc.json")
 
 
@@ -218,7 +252,7 @@ def execute_course(args):
     tts = {**DEFAULT_TTS, **render.get("tts", {})}
     # Standing target for a course lesson: 8-10 minutes. A manifest can narrow it,
     # but omitting the field must not mean "any length".
-    bounds = config.get("duration_seconds", [480, 600])
+    bounds = config.get("duration_seconds", DURATION_SECONDS)
     if bounds is not None and (
         not isinstance(bounds, list) or len(bounds) != 2
         or any(type(value) not in (int, float) or not math.isfinite(value) for value in bounds)
@@ -252,7 +286,7 @@ def execute_course(args):
     validate(lesson)
     validate_knowledge_alignment(lesson, knowledge_path)
     if args.stage in ("preview", "studio"):
-        prepare_preview(spec, output, voice, rate, tts)
+        prepare_preview(spec, output, voice, rate, tts, music_cues=render.get("music_cues", MUSIC_CUES))
         check_duration(read_json(output / "preview-timeline.json"), bounds)
         if args.stage == "studio":
             open_studio(output, args.port, args.no_open)
@@ -261,7 +295,7 @@ def execute_course(args):
         browser = args.browser.resolve() if args.browser else None
         build(spec, output, voice, rate, browser, render.get("concurrency", 6),
               plate_export=render.get("plate_export", True), duration_bounds=bounds, tts=tts,
-              music_cues=render.get("music_cues", True))
+              music_cues=render.get("music_cues", MUSIC_CUES))
     model = configured_model(
         reference.get("asr_model"), folder,
         "Qwen/Qwen3-ASR-1.7B" if reference.get("asr_backend") == "qwen3" else DEFAULT_MODEL,
@@ -277,4 +311,7 @@ def execute_course(args):
                                   "asr_language": reference.get("asr_language"),
                                   "asr_profile": reference.get("asr_profile"),
                                   "asr_initial_prompt": reference.get("asr_initial_prompt")}
-        verify_export(output, lesson, bounds, verification_reference, args.readback, model, knowledge_path, spec)
+        verify_export(output, lesson, bounds, verification_reference, args.readback, model, knowledge_path, spec,
+                      require_signoff=args.stage == "ship")
+        if args.stage == "ship":
+            print(f"shippable: {output / 'lesson.mp4'}")

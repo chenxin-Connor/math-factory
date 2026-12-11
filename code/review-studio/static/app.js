@@ -8,7 +8,7 @@ const api = (path, opts) => fetch(path, opts).then((r) => {
 });
 
 const S = {
-  lessons: [], id: null, timeline: null, notes: [], conversation: [],
+  lessons: [], id: null, timeline: null, notes: [], conversation: [], signoff: null,
   frame: 0, playing: false, pps: 0, tool: null, range: null,
   current: null, draft: null, drag: null, raf: null,
 };
@@ -41,6 +41,7 @@ async function load(id) {
   S.timeline = data.timeline;
   S.notes = data.notes.notes || [];
   S.conversation = data.notes.conversation || [];
+  S.signoff = data.notes.signoff || null;
   S.frame = 0;
   S.range = null;
   $('#video').src = data.video;
@@ -49,7 +50,8 @@ async function load(id) {
     <span class="chip">时长 <b>${fmtSec(S.timeline.frames / S.timeline.fps)}</b></span>
     <span class="chip">镜头 <b>${S.timeline.shots.length}</b></span>
     <span class="chip">帧率 <b>${S.timeline.fps} fps</b></span>
-    <span class="chip">批注 <b>${S.notes.length}</b></span>`;
+    <span class="chip">批注 <b>${S.notes.length}</b></span>
+    <span class="chip" id="signChip">签收 <b>${S.signoff ? '已签 · ' + S.signoff.at.slice(5, 16).replace('T', ' ') : '未签'}</b></span>`;
   renderAll();
   sync();
 }
@@ -345,7 +347,7 @@ async function deleteNote() {
 async function persist() {
   await api(`/api/notes?id=${S.id}`, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ notes: S.notes, conversation: S.conversation, video: S.video }),
+    body: JSON.stringify({ notes: S.notes, conversation: S.conversation, video: S.video, signoff: S.signoff }),
   });
 }
 
@@ -514,6 +516,19 @@ async function copyForAgent() {
   renderThread();
   await persist();
 }
+async function signOff() {
+  const open = S.notes.filter((note) => note.status !== 'verified').length;
+  if (open) return toast(`还有 ${open} 条批注没验收，先处理再签收`);
+  const result = await api(`/api/signoff?id=${S.id}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ notes: S.notes, reviewer: 'reviewer' }),
+  });
+  if (!result.ok) return toast(result.error);
+  S.signoff = result.signoff;
+  const chip = $('#signChip');
+  if (chip) chip.innerHTML = `签收 <b>已签 · ${S.signoff.at.slice(5, 16).replace('T', ' ')}</b>`;
+  toast('已签收：这一版成片通过人工复核');
+}
 async function sync(silent) {
   const result = await api(`/api/sync?id=${S.id}`);
   S.video = result.video;
@@ -526,6 +541,7 @@ async function sync(silent) {
 
 /* ── events ────────────────────────────────────────────────────────── */
 function bind() {
+  $('#signoff').onclick = signOff;
   $('#play').onclick = () => (S.playing ? stop() : play());
   $('#stepBack').onclick = () => seek(S.frame - 1);
   $('#stepFwd').onclick = () => seek(S.frame + 1);

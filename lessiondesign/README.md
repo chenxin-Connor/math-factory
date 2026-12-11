@@ -1,5 +1,11 @@
 # 教学稿与分镜
 
+新课程先起骨架，再填内容：
+
+```sh
+.conda-env/bin/python code/pipeline.py scaffold lesson-03 --title "课程标题" --url "https://…"
+```
+
 每节课用一份 JSON 编排。参考 [测试课规格](../code/fixtures/lesson.json)，把拟好的课存为本目录下的 `<lesson-id>.json`。
 
 课程制作先经过 Obsidian 知识库。`course --stage knowledge` 会把原片转写、章节音频和起始/中段/结束关键帧写入 `obsidian/<lesson-id>/`，并生成知识点地图、原片教学拆解、重构教案和分镜草稿。编辑教案时，给每个概念、章节和镜头保留原片时间区间；镜头的台词、字幕和动画动作应能回指知识库中的证据。知识库的视觉方向也应登记公共动效库编号，例如本课使用 `M1 白板手绘讲解`。

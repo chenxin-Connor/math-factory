@@ -88,6 +88,12 @@ Qwen3-TTS 普通话音色可用 `uncle_fu`、`dylan`、`eric`、`vivian` 和 `se
 
 ## 单课制作
 
+新课程用起课模板生成骨架，再填教学内容：
+
+```sh
+.conda-env/bin/python code/pipeline.py scaffold lesson-03 --title "课程标题" --url "https://www.youtube.com/watch?v=..."
+```
+
 每节课从用户提供的原视频开始。用 [第一课第二版的配置](lessiondesign/lesson-01.pipeline.json) 作模板。配置里的相对路径以配置文件所在目录为准。
 
 | 配置 | 用途 |
@@ -138,7 +144,7 @@ Qwen3-TTS 普通话音色可用 `uncle_fu`、`dylan`、`eric`、`vivian` 和 `se
 
 ## 制作工作流（固化版）
 
-一节课按六个阶段推进，每个阶段都有可验收的产物。所有命令在项目根目录执行，激活环境后用 `.conda-env/bin/python`（macOS 为 `.venv/bin/python`）。
+一节课从起课模板开始，按七个阶段推进，每个阶段都有可验收的产物。全流程的硬性默认值集中在 [`code/defaults.py`](code/defaults.py)：8–10 分钟、本地 Qwen 配音与口语化 instruct、章节切点配乐重音。所有命令在项目根目录执行，激活环境后用 `.conda-env/bin/python`（macOS 为 `.venv/bin/python`）。
 
 ```mermaid
 flowchart LR
@@ -152,12 +158,14 @@ flowchart LR
 
 | 阶段 | 命令 | 产物与验收点 |
 | --- | --- | --- |
+| 0 起课 | `scaffold <id> --title "…" --url <链接>` | `lessiondesign/<id>.pipeline.json`、`<id>.json`、`<id>-scenes.py`：已通过结构校验的骨架，含标准视觉语言与 `cue()` 同步写法 |
 | 1 源片 | `course <manifest> --stage source` | `originvideo/<id>/`：源片、音轨、转写、来源记录。确认时长与转写覆盖整片 |
 | 2 知识库 | `course <manifest> --stage knowledge` | `obsidian/<课程>/`：8 章、概念页、章节音频与关键帧、知识点地图、重构教案、分镜草稿。逐条确认能回指原片时间戳 |
 | 3 教学稿 | 编辑 `lessiondesign/<lesson>.json` | 每个镜头写 `speech`（实际读法）、`caption`（可用数学记号）、`headline`（画面标题）和动画动作。核心演示用 `manim_full_frame`，片头片尾用 Remotion |
 | 4 预览 | `course <manifest> --stage studio` | 打开 Remotion Studio，拖播放头逐镜检查口播对齐、符号写法、动画时机。改完 JSON 重跑 `preview` 即可热加载 |
 | 5 导出 | `course <manifest> --stage build` | 成片、SRT、`timeline.json`、`technical-qc.json`、`production-qc.json`。验收见下 |
-| 6 复核 | `course <manifest> --stage review` | 打开审片台：在时间线上圈区域、写批注、改文案，与 Agent 对话。批注存 `review.json`，重建后自动抓同帧做 before/after |
+| 6 复核 | `course <manifest> --stage review` | 打开审片台：在时间线上圈区域、写批注、改文案，与 Agent 对话。批注存 `review.json`，重建后自动抓同帧做 before/after。全部批注验收后由审片人点「审完签收」，签收绑定这一版成片的文件指纹 |
+| 7 交付 | `course <manifest> --stage ship` | 全部自动关卡 + 人工签收都通过才算可交付；未签收、有未验收批注、或成片已重建，都会失败并说明原因 |
 
 ### 时长与口播（每节课的硬要求）
 
@@ -173,7 +181,8 @@ flowchart LR
 - 批注有三种位置：**单帧**（`N`）、**圈画区域**（`R` 框选 / `F` 自由圈画，坐标归一化）、**时间段**（`I` / `O`）。时间线下方每句字幕带「改这句」，生成 `textEdit` 批注。
 - 状态机 `todo → fixed → verified`（可 `reopened`）。重建后「同步成片」按文件指纹发现成片变化，把同一条批注的帧重新抓取，给出 before/after 对比。
 - 交接：**复制给 Agent**（Markdown + JSON，含帧号与区域坐标）、**导出单文件审阅包**（自包含 HTML，帧图内嵌，可离线打开）。
-- **MCP**：`code/review-studio/mcp_server.py` 暴露 `list_lessons / read_timeline / list_notes / add_note / update_note / read_conversation / say / read_cuesheet`，Agent 直接读同一份 `review.json`。
+- **签收**：全部批注 `verified` 后，审片人点「审完签收」，`review.json` 写入绑定成片指纹的 `signoff`。成片重建后签收自动失效，必须重看。`--stage ship` 把这条人工关卡变成机器可查的门槛。
+- **MCP**：`code/review-studio/mcp_server.py` 暴露 `list_lessons / read_timeline / list_notes / add_note / update_note / read_conversation / say / read_cuesheet / review_status`，Agent 直接读同一份 `review.json`；签收只能由人在浏览器里完成。
 
 ### 背景配乐
 
@@ -183,14 +192,24 @@ bed 由本地模型生成（`lessiondesign/<lesson>-bgm.wav`，整片循环，�
 
 配音按分句生成 WAV，用**实测时长**定位，不用估算。每个镜头的 `voiceCues` 记录子句相对帧位置；`manim_full_frame` 镜头额外拿到 `cue_timing`，Manim 用 `self.cue(index, offset)` 把动画动作挂到口播的语义点上。导出后 `narration_check` 用 20ms 包络相关度（±40ms 搜索窗）验证成片音轨与 WAV 一致，低于 0.50 直接失败。
 
-### 四道自动验收
+### 自动验收与交付门槛
 
-导出后 `verify` 阶段依次运行，任一失败则不出 `production-qc.json`：
+导出后 `verify` 阶段依次运行，任一失败则不出 `production-qc.json`。`production-qc.json` 还记录构建环境（Python / Manim / ffmpeg / Remotion 版本与 git 提交）和人工复核状态，便于复现和交接：
 
 1. **技术验收**（`inspect_video`）：分辨率、帧数、整片可解码、SRT 与时间轴一致。
 2. **声音与运动**（`course_qc`）：89 条旁白包络相关度；30 个全屏 Manim 镜头在成片中是否检测到运动。
 3. **版面验收**（`layout_qc`）：把每个 Manim 镜头的 `construct()` 跑到最终状态（动画直接跳到 alpha=1，不渲染帧），在场景图上算文字包围盒，报告三类问题——文字互相重叠、文字压到描边容器、文字出画。这是从 [SGA](https://arxiv.org/html/2607.18116v2) 学到的做法：符号域里的确定性检查比看截图可靠，也不会漏掉中间帧才出现的问题。
 4. **术语验收**（`term_qc`）：每节课的 `terms` 术语表是必填项，缺表即判失败。逐条检查概念是否登记了中文名、英文名与记号，名称是否登记为标准名或别名，记号有没有把 ℝⁿ 的范数写成 `|x|`，定理有没有写全量词，以及易混定理（例如把本课的光滑逼近说成魏尔斯特拉斯多项式逼近）有没有被误用。这一条是唯一能拦住"数学上错了但画面看不出来"的关卡。
+
+### 流水线自检
+
+改动流水线、模板或任何验收关卡后，运行秒级自检（不渲染）：
+
+```sh
+.conda-env/bin/python code/selftest.py
+```
+
+它检查默认值、每份 spec 的结构校验、已有成片的术语与版面关卡、审片签收状态机（未签 / 有未验收批注 / 签收过期三种阻断，以及签收通过），以及起课模板能否生成合法课程。这是流水线自身的回归测试。
 
 ### 数学术语的严格性
 

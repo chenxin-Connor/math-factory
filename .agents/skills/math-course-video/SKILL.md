@@ -28,12 +28,14 @@ visible in a contact sheet:
 
 | Stage | Command | Gate that must pass |
 |---|---|---|
+| 0 scaffold | `pipeline.py scaffold <id> --title … --url …` | spec skeleton validates, scene file compiles |
 | 1 source | `--stage source` | ASR transcript + keyframes land in `originvideo/` |
 | 2 script | `--stage script` | lesson spec validates; terms registered |
 | 3 build | `--stage build` | Manim renders, TTS synthesises, Remotion composites |
 | 4 verify | `--stage verify` | `production-qc.json` all sections `passed` |
 | 5 review | `--stage review` | human notes on the timeline, resolved and re-checked |
 | 6 music | `render.music_cues` | bed + accents that land on the chapter cuts |
+| 7 ship | `--stage ship` | automated gates + a signed human review of this render |
 
 `--stage verify` runs every gate automatically: narration sync, motion, layout,
 **terminology**, knowledge base. A failing gate raises instead of exporting, so
@@ -54,12 +56,19 @@ the report is the evidence, not a formality.
 3. **Human review on the timeline.** Nothing ships on automated gates alone.
    Open the workbench (`--stage review`), read the notes, resolve them, then let
    the workbench re-capture the same frame so a `fixed` note can be compared
-   before/after and marked `verified`. Read
+   before/after and marked `verified`. When every note is verified the reviewer
+   signs the render off in the workbench; the sign-off is bound to the video's
+   fingerprint, so a rebuild invalidates it. `--stage ship` refuses to pass
+   without it. Read
    [references/review-loop.md](references/review-loop.md) before the first review
    of a course; it defines the note kinds, the status machine and the MCP bridge.
 4. **Music follows the picture.** A locally generated bed plus accents placed on
    the chapter cuts (`render.music_cues`). See
    [references/music.md](references/music.md).
+
+Starting a new lesson: follow
+[references/new-lesson.md](references/new-lesson.md) — scaffold, then the stage
+gates in order, then the common failures table.
 
 Review order for a finished build: extract each shot's last frame, build a 4×6
 contact sheet, inspect the frames that the sheet renders too small to judge
@@ -76,6 +85,11 @@ contact sheet, inspect the frames that the sheet renders too small to judge
 - Speech text is hashed for TTS caching: changing a caption re-renders only the
   affected shots, which makes a terminology fix cheap to rebuild.
 - Prefer local models (Qwen TTS, local MusicGen) — the project avoids paid APIs.
+- Standing defaults live in `code/defaults.py` (8–10 minutes, local TTS, music
+  accents); a manifest may narrow them, never silently drop them.
+- After changing the pipeline, a template or any gate, run `python code/selftest.py`
+  and keep it green: it checks the defaults, spec validation, the terminology and
+  layout gates on built lessons, the review sign-off state machine and the scaffold.
 
 ## When the request is a review
 

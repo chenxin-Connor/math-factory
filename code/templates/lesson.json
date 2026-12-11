@@ -1,0 +1,58 @@
+{
+  "_guide": "The teaching script and shot list. Write speech as something a teacher says out loud (short sentences, ordinary connectives, a question to the viewer now and then); captions and formulas stay written. Every formula on screen goes through MathTex. Register the glossary under terms (standard Chinese name, English original, notation) and list forbidden wordings. Replace every 【…】 placeholder, then run --stage preview to hear the timing.",
+  "title": "__TITLE__",
+  "audience": "【写明受众：已经学过什么、正在学什么】",
+  "prerequisites": ["【本课默认学生已经掌握的内容】"],
+  "objectives": [
+    "【学完能做什么，一条可检验的目标】",
+    "【第二条可检验的目标】"
+  ],
+  "source_takeaways": [
+    "【原片讲了什么，带原片时间戳，例：12:30 引入磨光子】",
+    "【本课采用哪种约定，例：用开集上的紧支集磨光子】"
+  ],
+  "teaching_sequence": [
+    "【开场问题】",
+    "【定义与记号】",
+    "【为什么需要这个假设】",
+    "【一个具体例子】",
+    "【证明的主线】",
+    "【小结与自测】"
+  ],
+  "checks": [
+    {"question": "【检验目标一的问题】", "answer": "【答案，符号与正文一致】"}
+  ],
+  "terms": {
+    "norm_notation": "\\\\|x\\\\|",
+    "entries": [
+      {"zh": "【标准中文名】", "en": "【English original】", "aliases": ["【口语里的说法】"],
+       "kind": "【object|theorem|property|example】", "notation": "【记号，LaTeX】"}
+    ],
+    "forbidden": [
+      {"pattern": "【不许出现的写法或旧称】", "why": "【为什么不准确，应写成什么】"}
+    ]
+  },
+  "shots": [
+    {
+      "id": "opening",
+      "renderer": "manim",
+      "manim_module": "__ID__-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "course_board": {"chapter": "【第一章标题】", "part": 1, "total": 6},
+      "headline": "【画面上的标题】",
+      "speech": "【开场口播，两三句，像当面提问。】",
+      "caption": "【字幕，书面语，可用符号】",
+      "pause_ms": 400,
+      "visual": {"diagram": "template"}
+    },
+    {
+      "id": "summary",
+      "renderer": "remotion",
+      "headline": "【小结卡标题】",
+      "speech": "【收尾口播：回到开场的问题。】",
+      "caption": "【收尾字幕】",
+      "pause_ms": 500
+    }
+  ]
+}

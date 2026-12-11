@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from server import cue_sheet, lesson_dir, lessons  # noqa: E402
+from review_gate import review_status  # noqa: E402
 
 
 def _read(folder: Path) -> dict:
@@ -71,6 +72,9 @@ def tools() -> list[dict]:
         {"name": "say", "description": "Post an Agent reply into the workbench conversation.",
          "inputSchema": {"type": "object", "required": ["lesson", "text"], "properties": {
              "lesson": lesson, "text": {"type": "string"}}}},
+        {"name": "review_status",
+         "description": "Open notes, sign-off and whether this render may ship. Signing is done by the person in the browser.",
+         "inputSchema": {"type": "object", "required": ["lesson"], "properties": {"lesson": lesson}}},
         {"name": "read_cuesheet", "description": "Chapter starts and shot cut points, used to place music accents.",
          "inputSchema": {"type": "object", "required": ["lesson"], "properties": {"lesson": lesson}}},
     ]
@@ -130,6 +134,8 @@ def call(name: str, args: dict):
             {"role": "agent", "text": args["text"], "time": time.strftime("%H:%M:%S")})
         _write(folder, data)
         return {"ok": True}
+    if name == "review_status":
+        return review_status(folder)
     if name == "read_cuesheet":
         return cue_sheet(folder)
     raise ValueError(f"unknown tool {name}")

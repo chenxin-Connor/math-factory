@@ -1,4 +1,10 @@
-"""Build reusable, narration-timed lessons on macOS."""
+"""Build reusable, narration-timed course lessons.
+
+    python code/pipeline.py scaffold lesson-03 --title "…" --url https://…
+    python code/pipeline.py course lessiondesign/lesson-03.pipeline.json --stage build
+
+Standing rules live in code/defaults.py; the review gate in code/review_gate.py.
+"""
 import argparse
 import fcntl
 import hashlib
@@ -15,6 +21,7 @@ from fractions import Fraction
 from pathlib import Path
 from urllib.parse import urlparse
 
+from defaults import TTS as DEFAULT_TTS
 from music import apply_cue_accents, compose_ambient
 from plate_export import encode_lesson
 
@@ -24,16 +31,6 @@ FIXTURES = CODE / "fixtures"
 FPS, WIDTH, HEIGHT = 30, 1280, 720
 ID = re.compile(r"[a-z][a-z0-9_-]*\Z")
 _TTS_MODELS = {}
-DEFAULT_TTS = {
-    "backend": "qwen3",
-    "model": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
-    "speaker": "dylan",
-    "language": "Chinese",
-    "device": "cuda:0",
-    "instruct": "用清晰、自然、耐心的成熟男声普通话讲解数学课程",
-}
-
-
 def _tool_path():
     """Put the active interpreter's bin first so LaTeX tools resolve without activation."""
     folders = [os.environ.get("PATH", "").split(os.pathsep)]
@@ -369,7 +366,7 @@ def inspect_video(video, timing):
             "resolution": [WIDTH, HEIGHT], "fps": FPS, "shots": len(timing["shots"])}
 
 
-def prepare_preview(spec, output, voice, rate, tts=None):
+def prepare_preview(spec, output, voice, rate, tts=None, music_cues=True):
     lesson = json.loads(spec.read_text(encoding="utf-8"))
     validate(lesson)
     output.mkdir(parents=True, exist_ok=True)
@@ -449,7 +446,8 @@ def build(spec, output, voice, rate, browser, concurrency, plate_export=False, d
                 "- [ ] 数学术语、符号、例题和答案正确。\n"
                 "- [ ] 例子与讲解顺序能达成学习目标。\n"
                 "- [ ] 逐镜查看画面、字幕和重点提示，确认口播对上。\n"
-                "- [ ] 通听配音，检查读音、停顿、音量和截断，确认配乐不盖过讲解。\n",
+                "- [ ] 通听配音，检查读音、停顿、音量和截断，确认配乐不盖过讲解。\n"
+                "- [ ] 在审片台逐条验收批注，全部 verified 后签收；`--stage ship` 通过才交付。\n",
                 encoding="utf-8",
             )
             # Publish QC last so a failed export never looks complete.
@@ -466,6 +464,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     add_course_command(sub)
+    new = sub.add_parser("scaffold", help="Start a new lesson from the standing template.")
+    new.add_argument("lesson_id")
+    new.add_argument("--title", required=True, help="Lesson title, used in the spec and the knowledge base.")
+    new_source = new.add_mutually_exclusive_group(required=True)
+    new_source.add_argument("--url")
+    new_source.add_argument("--media", type=Path)
+    new.add_argument("--knowledge", help="Knowledge-base folder name (defaults to the title).")
+    new.add_argument("--asr-language")
+    new.add_argument("--folder", type=Path, default=ROOT / "lessiondesign")
     ingest = sub.add_parser("ingest", help="Archive a local or YouTube source and its transcript.")
     ingest.add_argument("destination", type=Path)
     source = ingest.add_mutually_exclusive_group(required=True)
@@ -505,7 +512,13 @@ def main():
         command.add_argument("--browser", type=Path)
         command.add_argument("--concurrency", default=2, type=int)
     args = parser.parse_args()
-    if args.command == "course":
+    if args.command == "scaffold":
+        from scaffold import create, report
+        spec, targets = create(args.lesson_id, args.title, args.folder, url=args.url, media=args.media,
+                               knowledge=args.knowledge, asr_language=args.asr_language)
+        validate(spec)
+        print(report(args.lesson_id, targets))
+    elif args.command == "course":
         execute_course(args)
     elif args.command == "ingest":
         record_source(args.destination.resolve(), media=args.media, url=args.url,
