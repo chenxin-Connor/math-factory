@@ -161,7 +161,10 @@ class ScrollBoard(MovingCameraScene):
     # top of the frame for the chapter, the headline and the progress ticks, and
     # content_top is the line nothing may cross.
     TOP = HEADER["content_top"]   # y of the first row
-    LEAD = 1.65         # newest row sits this far below the frame centre
+    # The newest row sits below the frame centre. The fade line is the header's
+    # content_top (see _apply_fades), so this only has to keep a tall row clear of
+    # the footer rule at the bottom.
+    LEAD = 1.65
 
     def construct(self):
         self.shot = json.loads(Path(os.environ["LESSON_SHOT"]).read_text(encoding="utf-8"))
@@ -278,8 +281,13 @@ class ScrollBoard(MovingCameraScene):
                              "implement build_figure in the lesson scene")
         box = FIGURE
         group.move_to([box["x"], (box["top"] + box["bottom"]) / 2, 0])
-        if group.width > box["width"]:
+        # Fit the figure to its column on both axes: a figure is often taller than
+        # it is wide (a narrow tall spike), and scaling only the width let it run
+        # past the right edge of the frame.
+        if group.width > box["width"] or group.height > box["top"] - box["bottom"]:
             group.scale_to_fit_width(box["width"])
+            if group.height > box["top"] - box["bottom"]:
+                group.scale_to_fit_height(box["top"] - box["bottom"])
         # The figure is pinned to the camera like the header: it is the same
         # picture while the argument scrolls past it on the left.
         group.add_updater(lambda mob: mob.move_to(
@@ -381,9 +389,15 @@ class ScrollBoard(MovingCameraScene):
         keeps the opacity that animation gave it; everything else is painted to
         its faded or full value here.
         """
-        limit = self.camera.frame.get_top()[1] - 0.55
+        # A row is hidden once its centre passes the header line: at 16% it was
+        # still visible above the title, which read as a stray line of formula.
+        # The opaque strip behind the header covers the band above it, and a
+        # fully transparent row cannot show through anything.
+        # tokens.HEADER["content_top"] is the line nothing may cross; a row whose
+        # centre passes it is hidden, so it never shows through the title.
+        limit = self.camera.frame.get_y() + HEADER["content_top"]
         for row in self.rows:
-            target = 0.16 if row.get_center()[1] > limit else 1.0
+            target = 0.0 if row.get_center()[1] > limit else 1.0
             row.scrolled_opacity = target
             if getattr(row, "focus_opacity", 1.0) >= 1.0:
                 row.set_opacity(target)
@@ -402,8 +416,8 @@ class ScrollBoard(MovingCameraScene):
         just lit — the highlight would never appear. ``_apply_fades`` paints the
         carried rows, and a focus animation paints its own row.
         """
-        limit = self.camera.frame.get_top()[1] - 0.55
-        row.scrolled_opacity = 0.16 if row.get_center()[1] > limit else 1.0
+        limit = self.camera.frame.get_y() + HEADER["content_top"]
+        row.scrolled_opacity = 0.0 if row.get_center()[1] > limit else 1.0
 
     # ── pinned header: identical on every board, so the title never moves ──
     def _chrome(self):

@@ -1210,9 +1210,9 @@
               }
             ]
           },
-          "text:一般 Dirac 序列：需要 f 在整个空间上有界",
+          "text:一般序列：f 须在整个空间有界",
           "f \\in L^\\infty(\\mathbb{R}^n)",
-          "text:显式序列：支集是半径 1/k 的球",
+          "text:显式序列：支集半径为 1/k",
           "\\operatorname{supp} \\delta_k = \\overline{B_{1/k}(0)}"
         ],
         "scroll_start": 10,
@@ -1254,9 +1254,9 @@
           "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy\\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy\\;\\le\\; \\varepsilon",
           "\\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy",
           "\\le\\ \\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl(|f(x)| + |f(x-y)|\\bigr)\\, dy",
-          "text:一般 Dirac 序列：需要 f 在整个空间上有界",
+          "text:一般序列：f 须在整个空间有界",
           "f \\in L^\\infty(\\mathbb{R}^n)",
-          "text:显式序列：支集是半径 1/k 的球",
+          "text:显式序列：支集半径为 1/k",
           "\\operatorname{supp} \\delta_k = \\overline{B_{1/k}(0)}"
         ],
         "rows": [
@@ -1320,9 +1320,9 @@
           "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy\\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy\\;\\le\\; \\varepsilon",
           "\\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy",
           "\\le\\ \\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl(|f(x)| + |f(x-y)|\\bigr)\\, dy",
-          "text:一般 Dirac 序列：需要 f 在整个空间上有界",
+          "text:一般序列：f 须在整个空间有界",
           "f \\in L^\\infty(\\mathbb{R}^n)",
-          "text:显式序列：支集是半径 1/k 的球",
+          "text:显式序列：支集半径为 1/k",
           "\\operatorname{supp} \\delta_k = \\overline{B_{1/k}(0)}",
           "\\exists\\, K \\in \\mathbb{N}:\\ \\ \\forall k > K,\\ \\ \\operatorname{supp} \\delta_k \\subset B_{\\delta/2}(0)",
           "\\Longrightarrow\\ \\ \\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl(|f(x)| + |f(x-y)|\\bigr)\\, dy \\;=\\; 0"
@@ -1391,9 +1391,9 @@
           "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy\\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy\\;\\le\\; \\varepsilon",
           "\\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy",
           "\\le\\ \\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl(|f(x)| + |f(x-y)|\\bigr)\\, dy",
-          "text:一般 Dirac 序列：需要 f 在整个空间上有界",
+          "text:一般序列：f 须在整个空间有界",
           "f \\in L^\\infty(\\mathbb{R}^n)",
-          "text:显式序列：支集是半径 1/k 的球",
+          "text:显式序列：支集半径为 1/k",
           "\\operatorname{supp} \\delta_k = \\overline{B_{1/k}(0)}",
           "\\exists\\, K \\in \\mathbb{N}:\\ \\ \\forall k > K,\\ \\ \\operatorname{supp} \\delta_k \\subset B_{\\delta/2}(0)",
           "\\Longrightarrow\\ \\ \\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl(|f(x)| + |f(x-y)|\\bigr)\\, dy \\;=\\; 0",

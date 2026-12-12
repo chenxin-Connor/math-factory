@@ -22,11 +22,20 @@ def continuity_check(lesson: dict) -> dict:
     risks = []
     for group in chapters:
         full = [shot for shot in group["shots"] if shot.get("manim_full_frame")]
-        if len(full) < 3:
+        # A chapter that moves through a different picture on each shot (a sketch,
+        # then a 3D surface, then a checklist) is a lesson progressing, not a deck.
+        # The risk is a chapter whose shots keep redrawing the *same* picture.
+        diagrams = [(shot.get("visual") or {}).get("diagram") for shot in full]
+        repeated = {name for name in diagrams if name and diagrams.count(name) >= 3}
+        if len(full) < 3 or (not repeated and not any(diagrams.count(name) >= 2 for name in set(diagrams))):
             continue
+        if not repeated and len(set(diagrams)) >= len(full) - 1:
+            continue
+        # A shot continues the board when it carries rows, text, or a pinned
+        # figure from the shot before it.
         carried = [shot for shot in full
-                    if (shot.get("visual") or {}).get("carry")
-                    or (shot.get("visual") or {}).get("carry_text")]
+                    if any((shot.get("visual") or {}).get(field)
+                           for field in ("carry", "carry_text", "carry_rows", "figure"))]
         if not carried:
             risks.append({
                 "chapter": group["chapter"],

@@ -40,7 +40,7 @@ class ScrollBoard(_ScrollBoard):
         builder = getattr(self, "figure_" + name.replace("-", "_"), None)
         return builder() if builder else None
 
-    def _figure_axes(self, y_max=1.0, x_len=5.2, y_len=3.6):
+    def _figure_axes(self, y_max=1.0, x_len=4.5, y_len=3.4):
         return Axes(x_range=[-1.6, 1.6, 0.5], y_range=[0, y_max, 0.5],
                     x_length=x_len, y_length=y_len, tips=False,
                     axis_config={"color": LINE, "stroke_width": 2, "include_ticks": True,
@@ -70,7 +70,7 @@ class ScrollBoard(_ScrollBoard):
         group.axes = axes
         group.curve = self._figure_curve(axes, 1.0, MINT)
         group.add(group.curve)
-        tag = self._figure_tag(r"k = 1", MINT).next_to(axes.c2p(0, 0), DOWN, buff=0.18)
+        tag = self._figure_tag(r"k = 1", MINT).next_to(axes.c2p(0, 0), DOWN, buff=0.55)
         group.tag = tag
         group.add(tag)
         return group
@@ -92,10 +92,10 @@ class ScrollBoard(_ScrollBoard):
         # the fixed ball B_{δ/2}, drawn as a bracket under the axis
         half = 0.62
         ball = Line(axes.c2p(-half, 0), axes.c2p(half, 0), color=BLUE, stroke_width=5)
-        ball_tag = self._figure_tag(r"B_{\delta/2}", BLUE).next_to(ball, DOWN, buff=0.16)
+        ball_tag = self._figure_tag(r"B_{\delta/2}", BLUE).next_to(ball, UP, buff=0.12)
         group.add(ball, ball_tag)
         group.ball = VGroup(ball, ball_tag)
-        tag = self._figure_tag(r"k = 1", CORAL).next_to(axes.c2p(0, 0), DOWN, buff=0.62)
+        tag = self._figure_tag(r"k = 1", CORAL).next_to(axes.c2p(0, 0), DOWN, buff=0.55)
         group.tag = tag
         group.add(tag)
         return group
@@ -138,7 +138,7 @@ class ScrollBoard(_ScrollBoard):
                 self.play(FadeOut(figure.area), run_time=0.4)
             half = 0.62
             ball = Line(axes.c2p(-half, 0), axes.c2p(half, 0), color=BLUE, stroke_width=5)
-            ball_tag = self._figure_tag(r"B_{\varepsilon}", BLUE).next_to(ball, DOWN, buff=0.16)
+            ball_tag = self._figure_tag(r"B_{\varepsilon}", BLUE).next_to(ball, UP, buff=0.12)
             self.play(Create(ball), FadeIn(ball_tag), run_time=0.5)
             target = self._figure_curve(axes, 4.0, CORAL)
             new_tag = self._figure_tag(r"k \to \infty", CORAL).next_to(
