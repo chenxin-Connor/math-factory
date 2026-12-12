@@ -114,9 +114,42 @@ def _row(source, width: float = TEXT_WIDTH):
         row = Text(source[5:], font=_CJK, **style("note"))
         parts = []
     else:
+        # This Manim build ignores ``substrings_to_isolate`` (the row stays one
+        # part, so no focus can be isolated). Passing the pieces as separate
+        # arguments does split it, so the row is cut at each focus part here.
         parts = [entry.get("part", "") for entry in focus if entry.get("part")]
-        row = MathTex(source, substrings_to_isolate=parts or None, **style("formula"))
+        row = MathTex(*_split_at(source, parts), **style("formula"))
     return fit(row, width), focus
+
+
+def _split_at(tex, parts):
+    """Cut ``tex`` at each focus part, so each part becomes its own submobject.
+
+    Returns the pieces to hand to ``MathTex(*pieces)``: the focus parts in order,
+    with the text between them. A spacing command (``\\,``, ``\\;``) that follows a
+    part is kept with it — otherwise ``get_part_by_tex`` would not find the part,
+    because the rendered submobject would carry the spacing in its string.
+
+    Parts that are not substrings are skipped (validation rejects them before a
+    render reaches this point).
+    """
+    pieces, rest = [], tex
+    for part in parts:
+        found = rest.find(part)
+        if found < 0:
+            continue
+        if found:
+            pieces.append(rest[:found])
+        end = found + len(part)
+        # absorb a trailing spacing command so the piece's tex string matches
+        while end < len(rest) and rest[end] == "\\" and end + 1 < len(rest) \
+                and rest[end + 1] in ",;!:":
+            end += 2
+        pieces.append(rest[found:end])
+        rest = rest[end:]
+    if rest:
+        pieces.append(rest)
+    return pieces or [tex]
 
 
 
@@ -283,7 +316,10 @@ class ScrollBoard(MovingCameraScene):
         base = style("formula")["color"]
         previous = None
         for order, entry in enumerate(entries):
-            part = row.get_part_by_tex(entry.get("part", ""))
+            wanted = entry.get("part", "")
+            piece = next((text for text in getattr(row, "tex_strings", [])
+                          if text.strip().startswith(wanted)), wanted)
+            part = row.get_part_by_tex(piece) or row.get_part_by_tex(wanted)
             if part is None:
                 # A focus that names nothing in the row is a lesson error: fail the
                 # render with the row's own text rather than showing a silent skip.

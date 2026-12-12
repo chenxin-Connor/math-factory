@@ -213,6 +213,20 @@ def validate(lesson):
                             raise ValueError(f"{label}.focus.at: a fraction of the row's narration, 0 to 1.")
                         if not isinstance(part, str) or not part or part not in row["tex"]:
                             raise ValueError(f"{label}.focus.part: must be a substring of the row's own tex.")
+                        # Manim isolates the focus substrings before LaTeX is compiled,
+                        # so a part that begins or ends on a spacing command (\, \; \!)
+                        # does not line up with a rendered submobject and the scene fails
+                        # deep inside the render. Catch it here, where it is still cheap.
+                        # A trailing group brace (\int_{\mathbb{R}^n}) is fine: it closes a
+                        # subscript that Manim keeps as one part.
+                        stripped = part.strip()
+                        # re.search, not re.match: match anchors at the start, so the
+                        # "ends on a spacing command" branch could never fire.
+                        if re.search(r"^\\[,;!]|\\[,;!]$", stripped) or stripped.startswith("{"):
+                            raise ValueError(
+                                f"{label}.focus.part: {part!r} begins or ends on a spacing "
+                                "command; Manim cannot isolate it. End the part on a symbol, "
+                                r"e.g. '\varepsilon \int_{B_{\delta/2}(0)}'.")
         chapter = (shot.get("course_board") or {}).get("chapter")
         if chapter != previous_chapter:
             previous_board = None   # a new chapter starts from an empty board

@@ -257,6 +257,39 @@ def main():
     except ValueError as error:
         check("validate.rejects_prose_that_states_maths", "states mathematics" in str(error), str(error))
 
+    def _relink(lesson):
+        """Recompute carry_rows/scroll_start so the board chain stays valid."""
+        previous, chapter = None, None
+        for shot in lesson["shots"]:
+            visual = shot.get("visual") or {}
+            current = (shot.get("course_board") or {}).get("chapter")
+            if current != chapter:
+                previous = None
+            chapter = current
+            if visual.get("rows") or visual.get("carry_rows"):
+                visual["carry_rows"] = list(previous or [])
+                visual["scroll_start"] = len(visual["carry_rows"])
+                previous = [r["tex"] if isinstance(r, dict) else r
+                            for r in visual["carry_rows"] + (visual.get("rows") or [])]
+
+    # A focus part that ends on a spacing command cannot be isolated by Manim.
+    spaced = _copy.deepcopy(lesson02)
+    # Use a shot at the head of a board, so the carry-chain gate does not fire first
+    # when this test replaces the shot's rows.
+    row = next(shot for shot in spaced["shots"]
+               if shot.get("manim_scene") == "ScrollBoard"
+               and (shot.get("visual") or {}).get("rows")
+               and not (shot["visual"].get("carry_rows")))
+    row["visual"]["rows"] = [{
+        "tex": r"f(x)\,dy", "focus": [{"at": 0.5, "part": r"f(x)\,"}]}]
+    # Keep the board chain valid so the spacing check is the one that fires.
+    _relink(spaced)
+    try:
+        validate(spaced)
+        check("validate.rejects_focus_on_spacing_edge", False, "a focus on a spacing edge passed")
+    except ValueError as error:
+        check("validate.rejects_focus_on_spacing_edge", "spacing command" in str(error), str(error))
+
     # A scrolling board must continue the previous shot's board exactly.
     broken = _copy.deepcopy(lesson02)
     chain = next(shot for shot in broken["shots"]

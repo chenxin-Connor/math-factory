@@ -470,7 +470,9 @@
             "tex": "\\operatorname{supp}\\eta = \\{\\|x\\| \\leq 1\\}",
             "label": "支集是闭单位球"
           }
-        ]
+        ],
+        "carry_rows": [],
+        "scroll_start": 0
       },
       "source": [
         193.0,
@@ -1135,7 +1137,7 @@
         ],
         "rows": [
           {
-            "tex": "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy \\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy \\;\\le\\; \\varepsilon",
+            "tex": "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy\\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy\\;\\le\\; \\varepsilon",
             "focus": [
               {
                 "at": 0.22,
@@ -1143,12 +1145,12 @@
                 "why": "球内：一致连续给出这个差小于 ε"
               },
               {
-                "at": 0.58,
-                "part": "\\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy",
-                "why": "把 ε 提到积分外面"
+                "at": 0.55,
+                "part": "\\varepsilon",
+                "why": "把 ε 提到积分号外面"
               },
               {
-                "at": 0.86,
+                "at": 0.88,
                 "part": "\\le\\; \\varepsilon",
                 "why": "积分不超过 1，所以整体小于 ε"
               }
@@ -1189,7 +1191,7 @@
           "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|",
           "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy",
           "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots",
-          "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy \\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy \\;\\le\\; \\varepsilon"
+          "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy\\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy\\;\\le\\; \\varepsilon"
         ],
         "rows": [
           "\\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy",
@@ -1249,7 +1251,7 @@
           "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|",
           "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy",
           "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots",
-          "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy \\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy \\;\\le\\; \\varepsilon",
+          "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy\\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy\\;\\le\\; \\varepsilon",
           "\\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy",
           "\\le\\ \\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl(|f(x)| + |f(x-y)|\\bigr)\\, dy",
           "text:一般 Dirac 序列：需要 f 在整个空间上有界",
@@ -1315,7 +1317,7 @@
           "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|",
           "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy",
           "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots",
-          "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy \\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy \\;\\le\\; \\varepsilon",
+          "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy\\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy\\;\\le\\; \\varepsilon",
           "\\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy",
           "\\le\\ \\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl(|f(x)| + |f(x-y)|\\bigr)\\, dy",
           "text:一般 Dirac 序列：需要 f 在整个空间上有界",
@@ -1386,7 +1388,7 @@
           "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|",
           "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy",
           "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots",
-          "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy \\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy \\;\\le\\; \\varepsilon",
+          "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy\\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy\\;\\le\\; \\varepsilon",
           "\\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy",
           "\\le\\ \\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl(|f(x)| + |f(x-y)|\\bigr)\\, dy",
           "text:一般 Dirac 序列：需要 f 在整个空间上有界",
