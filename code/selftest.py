@@ -46,6 +46,21 @@ def main():
     check("defaults.tts_spoken_register", "口语" in TTS["instruct"] and "播音腔" in TTS["instruct"])
     check("prepare_preview.takes_music_cues", "music_cues" in prepare_preview.__code__.co_varnames)
 
+    # The scrolling board must write and scroll every row inside its own shot; a row
+    # that is still being written at the cut jumps to its finished state.
+    sys.path.insert(0, str(ROOT / "code" / "manim"))
+    from scroll_board import FIRST_LINE, HOLD, SCROLL, WRITE, row_plan
+    for speech, fresh in [(18, 1), (30, 2), (25, 2), (30, 6), (12, 6), (8, 4), (5, 6)]:
+        plan = row_plan(speech, fresh)
+        moves = WRITE + HOLD + SCROLL
+        last_end = plan[-1][0] + moves * plan[-1][1]
+        ordered = all(b[0] >= a[0] for a, b in zip(plan, plan[1:]))
+        check(f"scroll_board.row_plan_finishes_in_shot({speech}s,{fresh}rows)",
+              len(plan) == fresh and ordered and last_end <= speech + 1e-9,
+              f"last row's moves end at {last_end:.2f}s")
+    check("scroll_board.first_row_starts_at_once", row_plan(18, 1)[0][0] == FIRST_LINE)
+    check("scroll_board.no_rows_no_plan", row_plan(18, 0) == [])
+
     for path, lesson in specs():
         try:
             validate(lesson)

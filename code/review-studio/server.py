@@ -164,6 +164,14 @@ class Handler(BaseHTTPRequestHandler):
         target = folder / "review-frames"
         target.mkdir(exist_ok=True)
         name = f"{tag or 'frame'}-{int(frame):06d}.png"
+        # An "after" picture must come from the current render. Keying its cache on
+        # the video file means a rebuild can never bring back the picture captured
+        # from the previous render, which would make the before/after pair lie.
+        # "before" pictures stay as they were when the note was written.
+        if tag and tag.startswith("after-"):
+            movie = folder / "lesson.mp4"
+            stamp = int(movie.stat().st_mtime) if movie.is_file() else "missing"
+            name = f"{tag}-{int(frame):06d}-{stamp}.png"
         cached = target / name
         if not cached.is_file():
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(folder / "lesson.mp4"),

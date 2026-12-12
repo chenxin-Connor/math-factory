@@ -59,6 +59,35 @@ _CJK = _available("Noto Sans CJK SC", "PingFang SC", "Noto Sans")
 _MATH = _available("STIX Two Math", "DejaVu Sans")
 
 
+# Seconds spent on one row: the board moves up to make room, the row is written,
+# then it settles before the next move.
+SCROLL, WRITE, HOLD = 0.8, 0.9, 0.8
+FIRST_LINE = 1.0     # the first new row starts this far into the narration
+MARGIN = 0.3         # slack kept before the shot's narration ends
+
+
+def row_plan(speech: float, fresh: int):
+    """When each new row starts to be written, and the pace of the moves.
+
+    Returns ``[(start_seconds, pace)]``, one entry per new row. ``pace`` scales
+    the write, the hold and the scroll (1.0 is the normal, unhurried speed).
+
+    Rows are spread over the narration, each in the middle of an equal share of
+    it where the time allows. The spread is capped so that the last row, with
+    its write, its hold and the scroll that makes room for the next line, is
+    finished before the shot ends: a row still being written at the cut would
+    jump to its finished state on the next shot, and its scroll would be lost.
+    """
+    if fresh <= 0:
+        return []
+    cycle = SCROLL + WRITE + HOLD
+    pace = min(1.0, max(0.25, (speech - FIRST_LINE - MARGIN) / (fresh * cycle)))
+    latest = max(FIRST_LINE, speech - MARGIN - cycle)
+    stride = max(cycle * pace,
+                 min(speech / fresh, (latest - FIRST_LINE) / max(fresh - 1, 1)))
+    return [(FIRST_LINE + stride * offset, pace) for offset in range(fresh)]
+
+
 def _row(source: str, size: int = 34):
     """One board row, kept inside the frame: a long line is scaled, never clipped."""
     if source.startswith("text:"):
@@ -88,34 +117,44 @@ class ScrollBoard(MovingCameraScene):
         self.camera.background_color = PAPER
         for index, row in enumerate(self.rows):
             row.move_to(UP * self.row_y(index))
+        # The board surface goes on first: anything added later (rows, header) draws
+        # above it. Adding it after the carried rows hid them behind an opaque panel,
+        # which is why only the line being written stayed visible.
+        self.camera.frame.set_y(self.row_y(visual.get("scroll_start", self.new_from)) + self.LEAD)
+        self.add(self._backdrop())
         self.add(*self.rows[: self.new_from])  # the board already looks like the last shot
         for row in self.rows:
             # Rows that scroll past the top edge fade instead of being cut in half:
             # the board reads as continuing above the frame, like a page being written.
             row.add_updater(lambda mobject, row=row: self._fade_above(row))
 
-        # Set the camera first: the pinned header is placed against the frame it will
-        # actually be seen in, so the title is in the same place on the first frame and
-        # on every later one (it must never jump between the cut and the first line).
-        self.camera.frame.set_y(self.row_y(visual.get("scroll_start", self.new_from)) + self.LEAD)
-        self.add(self._backdrop())
+        # The camera is already set, so the header is placed against the frame the
+        # viewer sees, and stays in the same place from the first frame onwards.
         chrome = self._chrome()
         self._place_chrome(chrome)
         self.add(chrome)
 
         if self.new_from < len(self.rows):
-            # One row at a time, each while its part of the narration is spoken, and
-            # slower than a slideshow: the viewer reads the line before it scrolls.
+            # One row at a time, in step with the narration: the board moves up to make
+            # room, the row is written at the writing line, and it settles before the
+            # next one. Every move finishes inside this shot (see ``row_plan``).
             speech = sum(cue["frames"] for cue in self.shot.get("cue_timing", [])) / config.frame_rate
             fresh = len(self.rows) - self.new_from
-            # The first line starts almost at once, so the board is never left empty
-            # while the viewer waits; the rest are spread over the remaining narration.
-            first, rest = 1.0, max(speech - 1.6, 0.4)
-            for offset, index in enumerate(range(self.new_from, len(self.rows))):
-                self.wait_until(first + rest * offset / max(fresh - 1, 1))
-                self.play(Write(self.rows[index]), run_time=0.9)
-                self.wait(0.8)   # 审片意见：每一步之间多留半秒
-                self.scroll_to(index)
+            plan = row_plan(speech, fresh)
+            for index, (start, pace) in zip(range(self.new_from, len(self.rows)), plan):
+                # The board moves up to make room just before the row is written.
+                self.wait_until(start - SCROLL * pace)
+                self.scroll_to(index, SCROLL * pace)
+                self.wait_until(start)
+                self.play(Write(self.rows[index]), run_time=WRITE * pace)
+                self.wait(HOLD * pace)
+            if plan:
+                # Make room for the next shot's first row at the end of the narration,
+                # so the cut lands on the view the next shot opens with and the board
+                # never jumps at the cut.
+                pace = plan[-1][1]
+                self.wait_until(speech - MARGIN - SCROLL * pace)
+                self.scroll_to(len(self.rows), SCROLL * pace)
         elif self.rows:
             # A shot that only carries the argument forward still moves: it closes the
             # current step instead of showing a frozen frame. Highlight a row that is
@@ -143,14 +182,14 @@ class ScrollBoard(MovingCameraScene):
         if frames >= 1:
             self.wait(frames / config.frame_rate)
 
-    def scroll_to(self, index: int):
-        """Slide the camera so the newest row sits in the lower third of the frame."""
+    def scroll_to(self, index: int, run_time: float):
+        """Slide the camera so row ``index`` sits in the lower third of the frame."""
         target = self.row_y(index) + self.LEAD
         current = self.camera.frame.get_y()
         if abs(current - target) < 1e-6:
             return
         # A constant, unhurried move keeps the pace even when the argument speeds up.
-        self.play(self.camera.frame.animate.set_y(target), run_time=0.8)
+        self.play(self.camera.frame.animate.set_y(target), run_time=run_time)
 
     def wait_until(self, seconds: float):
         """Hold until a moment of the narration, so a row lands on its own sentence."""

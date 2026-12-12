@@ -76,7 +76,10 @@ the report is the evidence, not a formality.
    that board one by one; when the board is full the camera scrolls down
    (`ScrollBoard`), carrying the earlier rows into the next shot. Rows appear
    one at a time, each while its sentence is spoken, written slowly enough to
-   read. Only a change of chapter or object clears the screen, with a transition. See
+   read. Rows already written stay on the board above the new line and scroll
+   up as the argument grows; a shot never shows only its current line. Every
+   row is written and scrolled inside its own shot, and the cut lands on the
+   same view, so the board never jumps. Only a change of chapter or object clears the screen, with a transition. See
    [references/visual-continuity.md](references/visual-continuity.md).
 6. **Screen wording is professional.** Captions, headlines and board text use
    standard mathematical wording; metaphors and chat phrasing ("四条账", "把 f(x)
