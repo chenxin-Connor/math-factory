@@ -10,7 +10,7 @@ const api = (path, opts) => fetch(path, opts).then((r) => {
 const S = {
   lessons: [], id: null, timeline: null, notes: [], conversation: [], signoff: null,
   frame: 0, playing: false, pps: 0, tool: null, range: null,
-  current: null, draft: null, drag: null, raf: null,
+  current: null, draft: null, drag: null, raf: null, source: null,
 };
 const STATUS = { todo: '待办', fixed: '已修', verified: '已验', reopened: '重开' };
 const KIND = { region: '圈区域', frame: '单帧', range: '时间段', text: '改文案' };
@@ -42,6 +42,7 @@ async function load(id) {
   S.notes = data.notes.notes || [];
   S.conversation = data.notes.conversation || [];
   S.signoff = data.notes.signoff || null;
+  S.source = null;
   S.frame = 0;
   S.range = null;
   $('#video').src = data.video;
@@ -54,6 +55,7 @@ async function load(id) {
     <span class="chip" id="signChip">签收 <b>${S.signoff ? '已签 · ' + S.signoff.at.slice(5, 16).replace('T', ' ') : '未签'}</b></span>`;
   renderAll();
   sync();
+  loadSource();
 }
 
 function renderAll() {
@@ -106,6 +108,7 @@ function updateTransport() {
   $('#hud').textContent = `${shot.id} · ${shot.course_board?.chapter || ''} · ${shot.headline}`;
   $$('.block').forEach((block) => block.classList.toggle('cur', block.dataset.shot === shot.id));
   positionPlayhead();
+  trackSegments();
   if (shot.id !== S.current?.shot && !S.draft) renderCuebar();
   S.current = { ...S.current, shot: shot.id };
 }
@@ -277,6 +280,24 @@ function noteWhere(note) {
 }
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+}
+
+function mathHtml(value) {
+  /* Render a formula with KaTeX when it looks like LaTeX; plain text otherwise.
+     The plan quotes the lesson's own notation, so the reviewer sees the same
+     symbols the video shows. */
+  const text = String(value ?? '');
+  // A notation that mixes prose and mathematics in one line ("η(x) = … （‖x‖ < 1）")
+  // is not one formula; KaTeX would typeset the prose as symbols. Only a line
+  // that is mathematics throughout is rendered.
+  const prose = /[\u4e00-\u9fff]|[（）：，；]/.test(text);
+  const latexish = /\\[A-Za-z]+|[=∧∀∃∫‖^_≤≥]|\^\{|_\{/.test(text);
+  if (prose || !latexish || !window.katex) return escapeHtml(text);
+  try {
+    return window.katex.renderToString(text, { throwOnError: false, displayMode: false });
+  } catch {
+    return escapeHtml(text);
+  }
 }
 
 function newNote(patch = {}) {
@@ -570,6 +591,13 @@ function bind() {
     $('#talkText').value = '';
     await sendTalk(text);
   };
+  $$('.sourceTab').forEach((tab) => tab.onclick = () => {
+    $$('.sourceTab').forEach((other) => other.classList.remove('on'));
+    tab.classList.add('on');
+    $$('.sourcePane').forEach((pane) => pane.classList.add('hidden'));
+    $(`#source-${tab.dataset.source}`).classList.remove('hidden');
+    trackSegments();
+  });
   $$('.tab').forEach((tab) => tab.onclick = () => {
     $$('.tab').forEach((other) => other.classList.remove('on'));
     tab.classList.add('on');
@@ -669,3 +697,106 @@ function toast(text) {
 }
 
 init();
+
+/* ── 原片与教案: read the source before reviewing ─────────────────── */
+async function loadSource() {
+  S.source = await api(`/api/source?id=${S.id}`);
+  renderPlan();
+  renderSegments();
+  // KaTeX loads with `defer`, which can land after this call. Re-render once it
+  // is ready so the plan's formulas are typeset, not shown as raw LaTeX.
+  if (!window.katex) {
+    window.addEventListener('load', () => { if (window.katex) renderPlan(); });
+  }
+}
+
+function chapterShots(board) {
+  const ids = new Set(board.shots || []);
+  return S.timeline.shots.filter((shot) => ids.has(shot.id));
+}
+
+function renderPlan() {
+  const data = S.source;
+  if (!data) return;
+  const plan = data.plan;
+  $('#planTitle').textContent = `${data.lesson} · ${plan.title || ''}`;
+  $('#planMeta').textContent = [
+    plan.audience ? `面向：${plan.audience}` : '',
+    plan.fidelity === 'full' ? '内容忠于原片（不压缩）' : '',
+    `原片时长 ${fmtSec(Number(data.source.duration || 0))}`,
+  ].filter(Boolean).join(' · ');
+  $('#planGoal').textContent = (plan.objectives || []).length
+    ? `学完能：${(plan.objectives || []).join('；')}` : '';
+
+  const outline = $('#outline');
+  outline.innerHTML = '';
+  (plan.boards || []).forEach((board, index) => {
+    const shots = chapterShots(board);
+    const node = document.createElement('section');
+    node.className = 'chapter';
+    node.innerHTML = `
+      <header>
+        <span class="num">${String(index + 1).padStart(2, '0')}</span>
+        <h4>${escapeHtml(board.chapter || '')}</h4>
+        ${shots.length ? `<button class="jump" data-shot="${shots[0].id}">${tc(shots[0].startFrame)} · ${shots.length} 镜</button>` : ''}
+      </header>
+      <p class="purpose">${escapeHtml(board.purpose || '')}</p>
+      <ul class="items">${(board.items || []).map((item) => `<li>${mathHtml(item)}</li>`).join('')}</ul>
+      ${board.animation ? `<p class="anim">动画：${escapeHtml(board.animation)}</p>` : ''}
+      <div class="shotRow">${shots.map((shot) => `<button class="shotTag" data-shot="${shot.id}">${escapeHtml(shot.headline)}</button>`).join('')}</div>`;
+    node.querySelectorAll('[data-shot]').forEach((button) => {
+      button.onclick = () => {
+        const shot = S.timeline.shots.find((item) => item.id === button.dataset.shot);
+        if (shot) seek(shot.startFrame);
+      };
+    });
+    outline.append(node);
+  });
+
+  if ((data.knowledge.concepts || []).length) {
+    const block = document.createElement('section');
+    block.className = 'chapter concepts';
+    block.innerHTML = `<header><span class="num">※</span><h4>本课涉及的数学对象</h4></header>` +
+      (data.knowledge.concepts || []).map((item) => `
+        <div class="concept">
+          <div class="name">${escapeHtml(item.name || '')}${item.english ? `<span class="en">${escapeHtml(item.english)}</span>` : ''}</div>
+          ${item.notation ? `<div class="notation">${mathHtml(item.notation)}</div>` : ''}
+          <p>${escapeHtml(item.definition || '')}</p>
+        </div>`).join('');
+    outline.append(block);
+  }
+}
+
+function renderSegments() {
+  const data = S.source;
+  if (!data) return;
+  const list = $('#segments');
+  const segments = data.source.segments || [];
+  $('#segCount').textContent = segments.length;
+  $('#sourceHint').textContent = segments.length
+    ? `原片 ${fmtSec(Number(data.source.duration || 0))} · 点时间码跳到成片对应位置`
+    : '这一课还没有归档原片文案。';
+  list.innerHTML = '';
+  segments.forEach((segment, index) => {
+    const node = document.createElement('p');
+    node.className = 'segment';
+    node.dataset.start = segment.start;
+    node.innerHTML = `<button class="tc">${fmtSec(segment.start)}</button><span>${escapeHtml(segment.text)}</span>`;
+    // The original and the remake do not share a clock, so the server resolves
+    // each transcript line to the remake frame of the shot that cites it.
+    node.querySelector('button').onclick = () => {
+      if (segment.frame != null) seek(segment.frame);
+      else if (S.timeline) toast('这一段原片没有对应的镜头');
+    };
+    list.append(node);
+  });
+}
+
+function trackSegments() {
+  if ($('#pane-source').classList.contains('hidden')) return;
+  const nodes = $$('#segments .segment');
+  const sec = secondsOf(S.frame);
+  let active = null;
+  nodes.forEach((node) => { if (sec >= Number(node.dataset.start)) active = node; });
+  nodes.forEach((node) => node.classList.toggle('on', node === active));
+}

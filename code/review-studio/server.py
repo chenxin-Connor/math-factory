@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
 VIDEOS = ROOT.parent.parent / "newvideo"
 LESSONS = ROOT.parent.parent / "lessiondesign"
+KNOWLEDGE = ROOT.parent.parent / "obsidian"
 
 MIME = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
         ".js": "text/javascript; charset=utf-8", ".json": "application/json",
@@ -103,6 +104,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._export(lesson_dir(params["id"]))
         if path == "/api/status":
             return self._json(review_status(lesson_dir(params["id"])))
+        if path == "/api/source":
+            return self._json(source_packet(lesson_dir(params["id"])))
 
         static = (STATIC / path.lstrip("/")).resolve()
         if STATIC.resolve() not in static.parents and static != STATIC:
@@ -211,6 +214,115 @@ class Handler(BaseHTTPRequestHandler):
         self._send(body, "video/mp4", status, {"Accept-Ranges": "bytes", **extra})
 
 
+def _pipeline_manifest(lesson_id: str) -> dict:
+    """The pipeline manifest of a lesson: which spec and which knowledge base it used."""
+    for path in sorted(LESSONS.glob("*.pipeline.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        target = Path(data.get("output", ""))
+        if target.name == lesson_id:
+            folder = path.parent
+            return {"spec": (folder / data["spec"]).resolve() if data.get("spec") else None,
+                    "knowledge": (folder / data["knowledge_base"]).resolve() if data.get("knowledge_base") else None,
+                    "archive": (folder / data["reference"]["archive"]).resolve() if data.get("reference", {}).get("archive") else None}
+    return {}
+
+
+def _read_json(path: Path):
+    if not path or not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def source_packet(folder: Path) -> dict:
+    """The original lecture and the teaching plan, for reading before reviewing.
+
+    A reviewer who has not read the source can only judge polish; this puts the
+    source transcript (with timestamps that seek the player) next to the lesson's
+    own plan — chapter division, what each board teaches, the formulas it shows
+    and the source span it covers.
+    """
+    paths = _pipeline_manifest(folder.name)
+    spec = _read_json(paths.get("spec")) or {}
+    knowledge = _read_json((paths.get("knowledge") or Path("/nonexistent")) / "kb-manifest.json") or {}
+    archive = paths.get("archive")
+    asr = _read_json(archive / "asr.json") if archive else None
+    reference = _read_json(folder / "reference.json") or {}
+    segments = [
+        {"start": round(item.get("start", 0), 2), "end": round(item.get("end", 0), 2),
+         "text": item.get("text", "").strip()}
+        for item in (asr or {}).get("segments", []) if item.get("text", "").strip()
+    ]
+    boards = []
+    for board in spec.get("boards", []):
+        boards.append({
+            "id": board.get("id"), "chapter": board.get("chapter"), "layout": board.get("layout"),
+            "purpose": board.get("purpose"), "items": board.get("items", []),
+            "animation": board.get("animation"), "shots": board.get("shots", []),
+            "source": board.get("source"),
+        })
+    # Per-chapter concepts and formulas from the knowledge base, so the reviewer
+    # can see the mathematics the lesson is supposed to state.
+    concepts = [{"name": item.get("name"), "english": item.get("english"),
+                 "notation": item.get("notation"), "definition": item.get("definition"),
+                 "chapter": item.get("chapter"), "kind": item.get("kind")}
+                for item in knowledge.get("concepts", [])]
+    chapters = [{"id": item.get("id"), "label": item.get("label"), "start": item.get("start"),
+                 "end": item.get("end"), "source_note": item.get("source_note")}
+                for item in knowledge.get("chapters", [])]
+    # The source timestamps a shot cites are what tie the original video to this
+    # remake. They are the only sound way to jump from a transcript line to the
+    # frame that teaches it: the two videos do not share a clock.
+    timeline = _read_json(folder / "timeline.json") or {}
+    spans = []
+    for shot, timed in zip(spec.get("shots", []), timeline.get("shots", [])):
+        cited = shot.get("source") or []
+        if isinstance(cited, str):
+            cited = [cited]
+        for value in cited:
+            try:
+                spans.append((float(value), timed["startFrame"]))
+            except (TypeError, ValueError):
+                continue
+    spans.sort()
+    remap = []
+    for segment in segments:
+        start = segment["start"]
+        # The shot that cites the latest source moment at or before this line.
+        frame = next((frame for time, frame in reversed(spans) if time <= start),
+                     spans[0][1] if spans else None)
+        remap.append({**segment, "frame": frame})
+
+    shots = [{"id": shot.get("id"), "headline": shot.get("headline"),
+              "chapter": (shot.get("course_board") or {}).get("chapter"),
+              "formulas": [row if isinstance(row, str) else row.get("tex")
+                           for row in (shot.get("visual") or {}).get("rows", [])],
+              "speech": shot.get("speech"), "caption": shot.get("caption"),
+              "source": shot.get("source")} for shot in spec.get("shots", [])]
+    return {
+        "lesson": folder.name,
+        "source": {"url": reference.get("source") or (asr and reference.get("source")),
+                   "duration": reference.get("duration_seconds"),
+                   "language": (asr or {}).get("language"),
+                   "segments": remap},
+        "plan": {
+            "title": spec.get("title"), "topic": spec.get("topic"),
+            "audience": spec.get("audience"), "prerequisites": spec.get("prerequisites", []),
+            "objectives": spec.get("objectives", []), "teaching_sequence": spec.get("teaching_sequence", []),
+            "source_takeaways": spec.get("source_takeaways", []),
+            "boards": boards, "checks": spec.get("checks", []),
+            "visual_style": spec.get("visual_style"), "fidelity": spec.get("fidelity"),
+        },
+        "knowledge": {"chapters": chapters, "concepts": concepts},
+        "shots": shots,
+    }
+
+
 def cue_sheet(folder: Path) -> dict:
     """Cut points and chapter boundaries for the music bed.
 
@@ -268,6 +380,7 @@ def export_packet(folder: Path) -> bytes:
                              "caption": cue["caption"]} for cue in shot.get("voiceCues", [])]}
                   for shot in timeline["shots"]],
         "cuesheet": cue_sheet(folder),
+        "source": source_packet(folder),
         "notes": data.get("notes", []),
         "conversation": data.get("conversation", []),
     }

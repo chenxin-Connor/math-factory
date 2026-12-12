@@ -23,6 +23,12 @@ visible in a contact sheet:
    reviewing a lesson; it defines the rules and the review procedure.
 3. **Nothing overlaps and nothing is static.** `code/layout_qc.py` checks the
    scene graph render-free; the motion check rejects a shot that never animates.
+4. **The narration points at the mathematics.** When a sentence is about one
+   term of a formula, that term is lit while it is spoken about; the rest of the
+   line dims. See [references/visual-continuity.md](references/visual-continuity.md#指着讲focus).
+5. **The TTS never sees raw notation.** `code/spoken_math.py` rewrites the
+   notation into how a teacher says it before synthesis, and the build stops on a
+   symbol it cannot read. See [references/narration.md](references/narration.md).
 
 ## Workflow
 
@@ -38,8 +44,9 @@ visible in a contact sheet:
 | 7 ship | `--stage ship` | automated gates + a signed human review of this render |
 
 `--stage verify` runs every gate automatically: narration sync, motion, layout,
-**terminology**, knowledge base. A failing gate raises instead of exporting, so
-the report is the evidence, not a formality.
+**terminology**, **speech** (register, restatement, TTS-readable notation),
+knowledge base. A failing gate raises instead of exporting, so the report is the
+evidence, not a formality.
 
 ## Standing requirements for every lesson
 
@@ -61,7 +68,11 @@ the report is the evidence, not a formality.
    written-style clause chains, no 首先/其次/因此 ladders, no announcer tone. The
    written register belongs to captions and formulas; the spoken register
    belongs to `speech`. Both must still pass the terminology gate — colloquial
-   never means imprecise.
+   never means imprecise. Two rules carry most of the weight and both are gates
+   (`code/speech_qc.py`): **a cue never restates the clause it just said** (the
+   clearest sign of generated padding), and **no announcer phrasing** (换句话说、
+   这正是、值得注意的是、这一点很关键、首先其次最后). Read
+   [references/narration.md](references/narration.md) before writing a script.
 4. **Human review on the timeline.** Nothing ships on automated gates alone.
    Open the workbench (`--stage review`), read the notes, resolve them, then let
    the workbench re-capture the same frame so a `fixed` note can be compared
@@ -85,11 +96,18 @@ the report is the evidence, not a formality.
    standard mathematical wording; metaphors and chat phrasing ("四条账", "把 f(x)
    拉进积分") stay out of them. `term_qc`'s `register` rule rejects them; speech
    stays natural but never replaces a standard name with a nickname.
-7. **Subtitles carry the English original of every mathematical term.** The
+7. **One type system.** Text on screen is sized and coloured only through
+   `code/manim/tokens.py`: a scene names a *role* (`chapter`, `headline`,
+   `statement`, `formula`, `formula_small`, `formula_tag`, `note`, `emphasis`,
+   `warning`, `label`, `tag`) and never writes a font size or a colour literal.
+   The header of every board is drawn by `tokens.header`, so the chapter name,
+   the headline and the progress ticks sit at the same place in every scene of
+   every lesson. `style()` raises on a role that does not exist.
+8. **Subtitles carry the English original of every mathematical term.** The
    spoken Chinese name appears with its English name in the caption the first
    time it is on screen, for example 标准磨光子（standard mollifier）. `term_qc`
    fails a lesson whose registered term never shows its English original.
-8. **Music follows the picture.** A locally generated bed plus accents placed on
+9. **Music follows the picture.** A locally generated bed plus accents placed on
    the chapter cuts (`render.music_cues`). See
    [references/music.md](references/music.md).
 
@@ -100,6 +118,10 @@ gates in order, then the common failures table.
 Review order for a finished build: extract each shot's last frame, build a 4×6
 contact sheet, inspect the frames that the sheet renders too small to judge
 (formulas, 3D shots), read `production-qc.json`, then open the review workbench.
+In the workbench, read the「原片与教案」tab first: the source transcript with its
+timestamps and the lesson's own plan (chapter division, what each board teaches,
+the formulas it shows), so the review judges fidelity to the source and not only
+polish.
 
 ## Non-obvious constraints
 
@@ -109,8 +131,10 @@ contact sheet, inspect the frames that the sheet renders too small to judge
   `ThreeDScene`); `layout_qc` and the renderer both honour it.
 - `MathTex` needs a TeX install on `PATH`; `pipeline.run()` prepends the env's
   `bin` so a symlinked TinyTeX works without activating the environment.
-- Speech text is hashed for TTS caching: changing a caption re-renders only the
-  affected shots, which makes a terminology fix cheap to rebuild.
+- Speech text is hashed for TTS caching, **after** `spoken_math.spoken()` has
+  rewritten it: changing a reading rule or a lesson's `spoken` override
+  re-synthesizes every affected cue, and changing a caption re-renders only that
+  shot.
 - Prefer local models (Qwen TTS, local MusicGen) — the project avoids paid APIs.
 - Subtitles are external only: `lesson.srt` ships next to `lesson.mp4` and nothing is
   burned into the picture. Ship the two together; a player that auto-loads the SRT

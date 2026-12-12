@@ -64,6 +64,7 @@ select{
   font-size:11px;background:var(--accent);color:#fff;border-radius:999px;padding:1px 7px;margin-left:4px;
 }
 .tabpane{flex:1;display:flex;flex-direction:column;min-height:0;padding:14px}
+#pane-source{padding:14px 12px 14px 14px}
 .filters{display:flex;gap:6px;margin-bottom:12px;align-items:center}
 .filters select{flex:1;min-width:0;font-size:12px;padding:5px 8px}
 .noteList{overflow:auto;flex:1;padding-right:2px}
@@ -249,3 +250,37 @@ select{
   transition:.22s;pointer-events:none;z-index:40;
 }
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── 原片与教案 ───────────────────────────────────────── */
+.sourceTabs{display:flex;gap:4px;margin-bottom:12px;background:var(--desk);border-radius:9px;padding:3px}
+.sourceTab{flex:1;padding:7px 4px;font-size:12.5px;color:var(--muted);border-radius:7px}
+.sourceTab.on{background:var(--panel-2);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(20,26,22,.09)}
+.sourcePane{flex:1;overflow:auto;min-height:0;padding:0 2px 0 0}
+.planHead{margin-bottom:12px}
+.planHead h3{font-size:14px;line-height:1.4}
+.planHead .meta{font-size:11.5px;color:var(--muted);margin:4px 0 0}
+.planHead .goal{font-size:12px;color:var(--muted);line-height:1.65;margin:8px 0 0;
+  background:var(--panel-2);border:1px solid var(--rule-2);border-radius:9px;padding:8px 10px}
+.chapter{background:var(--panel-2);border:1px solid var(--rule-2);border-radius:11px;padding:11px 12px;margin-bottom:10px}
+.chapter header{display:flex;align-items:center;gap:8px}
+.chapter .num{font-size:10.5px;color:var(--mint);font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:.04em}
+.chapter h4{font-size:13px;margin:0;flex:1}
+.jump{font-size:11px;color:var(--accent);font-variant-numeric:tabular-nums}
+.chapter .purpose{font-size:12px;color:var(--muted);line-height:1.65;margin:6px 0 0}
+.chapter .items{margin:8px 0 0;padding-left:16px}
+.chapter .items li{font-size:12.5px;line-height:1.75;font-family:"STIX Two Math","Times New Roman",serif}
+.chapter .anim{font-size:11.5px;color:var(--muted);line-height:1.6;margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--rule-2)}
+.shotRow{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.shotTag{font-size:11px;color:var(--muted);background:var(--desk);border:1px solid var(--rule-2);border-radius:6px;padding:3px 7px}
+.shotTag:hover{border-color:var(--accent);color:var(--accent)}
+.concepts .concept{padding:9px 0;border-bottom:1px dashed var(--rule-2)}
+.concepts .concept:last-child{border-bottom:0;padding-bottom:0}
+.concept .name{font-size:12.5px;font-weight:600}
+.concept .name .en{font-weight:400;color:var(--muted);margin-left:6px;font-size:11.5px}
+.concept .notation{font-family:"STIX Two Math","Times New Roman",serif;font-size:13px;color:var(--accent-2);margin:3px 0}
+.concept p{font-size:11.5px;color:var(--muted);line-height:1.6;margin:0}
+.segments{overflow:auto;flex:1;min-height:0}
+.segment{display:flex;gap:9px;align-items:baseline;padding:6px 8px;margin:0;border-radius:8px;font-size:12.5px;line-height:1.6}
+.segment .tc{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none;width:34px;text-align:right}
+.segment:hover{background:var(--panel-2)}
+.segment.on{background:#efe6df;box-shadow:0 0 0 2px var(--accent) inset}

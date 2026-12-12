@@ -25,47 +25,27 @@ from manim import (
     ThreeDScene, UP, VGroup, VMobject, Write, config, DEGREES,
 )
 
-PAPER = "#0b1626"
-FIELD = "#122239"
-PANEL = "#0f1e32"
-LINE = "#2b4664"
-RULE = "#1d3550"
-INK = "#f2f6fb"
-MUTED = "#9fb3c8"
-DIM = "#6b8199"
-MINT = "#5ee6c0"
-GOLD = "#ffc978"
-CORAL = "#ff9b86"
-BLUE = "#8fb8ff"
+from tokens import (
+    BLUE, CORAL, CJK, FIELD, GOLD, HEADER, INK, LINE, MINT, MUTED, PANEL, PAPER, RULE,
+    MATH as _MATH, fit, header, style,
+)
+
+_CJK = CJK
 
 
-def _available(*candidates):
-    for family in candidates:
-        found = subprocess.run(
-            ["fc-match", "-f", "%{family}", family], capture_output=True, text=True,
-        ).stdout.split(",")[0].strip()
-        if found == family:
-            return family
-    return candidates[-1]
+def words(value, size=None, color=None, role="note", math=False):
+    """Chinese prose on the board. Pass a role; size and colour follow from it."""
+    spec = style(role)
+    result = Text(value, font=_MATH if math else _CJK,
+                  font_size=size or spec["font_size"], color=color or spec["color"])
+    return fit(result)
 
 
-_CJK = _available("PingFang SC", "Noto Sans CJK SC", "Noto Sans")
-_MATH = _available("STIX Two Math", "DejaVu Sans")
-
-
-def words(value, size=38, color=INK, math=False):
-    result = Text(value, font=_MATH if math else _CJK, font_size=size, color=color)
-    if result.width > 11.6:
-        result.scale_to_fit_width(11.6)
-    return result
-
-
-def formula(tex_source, size=48, color=MINT):
+def formula(tex_source, size=None, color=None, role="formula"):
     """Typeset real LaTeX. Manim runs latex -> dvi -> dvisvgm -> vector paths."""
-    result = MathTex(tex_source, font_size=size, color=color)
-    if result.width > 11.6:
-        result.scale_to_fit_width(11.6)
-    return result
+    spec = style(role)
+    result = MathTex(tex_source, font_size=size or spec["font_size"], color=color or spec["color"])
+    return fit(result)
 
 
 def area_under(axes, fn, x0, x1, color=GOLD, opacity=0.22):
@@ -120,17 +100,8 @@ class LessonMotion(Scene):
         fh = config.frame_height
         dots = VGroup(*(Dot([x * 0.72, y * 0.72, 0], radius=0.0085, color="#1a3450")
                         for x in range(-9, 10) for y in range(-4, 3)))
-        chapter = words(self.board["chapter"], 21, MINT).move_to(
-            LEFT * 6.36 + UP * (fh / 2 - 0.52), aligned_edge=LEFT)
-        headline = words(self.shot["headline"], 40, INK).move_to(
-            LEFT * 6.36 + UP * (fh / 2 - 1.04), aligned_edge=LEFT)
-        indicators = VGroup(*(
-            Line(LEFT * 0.115, RIGHT * 0.115, stroke_width=4,
-                 color=MINT if i < self.board["part"] else "#2c4763")
-            for i in range(self.board["total"])
-        )).arrange(RIGHT, buff=0.11).move_to(RIGHT * 6.36 + UP * (fh / 2 - 0.55), aligned_edge=RIGHT)
-        rule = Line(LEFT * 6.36 + DOWN * 3.36, RIGHT * 6.36 + DOWN * 3.36, color=RULE, stroke_width=1.2)
-        self.add(dots, chapter, headline, indicators, rule)
+        self.add(dots, header(self.board["chapter"], self.shot["headline"],
+                          self.board["part"], self.board["total"]))
 
     # ── 1 opening ─────────────────────────────────────────────────────────
     def diagram_opening(self):
@@ -149,13 +120,13 @@ class LessonMotion(Scene):
         self.add(axes)
         self.cue(0, 0.18)
         self.play(Create(rough), run_time=1.0)
-        label_rough = words("连续 f", 26, BLUE)
+        label_rough = words("连续 f", role="label", color=BLUE)
         self.add(label_rough.move_to(LEFT * 4.6 + UP * 1.18))
         self.cue(1, 0.25)
         self.play(Create(fine), run_time=1.0)
-        label_fine = words("光滑 g", 26, MINT).move_to(LEFT * 4.6 + UP * 0.62)
+        label_fine = words("光滑 g", role="label", color=MINT).move_to(LEFT * 4.6 + UP * 0.62)
         self.play(FadeIn(label_fine, shift=RIGHT * 0.15), run_time=0.5)
-        gap = formula(r"\| f - g \|_{\infty,A} \;\longrightarrow\; 0", 40, GOLD).move_to(UP * 1.98)
+        gap = formula(r"\| f - g \|_{\infty,A} \;\longrightarrow\; 0", role="formula", color=GOLD).move_to(UP * 1.98)
         self.play(Write(gap), run_time=0.8)
 
     # ── 2 mollifier ───────────────────────────────────────────────────────
@@ -189,10 +160,10 @@ class LessonMotion(Scene):
         self.play(Create(curve), run_time=1.4)
         support = Line(axes.c2p(-1, -0.045), axes.c2p(1, -0.045), color=GOLD, stroke_width=4)
         self.play(Create(support), run_time=0.6)
-        sup_label = words("支集", 24, GOLD).next_to(support, DOWN, buff=0.16)
+        sup_label = words("支集", role="emphasis").next_to(support, DOWN, buff=0.16)
         self.play(FadeIn(sup_label), run_time=0.4)
         self.cue(1, 0.4)
-        tags = VGroup(words("光滑", 25, MINT), words("非负", 25, MUTED), words("支集紧", 25, GOLD))
+        tags = VGroup(words("光滑", role="label", color=MINT), words("非负", role="note"), words("支集紧", role="emphasis"))
         tags.arrange(RIGHT, buff=0.7).move_to(UP * 1.74)
         self.play(FadeIn(tags, shift=DOWN * 0.12), run_time=0.6)
 
@@ -227,7 +198,7 @@ class LessonMotion(Scene):
         self.play(Create(exp_curve), run_time=1.3)
         self.cue(1, 0.35)
         self.play(Write(label_poly), Create(poly_curve), run_time=0.9)
-        note = words("横轴为 t，纵轴取对数：指数一路跌到 10 的负八次方以下", 24, GOLD)
+        note = words("横轴为 t，纵轴取对数：指数一路跌到 10 的负八次方以下", role="emphasis")
         note.move_to(DOWN * 2.88)
         self.play(FadeIn(note, shift=UP * 0.1), run_time=0.55)
 
@@ -245,10 +216,10 @@ class LessonMotion(Scene):
             definition.scale_to_fit_width(11.2)
         self.play(Write(definition), run_time=1.4)
         self.cue(1, 0.30)
-        note = words("分母在边界内为负，指数把函数压向零", 25, GOLD).move_to(DOWN * 2.28)
+        note = words("分母在边界内为负，指数把函数压向零", role="emphasis").move_to(DOWN * 2.28)
         self.play(FadeIn(note, shift=UP * 0.1), run_time=0.5)
         tags = VGroup(MathTex(r"C^{\infty}", font_size=30, color=MINT),
-                     words("支集紧", 26, GOLD))
+                     words("支集紧", role="emphasis"))
         tags.arrange(RIGHT, buff=0.8).move_to(DOWN * 2.92)
         self.play(FadeIn(tags), run_time=0.4)
 
@@ -265,9 +236,9 @@ class LessonMotion(Scene):
         self.play(FadeIn(fill), run_time=0.9)
         self.add(axes)
         self.cue(1, 0.12)
-        label = formula(r"\int_{\mathbb{R}^n} \eta(x)\, dx \; = \; 1", 38, GOLD).move_to(UP * 1.66)
+        label = formula(r"\int_{\mathbb{R}^n} \eta(x)\, dx \; = \; 1", role="formula", color=GOLD).move_to(UP * 1.66)
         self.play(Write(label), run_time=0.95)
-        c_note = formula(r"c > 0", 36, MUTED).move_to(RIGHT * 4.28 + DOWN * 2.1)
+        c_note = formula(r"c > 0", role="formula", color=MUTED).move_to(RIGHT * 4.28 + DOWN * 2.1)
         self.play(FadeIn(c_note), run_time=0.5)
 
     # ── 3 Dirac sequence ──────────────────────────────────────────────────
@@ -286,13 +257,13 @@ class LessonMotion(Scene):
         base = curve(1, MINT)
         self.cue(0, 0.2)
         self.play(Create(base), run_time=1.1)
-        label = formula(r"\delta_k(x) = k^{\,n}\,\eta(kx)", 40, MINT).move_to(UP * 1.9)
+        label = formula(r"\delta_k(x) = k^{\,n}\,\eta(kx)", role="formula", color=MINT).move_to(UP * 1.9)
         self.play(Write(label), run_time=0.8)
         self.cue(1, 0.2)
         for k, color in ((2, GOLD), (3, CORAL)):
             nxt = curve(k, color)
             self.play(Transform(base, nxt), run_time=1.0)
-        note = words("更窄、更高，面积始终为 1", 27, GOLD).move_to(DOWN * 2.9)
+        note = words("更窄、更高，面积始终为 1", role="emphasis").move_to(DOWN * 2.9)
         self.play(FadeIn(note, shift=UP * 0.12), run_time=0.6)
 
     def diagram_dirac_intro(self):
@@ -305,14 +276,14 @@ class LessonMotion(Scene):
         for index, (source, label, color) in enumerate(rows):
             row = VGroup(
                 MathTex(source, font_size=40, color=color),
-                words(label, 25, MUTED),
+                words(label, role="note"),
             ).arrange(RIGHT, buff=0.5)
             group.add(row)
         group.arrange(DOWN, buff=0.62).move_to(UP * 0.22)
         for index, row in enumerate(group):
             self.cue(0, 0.22 + index * 0.24)
             self.play(Write(row[0]), FadeIn(row[1], shift=LEFT * 0.12), run_time=0.72)
-        note = words("三条合起来：质量不断向原点集中", 26, MUTED).move_to(DOWN * 2.84)
+        note = words("三条合起来：质量不断向原点集中", role="note").move_to(DOWN * 2.84)
         self.play(FadeIn(note), run_time=0.5)
 
     # ── 4 three properties ─────────────────────────────────────────────────
@@ -326,10 +297,10 @@ class LessonMotion(Scene):
         area = area_under(axes, lambda x: eta_1d(x), -1.5, 1.5, MINT, 0.13)
         self.add(area)
         self.cue(0, 0.22)
-        label = formula(r"\delta_k \ge 0", 50, MINT).move_to(UP * 1.72)
+        label = formula(r"\delta_k \ge 0", role="statement", color=MINT).move_to(UP * 1.72)
         self.play(Write(label), run_time=0.85)
         self.cue(1, 0.3)
-        note = words("绝对值可以直接去掉", 27, GOLD).move_to(DOWN * 2.9)
+        note = words("绝对值可以直接去掉", role="emphasis").move_to(DOWN * 2.9)
         self.play(FadeIn(note, shift=UP * 0.1), run_time=0.55)
 
     def diagram_dirac_prop2(self):
@@ -343,10 +314,10 @@ class LessonMotion(Scene):
         area = area_under(axes, eta_1d, -1, 1, GOLD, 0.18)
         self.play(FadeIn(area), run_time=0.8)
         self.add(axes)
-        label = formula(r"\int_{\mathbb{R}^n} \delta_k \, dx = 1", 42, GOLD).move_to(UP * 1.72)
+        label = formula(r"\int_{\mathbb{R}^n} \delta_k \, dx = 1", role="formula", color=GOLD).move_to(UP * 1.72)
         self.play(Write(label), run_time=0.85)
         self.cue(1, 0.35)
-        note = words("权重总和恰好是一", 27, MUTED).move_to(DOWN * 2.9)
+        note = words("权重总和恰好是一", role="note").move_to(DOWN * 2.9)
         self.play(FadeIn(note), run_time=0.5)
 
     def diagram_dirac_prop3(self):
@@ -362,11 +333,11 @@ class LessonMotion(Scene):
 
         ball = VGroup(
             Line(axes.c2p(-0.55, 0), axes.c2p(0.55, 0), color=BLUE, stroke_width=4),
-            formula(r"B_{\varepsilon}", 32, BLUE).next_to(axes.c2p(0.55, 0), DOWN, buff=0.14),
+            formula(r"B_{\varepsilon}", role="formula_small", color=BLUE).next_to(axes.c2p(0.55, 0), DOWN, buff=0.14),
         )
         self.add(axes, ball)
         self.cue(0, 0.25)
-        label = formula(r"\lim_{k \to \infty} \int_{B_\varepsilon^c} \delta_k \, dx = 0", 38, CORAL).move_to(UP * 1.86)
+        label = formula(r"\lim_{k \to \infty} \int_{B_\varepsilon^c} \delta_k \, dx = 0", role="formula", color=CORAL).move_to(UP * 1.86)
         self.play(Write(label), run_time=0.85)
         current = curve(1, CORAL)
         self.play(Create(current), run_time=0.8)
@@ -374,7 +345,7 @@ class LessonMotion(Scene):
         for k in (2, 4):
             nxt = curve(k, CORAL)
             self.play(Transform(current, nxt), run_time=0.9)
-        note = words("质量几乎全部落在小球里", 27, MUTED).move_to(DOWN * 2.92)
+        note = words("质量几乎全部落在小球里", role="note").move_to(DOWN * 2.92)
         self.play(FadeIn(note), run_time=0.5)
 
     # ── 5 theorem ──────────────────────────────────────────────────────────
@@ -395,33 +366,33 @@ class LessonMotion(Scene):
         self.cue(0, 0.2)
         self.play(Create(curve), run_time=1.1)
         self.play(Create(band), run_time=0.5)
-        label = formula(r"\| h \|_{\infty,A}", 46, GOLD).move_to(UP * 1.9)
+        label = formula(r"\| h \|_{\infty,A}", role="statement", color=GOLD).move_to(UP * 1.9)
         self.play(Write(label), run_time=0.8)
-        sub = formula(r"= \ \sup_{x \in A} |h(x)|", 32, MUTED).move_to(UP * 1.24)
+        sub = formula(r"= \ \sup_{x \in A} |h(x)|", role="formula_small", color=MUTED).move_to(UP * 1.24)
         self.play(Write(sub), run_time=0.8)
         self.cue(1, 0.4)
-        note = words("取 A 上函数值的上确界", 26, MUTED).move_to(DOWN * 2.86)
+        note = words("取 A 上函数值的上确界", role="note").move_to(DOWN * 2.86)
         self.play(FadeIn(note), run_time=0.5)
 
     def diagram_theorem(self):
         # CJK cannot go inside \text{} (pdflatex), so the Chinese qualifier is a
         # separate Text object laid out next to the formula.
         top = VGroup(
-            formula(r"f \in C(\mathbb{R}^n), \quad A \subset \mathbb{R}^n", 38, BLUE),
-            words("（紧集）", 30, BLUE),
+            formula(r"f \in C(\mathbb{R}^n), \quad A \subset \mathbb{R}^n", role="formula", color=BLUE),
+            words("（紧集）", role="label", color=BLUE),
         ).arrange(RIGHT, buff=0.24).move_to(UP * 1.86)
         arrow = Arrow(UP * 1.24, UP * 0.86, color=MUTED, stroke_width=3)
-        claim = formula(r"\forall \varepsilon > 0 \ \ \exists \, g \in C^{\infty}: \ \ \| f - g \|_{\infty,A} < \varepsilon", 32, MINT).move_to(UP * 0.44)
+        claim = formula(r"\forall \varepsilon > 0 \ \ \exists \, g \in C^{\infty}: \ \ \| f - g \|_{\infty,A} < \varepsilon", role="formula_small", color=MINT).move_to(UP * 0.44)
         self.play(Write(top), run_time=0.7)
         self.play(GrowArrow(arrow), run_time=0.4)
         self.cue(0, 0.3)
         self.play(Write(claim), run_time=1.2)
         self.cue(1, 0.15)
-        concrete = formula(r"g \;=\; \delta_k * f", 40, GOLD).move_to(DOWN * 0.92)
-        note = words("卷积保持光滑性，所以 g 无穷次可微", 26, MUTED).move_to(DOWN * 2.12)
+        concrete = formula(r"g \;=\; \delta_k * f", role="formula", color=GOLD).move_to(DOWN * 0.92)
+        note = words("卷积保持光滑性，所以 g 无穷次可微", role="note").move_to(DOWN * 2.12)
         self.play(Write(concrete), run_time=0.7)
         self.play(FadeIn(note, shift=UP * 0.1), run_time=0.5)
-        sup_note = words("注意：必须限制在紧集上", 27, CORAL).move_to(DOWN * 2.86)
+        sup_note = words("注意：必须限制在紧集上", role="warning").move_to(DOWN * 2.86)
         self.cue(1, 0.6)
         self.play(FadeIn(sup_note), run_time=0.5)
 
@@ -434,11 +405,11 @@ class LessonMotion(Scene):
     def diagram_proof_setup(self):
         head = self._proof_head(r"\varepsilon > 0, \quad A \subset \mathbb{R}^n \ \text{compact}", 36)
         self.cue(1, 0.2)
-        target = formula(r"\| f - \delta_k * f \|_{\infty,A} \ \le \ \varepsilon", 34, MINT).move_to(UP * 0.9)
+        target = formula(r"\| f - \delta_k * f \|_{\infty,A} \ \le \ \varepsilon", role="formula_small", color=MINT).move_to(UP * 0.9)
         self.play(Write(target), run_time=0.9)
-        goal = words("目标：找到足够大的 k", 25, MUTED).move_to(UP * 0.28)
+        goal = words("目标：找到足够大的 k", role="note").move_to(UP * 0.28)
         self.play(FadeIn(goal), run_time=0.4)
-        note = words("目标是让误差不超过任意给定的 ε", 27, MUTED).move_to(DOWN * 2.86)
+        note = words("目标是让误差不超过任意给定的 ε", role="note").move_to(DOWN * 2.86)
         self.play(FadeIn(note), run_time=0.5)
 
     def diagram_uniform_cont(self):
@@ -460,66 +431,66 @@ class LessonMotion(Scene):
         p1 = Dot(axes.c2p(x1, y1), radius=0.075, color=MINT)
         p2 = Dot(axes.c2p(x2, y2), radius=0.075, color=MINT)
         brace = Line(axes.c2p(x1, -1.05), axes.c2p(x2, -1.05), color=GOLD, stroke_width=3)
-        d_label = formula(r"\delta", 34, GOLD).next_to(brace, DOWN, buff=0.14)
+        d_label = formula(r"\delta", role="formula_small", color=GOLD).next_to(brace, DOWN, buff=0.14)
         self.play(FadeIn(p1), FadeIn(p2), Create(brace), FadeIn(d_label), run_time=0.7)
         self.cue(1, 0.3)
-        rule = formula(r"|x - \tilde{x}| < \delta \ \Longrightarrow\ |f(x) - f(\tilde{x})| < \varepsilon", 32, MINT).move_to(UP * 1.98)
+        rule = formula(r"|x - \tilde{x}| < \delta \ \Longrightarrow\ |f(x) - f(\tilde{x})| < \varepsilon", role="formula_small", color=MINT).move_to(UP * 1.98)
         self.play(Write(rule), run_time=1.0)
-        note = words("δ 与 x 无关：这就是一致连续", 26, GOLD).move_to(DOWN * 2.88)
+        note = words("δ 与 x 无关：这就是一致连续", role="emphasis").move_to(DOWN * 2.88)
         self.play(FadeIn(note), run_time=0.5)
 
     def diagram_proof_conv(self):
         head = self._proof_head(r"f(x) - (\delta_k * f)(x)", 42)
         self.cue(1, 0.28)
-        body = formula(r"= \, f(x) \, - \int_{\mathbb{R}^n} \delta_k(y)\, f(x-y) \, dy", 32, MINT).move_to(UP * 0.82)
+        body = formula(r"= \, f(x) \, - \int_{\mathbb{R}^n} \delta_k(y)\, f(x-y) \, dy", role="formula_small", color=MINT).move_to(UP * 0.82)
         self.play(Write(body), run_time=1.1)
-        note = words("卷积就是以 δ 为权的加权平均", 26, MUTED).move_to(DOWN * 2.86)
+        note = words("卷积就是以 δ 为权的加权平均", role="note").move_to(DOWN * 2.86)
         self.play(FadeIn(note), run_time=0.5)
 
     def diagram_proof_merge(self):
         head = self._proof_head(r"f(x) = \int_{\mathbb{R}^n} \delta_k(y)\, f(x) \, dy", 36)
         self.cue(1, 0.3)
-        merged = formula(r"f(x) - (\delta_k * f)(x) = \int_{\mathbb{R}^n} \delta_k(y)\,\bigl[\, f(x) - f(x-y) \,\bigr] \, dy", 30, MINT).move_to(UP * 0.74)
+        merged = formula(r"f(x) - (\delta_k * f)(x) = \int_{\mathbb{R}^n} \delta_k(y)\,\bigl[\, f(x) - f(x-y) \,\bigr] \, dy", role="formula_small", color=MINT).move_to(UP * 0.74)
         self.play(Write(merged), run_time=1.3)
-        note = formula(r"\int \delta_k \, dx = 1", 32, GOLD).move_to(DOWN * 2.86)
+        note = formula(r"\int \delta_k \, dx = 1", role="formula_small", color=GOLD).move_to(DOWN * 2.86)
         self.play(FadeIn(note, shift=UP * 0.1), run_time=0.55)
-        reason = words("这一步用到归一化", 24, MUTED).move_to(DOWN * 2.30)
+        reason = words("这一步用到归一化", role="note").move_to(DOWN * 2.30)
         self.play(FadeIn(reason), run_time=0.4)
 
     def diagram_proof_triangle(self):
         head = self._proof_head(r"\bigl| f(x) - (\delta_k * f)(x) \bigr|", 38)
         self.cue(1, 0.25)
-        line = formula(r"\le \int_{\mathbb{R}^n} \delta_k(y) \, \bigl| f(x) - f(x-y) \bigr| \, dy", 30, MINT).move_to(UP * 0.72)
+        line = formula(r"\le \int_{\mathbb{R}^n} \delta_k(y) \, \bigl| f(x) - f(x-y) \bigr| \, dy", role="formula_small", color=MINT).move_to(UP * 0.72)
         self.play(Write(line), run_time=1.2)
-        note = formula(r"\delta_k \ge 0 \ \Longrightarrow\ |\delta_k| = \delta_k", 28, GOLD).move_to(DOWN * 2.86)
+        note = formula(r"\delta_k \ge 0 \ \Longrightarrow\ |\delta_k| = \delta_k", role="formula_tag", color=GOLD).move_to(DOWN * 2.86)
         self.play(FadeIn(note), run_time=0.5)
 
     def diagram_proof_split(self):
         head = self._proof_head(r"\int_{\mathbb{R}^n} = \int_{B_\delta} + \int_{B_\delta^c}", 36)
         self.cue(1, 0.32)
-        inside = formula(r"\int_{B_\delta} \le \varepsilon", 38, MINT).move_to(LEFT * 3.2 + DOWN * 0.72)
-        outside = formula(r"\int_{B_\delta^c} = \ ?", 38, CORAL).move_to(RIGHT * 3.2 + DOWN * 0.72)
+        inside = formula(r"\int_{B_\delta} \le \varepsilon", role="formula", color=MINT).move_to(LEFT * 3.2 + DOWN * 0.72)
+        outside = formula(r"\int_{B_\delta^c} = \ ?", role="formula", color=CORAL).move_to(RIGHT * 3.2 + DOWN * 0.72)
         self.play(Write(inside), run_time=0.7)
         self.play(Write(outside), run_time=0.7)
-        note = words("球内用一致连续性，球外要另想办法", 26, MUTED).move_to(DOWN * 2.86)
+        note = words("球内用一致连续性，球外要另想办法", role="note").move_to(DOWN * 2.86)
         self.play(FadeIn(note), run_time=0.5)
 
     def diagram_proof_vanish(self):
         head = self._proof_head(r"\operatorname{supp} \delta_k \subset B_{1/k}(0)", 36)
         self.cue(1, 0.3)
-        pick = formula(r"k > \tfrac{1}{\delta} \ \Longrightarrow\ \int_{B_\delta^c} \delta_k \, |f(x) - f(x-y)| \, dy = 0", 26, CORAL).move_to(UP * 0.66)
+        pick = formula(r"k > \tfrac{1}{\delta} \ \Longrightarrow\ \int_{B_\delta^c} \delta_k \, |f(x) - f(x-y)| \, dy = 0", role="formula_tag", color=CORAL).move_to(UP * 0.66)
         self.play(Write(pick), run_time=1.2)
-        note = words("支集整个落进球内，球外积分恒为零", 26, GOLD).move_to(DOWN * 2.86)
+        note = words("支集整个落进球内，球外积分恒为零", role="emphasis").move_to(DOWN * 2.86)
         self.play(FadeIn(note), run_time=0.5)
 
     def diagram_proof_finish(self):
         head = self._proof_head(r"\| f - \delta_k * f \|_{\infty,A} \le \varepsilon", 40, MINT)
         self.cue(1, 0.3)
-        line = formula(r"\forall \varepsilon > 0 \ \Longrightarrow\ \| f - \delta_k * f \|_{\infty,A} \to 0", 30, GOLD).move_to(UP * 0.72)
+        line = formula(r"\forall \varepsilon > 0 \ \Longrightarrow\ \| f - \delta_k * f \|_{\infty,A} \to 0", role="formula_small", color=GOLD).move_to(UP * 0.72)
         self.play(Write(line), run_time=1.0)
         done = SurroundingRectangle(head, buff=0.22, color=MINT, corner_radius=0.12, stroke_width=3)
         self.play(Create(done), run_time=0.6)
-        note = words("证毕", 40, MINT).move_to(DOWN * 2.2)
+        note = words("证毕", role="statement", color=MINT).move_to(DOWN * 2.2)
         self.play(Write(note), run_time=0.6)
 
     # ── fallback ──────────────────────────────────────────────────────────
@@ -534,7 +505,7 @@ class LessonMotion(Scene):
         for index, row in enumerate(rows):
             mark = Dot(radius=0.055, color=MINT)
             expr = formula(row["tex"], row.get("size", 34), row.get("color", MINT))
-            label = words(row["label"], 26, MUTED)
+            label = words(row["label"], role="note")
             line = VGroup(mark, expr, label).arrange(RIGHT, buff=0.26)
             group.add(line)
         group.arrange(DOWN, aligned_edge=LEFT, buff=0.46).move_to(DOWN * 0.15)
@@ -566,7 +537,7 @@ class LessonMotion(Scene):
         self.add(axes)
         self.cue(0, 0.2)
         self.play(Create(curve), run_time=1.2)
-        label_f = formula(r"f", 40, BLUE).next_to(curve, UP, buff=0.1).shift(RIGHT * 3.4)
+        label_f = formula(r"f", role="formula", color=BLUE).next_to(curve, UP, buff=0.1).shift(RIGHT * 3.4)
         self.play(Write(label_f), run_time=0.4)
         bump = VMobject(color=MINT, stroke_width=3).set_fill(MINT, opacity=0.55)
         bx = np.linspace(-0.5, 0.5, 80)
@@ -575,7 +546,7 @@ class LessonMotion(Scene):
         bump.move_to(axes.c2p(-2.2, 0.9))
         self.cue(1, 0.25)
         self.play(FadeIn(bump), run_time=0.6)
-        kernel = formula(r"\delta_k", 30, MINT).next_to(bump, UP, buff=0.06)
+        kernel = formula(r"\delta_k", role="formula_small", color=MINT).next_to(bump, UP, buff=0.06)
         self.play(Write(kernel), run_time=0.4)
         self.cue(1, 0.6)
         for _ in range(3):
@@ -583,9 +554,9 @@ class LessonMotion(Scene):
                       kernel.animate.shift(RIGHT * 1.5), run_time=0.9)
         self.cue(2, 0.3)
         self.play(Create(smooth), run_time=1.4)
-        out = formula(r"(\delta_k * f)(x)", 38, GOLD).move_to(UP * 1.62)
+        out = formula(r"(\delta_k * f)(x)", role="formula", color=GOLD).move_to(UP * 1.62)
         self.play(Write(out), run_time=0.8)
-        note = words("每一点都换成邻近函数值的加权平均", 26, MUTED).move_to(DOWN * 2.86)
+        note = words("每一点都换成邻近函数值的加权平均", role="note").move_to(DOWN * 2.86)
         self.play(FadeIn(note), run_time=0.5)
 
     def diagram_why_compact(self):
@@ -605,20 +576,20 @@ class LessonMotion(Scene):
         line.set_points_as_corners([right.c2p(x, 0.42 * x) for x in xs])
         self.add(left, right)
         self.play(Create(bounded), run_time=1.0)
-        head_l = words("A 紧", 26, MINT).move_to(LEFT * 3.35 + UP * 1.28)
-        head_r = words("A = ℝ", 26, CORAL).move_to(RIGHT * 3.35 + UP * 1.28)
+        head_l = words("A 紧", role="label", color=MINT).move_to(LEFT * 3.35 + UP * 1.28)
+        head_r = words("A = ℝ", role="warning").move_to(RIGHT * 3.35 + UP * 1.28)
         self.play(FadeIn(head_l), run_time=0.4)
         self.cue(1, 0.25)
         self.play(Create(band_l), run_time=0.5)
-        sup_l = formula(r"\| f \|_{\infty,A} < \infty", 30, GOLD).move_to(LEFT * 3.35 + UP * 0.72)
+        sup_l = formula(r"\| f \|_{\infty,A} < \infty", role="formula_small", color=GOLD).move_to(LEFT * 3.35 + UP * 0.72)
         self.play(Write(sup_l), run_time=0.8)
         self.cue(1, 0.55)
         self.play(Create(line), run_time=0.9)
         self.play(FadeIn(head_r), run_time=0.4)
-        sup_r = formula(r"\| f \|_{\infty,\mathbb{R}} = \infty", 30, CORAL).move_to(RIGHT * 3.35 + UP * 0.72)
+        sup_r = formula(r"\| f \|_{\infty,\mathbb{R}} = \infty", role="formula_small", color=CORAL).move_to(RIGHT * 3.35 + UP * 0.72)
         self.play(Write(sup_r), run_time=0.8)
         self.cue(2, 0.3)
-        note = words("全空间上一致范数可能根本不存在，所以定理必须限制在紧集上", 25, MUTED).move_to(DOWN * 2.86)
+        note = words("全空间上一致范数可能根本不存在，所以定理必须限制在紧集上", role="note").move_to(DOWN * 2.86)
         self.play(FadeIn(note), run_time=0.5)
 
     def steps(self):
@@ -672,7 +643,7 @@ class Mollifier3D(ThreeDScene):
         self.add_fixed_in_frame_mobjects(frame)
         self.wait(max(self.hold(0, 0.28), 1 / config.frame_rate))
         self.play(Create(surface), run_time=1.5)
-        label = formula(r"\eta : \mathbb{R}^n \to \mathbb{R}", 38, MINT).move_to(UP * 1.42)
+        label = formula(r"\eta : \mathbb{R}^n \to \mathbb{R}", role="formula", color=MINT).move_to(UP * 1.42)
         self.add_fixed_in_frame_mobjects(label)
         self.play(Write(label), run_time=0.7)
         self.wait(max(self.hold(1, 0.30), 1 / config.frame_rate))
@@ -692,14 +663,6 @@ class Mollifier3D(ThreeDScene):
         fh = config.frame_height
         dots = VGroup(*(Dot([x * 0.72, y * 0.72, 0], radius=0.0085, color="#1a3450")
                         for x in range(-9, 10) for y in range(-4, 3)))
-        chapter = words(self.board["chapter"], 21, MINT).move_to(
-            LEFT * 6.36 + UP * (fh / 2 - 0.52), aligned_edge=LEFT)
-        headline = words(self.shot["headline"], 40, INK).move_to(
-            LEFT * 6.36 + UP * (fh / 2 - 1.04), aligned_edge=LEFT)
-        indicators = VGroup(*(
-            Line(LEFT * 0.115, RIGHT * 0.115, stroke_width=4,
-                 color=MINT if i < self.board["part"] else "#2c4763")
-            for i in range(self.board["total"])
-        )).arrange(RIGHT, buff=0.11).move_to(RIGHT * 6.36 + UP * (fh / 2 - 0.55), aligned_edge=RIGHT)
-        rule = Line(LEFT * 6.36 + DOWN * 3.36, RIGHT * 6.36 + DOWN * 3.36, color=RULE, stroke_width=1.2)
-        return VGroup(dots, chapter, headline, indicators, rule)
+        chrome = header(self.board["chapter"], self.shot["headline"],
+                        self.board["part"], self.board["total"])
+        return VGroup(dots, chrome)

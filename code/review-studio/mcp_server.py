@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from server import cue_sheet, lesson_dir, lessons  # noqa: E402
+from server import cue_sheet, lesson_dir, lessons, source_packet  # noqa: E402
 from review_gate import review_status  # noqa: E402
 
 
@@ -76,6 +76,10 @@ def tools() -> list[dict]:
          "description": "Open notes, sign-off and whether this render may ship. Signing is done by the person in the browser.",
          "inputSchema": {"type": "object", "required": ["lesson"], "properties": {"lesson": lesson}}},
         {"name": "read_cuesheet", "description": "Chapter starts and shot cut points, used to place music accents.",
+         "inputSchema": {"type": "object", "required": ["lesson"], "properties": {"lesson": lesson}}},
+        {"name": "read_source", "description": "The original lecture transcript with timestamps and the lesson's teaching plan: "
+         "chapter division, what each board teaches, its formulas and the shots that cover it. Read this before judging "
+         "whether the lesson keeps the source's content and order.",
          "inputSchema": {"type": "object", "required": ["lesson"], "properties": {"lesson": lesson}}},
     ]
 
@@ -138,6 +142,8 @@ def call(name: str, args: dict):
         return review_status(folder)
     if name == "read_cuesheet":
         return cue_sheet(folder)
+    if name == "read_source":
+        return source_packet(folder)
     raise ValueError(f"unknown tool {name}")
 
 

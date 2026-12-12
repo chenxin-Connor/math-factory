@@ -23,6 +23,7 @@ from urllib.parse import urlparse
 
 from defaults import TTS as DEFAULT_TTS
 from board_plan import check_boards
+from spoken_math import spoken
 from music import apply_cue_accents, compose_ambient
 from plate_export import encode_lesson
 
@@ -182,6 +183,25 @@ def validate(lesson):
         pause = shot.get("pause_ms", 0)
         if type(pause) is not int or not 0 <= pause <= 60_000:
             raise ValueError(f"{name}: pause_ms must be an integer from 0 to 60000.")
+        visual = shot.get("visual")
+        if isinstance(visual, dict):
+            for field in ("rows", "carry_rows"):
+                for position, row in enumerate(visual.get(field) or []):
+                    label = f"{name}.{field}[{position}]"
+                    if isinstance(row, str):
+                        continue
+                    if not isinstance(row, dict) or not isinstance(row.get("tex"), str) or not row["tex"].strip():
+                        raise ValueError(f"{label}: a row is a LaTeX string or {{\"tex\": …, \"focus\": […]}}.")
+                    if field == "carry_rows" and row.get("focus"):
+                        # Carried rows are already written; nothing is narrated over them.
+                        raise ValueError(f"{label}: focus belongs on a row this shot writes, not on a carried row.")
+                    for entry in row.get("focus") or []:
+                        at = entry.get("at") if isinstance(entry, dict) else None
+                        part = entry.get("part") if isinstance(entry, dict) else None
+                        if not isinstance(at, (int, float)) or not 0 <= at <= 1:
+                            raise ValueError(f"{label}.focus.at: a fraction of the row's narration, 0 to 1.")
+                        if not isinstance(part, str) or not part or part not in row["tex"]:
+                            raise ValueError(f"{label}.focus.part: must be a substring of the row's own tex.")
         if shot["renderer"] == "manim":
             if shot.get("manim_scene"):
                 required_text(shot, "manim_module")
@@ -200,9 +220,16 @@ def cache_key(*values):
 
 
 def say(text, voice, rate, target, *, backend="system", model=None, speaker="dylan",
-        language="Chinese", instruct="", device=None):
+        language="Chinese", instruct="", device=None, spoken_overrides=None):
+    """Synthesize one narration cue.
+
+    The TTS never sees raw notation: ``spoken()`` turns ``δ_k(y)`` into
+    "德尔塔 下标 k 括号 y 括号" first, because a TTS handed the raw characters
+    guesses at them and reads a different formula from the one on screen.
+    """
     if target.is_file():
         return
+    text = spoken(text, spoken_overrides)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         tmp = Path(tmp)
         (tmp / "speech.txt").write_text(text, encoding="utf-8")
@@ -293,11 +320,14 @@ def timeline(lesson, spec, assets, voice, rate, tts=None, music_cues=True):
         cues = []
         speech_frames = 0
         for cue in shot.get("cues", [shot]):
-            audio = f"voice-{cache_key(cue['speech'], voice, rate, tts)}.wav"
+            # Keyed on what the TTS is actually given: changing a reading in
+            # spoken_math (or a lesson's "spoken" overrides) must re-synthesize,
+            # not reuse the clip that mispronounced the formula.
+            audio = f"voice-{cache_key(spoken(cue['speech'], lesson.get('spoken')), voice, rate, tts)}.wav"
             say(cue["speech"], voice, rate, assets / audio, backend=tts.get("backend", "system"),
                 model=tts.get("model"), speaker=tts.get("speaker", "dylan"),
                 language=tts.get("language", "Chinese"), instruct=tts.get("instruct", ""),
-                device=tts.get("device"))
+                device=tts.get("device"), spoken_overrides=lesson.get("spoken"))
             with wave.open(str(assets / audio), "rb") as wav:
                 duration = wav.getnframes()
                 if duration == 0:

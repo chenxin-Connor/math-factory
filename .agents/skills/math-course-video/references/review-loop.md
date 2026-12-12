@@ -19,6 +19,20 @@
 | `newvideo/<lesson>/review.json` | 批注 + 审片人与 Agent 的对话 |
 | `newvideo/<lesson>/review-frames/` | 批注时那一帧的 PNG（before / after） |
 
+## 审片前：先读原片与教案
+
+左侧栏「原片与教案」有两个视图，审片前先看，再开始挑毛病：
+
+- **原片文案**：原片的整段转写，带时间码。点时间码，播放器跳到成片对应位置；
+  播放时当前段落会高亮，可以边看边对照。
+- **教案大纲**：这一课的章节划分、每块板的目的、要讲的公式与动画设计，
+  以及覆盖它的镜头（点镜头名直接跳过去）。底下还有本课涉及的数学对象
+  （名称、英文、记号、定义）。
+
+这一步的作用是让审片判断"内容有没有讲全、顺序对不对、公式是不是原片那几个"，
+而不只是"画面好不好看"。原片文案与教案也进导出的单文件审阅包和
+MCP 的 `read_source`，所以 Agent 改稿前读的是同一份材料。
+
 ## 三种批注
 
 - **frame 单帧批注**：暂停，按 `N`。自动抓取当前帧，意见永远带着它被写下的那一帧。
@@ -54,15 +68,20 @@
 - **导出单文件审阅包**：`/api/export?id=<lesson>` 生成一个自包含 HTML，
   帧图以 base64 内嵌，发给别人也能打开（对应"单文件可读可改"的思路）。
 - **MCP**：`code/review-studio/mcp_server.py` 提供
-  `list_lessons / read_timeline / list_notes / add_note / update_note /
+  `list_lessons / read_timeline / read_source / list_notes / add_note / update_note /
   read_conversation / say / read_cuesheet`。审片人在浏览器里说的话，Agent 通过
-  `read_conversation` 读到；Agent 改完，用 `say` 回到同一个对话里。
+  `read_conversation` 读到；改稿前用 `read_source` 读原片转写与教案大纲；
+  Agent 改完，用 `say` 回到同一个对话里。
 
 ## 复核清单
 
 1. 每条 `P0` 都有明确的修改动作，而不是"这里不太好"。
-2. 圈画区域批注的区域坐标能对上画面（缩略图里看一眼）。
-3. 改文案批注同时改了口播与字幕，且术语仍然合规（`term_qc` 会再跑一遍）。
-4. 对话里的要求都已经落到具体批注或回复里。
-5. 重建后所有 `fixed` 批注都经过一次 before/after 目视确认，再标 `verified`。
-6. 全部批注验收后签收；`--stage ship` 通过才交付。签收后若再改片，重走复核与签收。
+2. 先读过「原片与教案」，确认这一课的章节划分、公式和证明步骤与原片对得上。
+3. 听一遍公式密集的镜头：TTS 念出来的公式和屏幕上的是否一致
+   （`production-qc.json` 的 `spoken_narration` 给出实际送进 TTS 的文本）。
+4. 讲到公式某一项时，那一项是否亮起来（`focus`），观众能不能跟着找到。
+5. 圈画区域批注的区域坐标能对上画面（缩略图里看一眼）。
+6. 改文案批注同时改了口播与字幕，且术语仍然合规（`term_qc` 会再跑一遍）。
+7. 对话里的要求都已经落到具体批注或回复里。
+8. 重建后所有 `fixed` 批注都经过一次 before/after 目视确认，再标 `verified`。
+9. 全部批注验收后签收；`--stage ship` 通过才交付。签收后若再改片，重走复核与签收。

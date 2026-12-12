@@ -173,6 +173,15 @@ def verify_export(output, lesson, bounds, reference, readback, model, knowledge_
         if terminology["problems"]:
             raise ValueError("Terminology check failed: " + "; ".join(
                 f"{item['rule']} {item['where']} {item['detail']}" for item in terminology["problems"]))
+    if spec is not None:
+        from speech_qc import speech_check_spec
+
+        speech = speech_check_spec(lesson)
+        report["speech"] = {key: value for key, value in speech.items() if key != "spoken"}
+        report["spoken_narration"] = speech["spoken"]
+        if speech["problems"]:
+            raise ValueError("Speech check failed: " + "; ".join(
+                f"{item['where']} {item['detail']}" for item in speech["problems"]))
     if knowledge_path is not None:
         manifest = knowledge_path / "kb-manifest.json"
         if not manifest.is_file():

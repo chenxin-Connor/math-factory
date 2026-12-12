@@ -815,7 +815,26 @@
           "f|_A \\text{ bounded}"
         ],
         "rows": [
-          "\\forall \\varepsilon > 0\\ \\exists \\delta > 0\\ \\forall x,\\tilde{x} \\in A:\\ \\|x - \\tilde{x}\\| < \\delta \\Rightarrow |f(x) - f(\\tilde{x})| < \\varepsilon"
+          {
+            "tex": "\\forall \\varepsilon > 0\\ \\exists \\delta > 0\\ \\forall x,\\tilde{x} \\in A:\\ \\|x - \\tilde{x}\\| < \\delta \\Rightarrow |f(x) - f(\\tilde{x})| < \\varepsilon",
+            "focus": [
+              {
+                "part": "\\exists \\delta > 0",
+                "why": "δ 的选取",
+                "at": 0.25
+              },
+              {
+                "part": "\\forall x,\\tilde{x} \\in A",
+                "why": "对所有点对成立",
+                "at": 0.55
+              },
+              {
+                "part": "|f(x) - f(\\tilde{x})| < \\varepsilon",
+                "why": "函数值差小于 ε",
+                "at": 0.85
+              }
+            ]
+          }
         ],
         "scroll_start": 2
       },
@@ -847,7 +866,26 @@
           "\\forall \\varepsilon > 0\\ \\exists \\delta > 0\\ \\forall x,\\tilde{x} \\in A:\\ \\|x - \\tilde{x}\\| < \\delta \\Rightarrow |f(x) - f(\\tilde{x})| < \\varepsilon"
         ],
         "rows": [
-          "\\forall x \\in A\\ \\forall y \\in B_\\delta(0):\\ |f(x-y) - f(x)| < \\varepsilon"
+          {
+            "tex": "\\forall x \\in A\\ \\forall y \\in B_\\delta(0):\\ |f(x-y) - f(x)| < \\varepsilon",
+            "focus": [
+              {
+                "part": "\\forall x \\in A",
+                "why": "x 任意",
+                "at": 0.25
+              },
+              {
+                "part": "\\forall y \\in B_\\delta(0)",
+                "why": "y 在 δ 球里",
+                "at": 0.55
+              },
+              {
+                "part": "|f(x-y) - f(x)| < \\varepsilon",
+                "why": "函数值差小于 ε",
+                "at": 0.85
+              }
+            ]
+          }
         ],
         "scroll_start": 3
       },
@@ -881,7 +919,26 @@
         ],
         "rows": [
           "|f(x) - (\\delta_k * f)(x)|",
-          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\, f(x-y)\\, dy \\right|"
+          {
+            "tex": "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\, f(x-y)\\, dy \\right|",
+            "focus": [
+              {
+                "part": "\\int_{\\mathbb{R}^n}",
+                "why": "在整个空间上积分",
+                "at": 0.25
+              },
+              {
+                "part": "\\delta_k(y)",
+                "why": "权重",
+                "at": 0.55
+              },
+              {
+                "part": "f(x-y)",
+                "why": "被平均的函数值",
+                "at": 0.85
+              }
+            ]
+          }
         ],
         "scroll_start": 4
       },
@@ -916,7 +973,21 @@
           "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\, f(x-y)\\, dy \\right|"
         ],
         "rows": [
-          "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|"
+          {
+            "tex": "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|",
+            "focus": [
+              {
+                "at": 0.3,
+                "part": "\\delta_k(y)",
+                "why": "权重"
+              },
+              {
+                "at": 0.8,
+                "part": "f(x) - f(x-y)",
+                "why": "被积函数变成这个差"
+              }
+            ]
+          }
         ],
         "scroll_start": 6
       },
@@ -952,7 +1023,26 @@
           "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|"
         ],
         "rows": [
-          "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy"
+          {
+            "tex": "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy",
+            "focus": [
+              {
+                "part": "\\int_{\\mathbb{R}^n}",
+                "why": "保持积分",
+                "at": 0.25
+              },
+              {
+                "part": "|f(x) - f(x-y)|",
+                "why": "三角不等式控制的就是这一项",
+                "at": 0.55
+              },
+              {
+                "part": "\\delta_k(y)",
+                "why": "权重非负，可以穿过积分号",
+                "at": 0.85
+              }
+            ]
+          }
         ],
         "scroll_start": 7
       },
@@ -989,7 +1079,21 @@
           "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy"
         ],
         "rows": [
-          "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots"
+          {
+            "tex": "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots",
+            "focus": [
+              {
+                "part": "\\int_{B_{\\delta/2}(0)}",
+                "why": "球内",
+                "at": 0.25
+              },
+              {
+                "part": "\\int_{B_{\\delta/2}(0)^c}",
+                "why": "球外",
+                "at": 0.85
+              }
+            ]
+          }
         ],
         "scroll_start": 8
       },

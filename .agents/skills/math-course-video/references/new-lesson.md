@@ -25,7 +25,7 @@
 | 教学稿 | 编辑 `<lesson>.json` | `validate` 通过；术语表 `terms` 齐全（见 terminology.md） |
 | preview | `--stage preview` 或 `--stage studio` | 实测时长落在原片时长的容差内；口播像讲课 |
 | build | `--stage build` | 导出 MP4、SRT、`timeline.json`、`technical-qc.json` |
-| verify | `--stage verify` | 同步、运动、版面、术语、知识库全部 `passed` |
+| verify | `--stage verify` | 同步、运动、版面、术语、**语体与读法**、知识库全部 `passed` |
 | review | `--stage review` | 人工在时间线上批注，逐条验收后签收 |
 | ship | `--stage ship` | 自动关卡 + 签收都通过，才算可交付 |
 
@@ -42,6 +42,14 @@
 
 - `speech` 是念出来的话：短句、自然连接、偶尔向观众提问。`caption` 是字幕，可用数学
   记号。两者分开写，改一处必须同时改另一处。
+- **不复读、不播音**：一条 cue 讲完一件事就往下走，不把刚说的半句换个说法再说一遍；
+  不用「换句话说/这正是/值得注意的是/这一点很关键」，也不用「首先其次最后」。
+  写完跑 `python code/speech_qc.py lessiondesign/<lesson>.json` 清掉问题
+  （详见 [narration.md](narration.md)）。
+- **公式密集的行加 `focus`**：讲到哪一项，那一项亮金色，其余压暗。
+  一行里有三个以上语义单元、口播会逐个提到时才加；`part` 必须是本行 tex 的子串且不重叠。
+- **画面文字只用角色**：字号与颜色一律来自 `tokens.style(role)`，
+  页眉一律由 `tokens.header` 画；场景里不出现数字字号或颜色字面量。
 - 每个需要精确同步的事件拆成独立镜头；一句中途出现的公式或高亮拆成前后两个镜头。
   较长镜头用 `cues` 分句，拼接后的 `speech` 必须与镜头 `speech` 完全一致。
 - 公式只能用 `MathTex`/`formula()`。中文不能放进 `\text{}`（pdflatex 无法排版 CJK）。
@@ -58,6 +66,8 @@
 | 版面关卡失败 | 文字互相重叠、压容器、出画 | 改场景代码的布局参数，重建 |
 | 运动关卡失败 | 镜头全程静止 | 给镜头一个真实的动画动作 |
 | 同步关卡失败 | 音画时间轴漂移 | 检查分句 WAV 实测时长与 `voiceCues` |
+| 语体关卡失败 | 复读、播音腔、TTS 读不出的符号 | 按 `speech_qc.py` 的输出改 `speech`；新符号加进 `spoken_math` 的读法表，或在 spec 的 `spoken` 里给本课读法 |
+| 听到的公式和屏幕不一致 | TTS 拿到了原始记号 | 检查 `production-qc.json` 的 `spoken_narration`，补读法规则后重建（配音缓存按重写后的文本哈希，会自动重新合成） |
 | ship 失败 | 有未验收批注 / 未签收 / 成片已重建 | 在审片台逐条验收并重新签收 |
 
 ## 6. 交付前

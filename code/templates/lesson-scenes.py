@@ -13,50 +13,36 @@ decorative wave that does not match the mathematics is a correctness bug.
 import json
 import math
 import os
-import subprocess
+import sys
 from pathlib import Path
 
-from manim import (
+# The course's visual rules: colours, text roles and the header live in
+# code/manim/tokens.py, one definition shared by every lesson. A scene names a
+# role (chapter / headline / formula / note / emphasis / warning / label); it
+# never picks a font size itself.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "code" / "manim"))
+from tokens import (  # noqa: E402
+    CJK, CORAL, FIELD, GOLD, INK, LINE, MINT, MUTED, PANEL, PAPER, RULE, fit, header, style,
+)
+
+from manim import (  # noqa: E402
     DOWN, LEFT, RIGHT, UP, Axes, Create, Dot, FadeIn, FadeOut, Line, MathTex, Scene,
     Text, VGroup, VMobject, Write, config,
 )
 
-PAPER = "#0b1626"
-PANEL = "#0f1e32"
-LINE = "#2b4664"
-RULE = "#1d3550"
-INK = "#f2f6fb"
-MUTED = "#9fb3c8"
-MINT = "#5ee6c0"
-GOLD = "#ffc978"
+
+def words(value, size=None, color=None, role="note", math=False):
+    """Chinese prose on the board; size and colour follow from the role."""
+    spec = style(role)
+    result = Text(value, font=CJK, font_size=size or spec["font_size"], color=color or spec["color"])
+    return fit(result)
 
 
-def _available(*candidates):
-    for family in candidates:
-        found = subprocess.run(["fc-match", "-f", "%{family}", family],
-                               capture_output=True, text=True).stdout.split(",")[0].strip()
-        if found == family:
-            return family
-    return candidates[-1]
-
-
-_CJK = _available("Noto Sans CJK SC", "PingFang SC", "Noto Sans")
-_MATH = _available("STIX Two Math", "DejaVu Sans")
-
-
-def words(value, size=38, color=INK, math=False):
-    result = Text(value, font=_MATH if math else _CJK, font_size=size, color=color)
-    if result.width > 11.6:
-        result.scale_to_fit_width(11.6)
-    return result
-
-
-def formula(tex_source, size=48, color=MINT):
+def formula(tex_source, size=None, color=None, role="formula"):
     """Typeset real LaTeX: latex -> dvi -> dvisvgm -> vector paths."""
-    result = MathTex(tex_source, font_size=size, color=color)
-    if result.width > 11.6:
-        result.scale_to_fit_width(11.6)
-    return result
+    spec = style(role)
+    result = MathTex(tex_source, font_size=size or spec["font_size"], color=color or spec["color"])
+    return fit(result)
 
 
 class LessonMotion(Scene):
@@ -81,22 +67,11 @@ class LessonMotion(Scene):
 
     # ── shared frame: chapter, headline, progress ticks, baseline ─────
     def decor(self):
-        fh = config.frame_height
         dots = VGroup(*(Dot([x * 0.72, y * 0.72, 0], radius=0.0085, color="#1a3450")
                         for x in range(-9, 10) for y in range(-4, 3)))
-        chapter = words(self.board["chapter"], 21, MINT).move_to(
-            LEFT * 6.36 + UP * (fh / 2 - 0.52), aligned_edge=LEFT)
-        headline = words(self.shot["headline"], 40, INK).move_to(
-            LEFT * 6.36 + UP * (fh / 2 - 1.04), aligned_edge=LEFT)
-        accent = Line(LEFT * 6.36 + UP * (fh / 2 - 1.52),
-                      LEFT * 6.36 + RIGHT * 0.62 + UP * (fh / 2 - 1.52), color=MINT, stroke_width=3)
-        ticks = VGroup(*(
-            Line(LEFT * 0.115, RIGHT * 0.115, stroke_width=4,
-                 color=MINT if i < self.board["part"] else "#2c4763")
-            for i in range(self.board["total"])
-        )).arrange(RIGHT, buff=0.11).move_to(RIGHT * 6.36 + UP * (fh / 2 - 0.55), aligned_edge=RIGHT)
-        rule = Line(LEFT * 6.36 + DOWN * 3.36, RIGHT * 6.36 + DOWN * 3.36, color=RULE, stroke_width=1.2)
-        self.add(dots, chapter, headline, accent, ticks, rule)
+        # No accent bar under the headline: the review asked for it to go.
+        self.add(dots, header(self.board["chapter"], self.shot["headline"],
+                              self.board["part"], self.board["total"]))
 
     # ── continuity: start from the picture the previous shot ended on ─
     def slots(self, count):

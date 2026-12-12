@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>审片台 · 课程人工复核工作台</title>
 <link rel="stylesheet" href="/styles.css" />
+<link rel="stylesheet" href="/vendor/katex/katex.min.css" />
+<script defer src="/vendor/katex/katex.min.js"></script>
 </head>
 <body>
 <header class="bar">
@@ -27,6 +29,7 @@
     <nav class="tabs">
       <button class="tab on" data-tab="notes">批注 <span id="noteCount" class="pill">0</span></button>
       <button class="tab" data-tab="talk">对话</button>
+      <button class="tab" data-tab="source">原片与教案</button>
       <button class="tab" data-tab="assets">素材池</button>
     </nav>
 
@@ -48,6 +51,25 @@
         <textarea id="talkText" rows="3" placeholder="例如：把第 5 章的公式再放大一点，配乐在 2:10 处太响。"></textarea>
         <button class="btn primary small" type="submit">发给 Agent</button>
       </form>
+    </div>
+
+    <div class="tabpane hidden" id="pane-source">
+      <div class="sourceTabs">
+        <button class="sourceTab on" data-source="plan">教案大纲</button>
+        <button class="sourceTab" data-source="transcript">原片文案 <span id="segCount" class="pill">0</span></button>
+      </div>
+      <div class="sourcePane" id="source-plan">
+        <div class="planHead">
+          <h3 id="planTitle"></h3>
+          <p class="meta" id="planMeta"></p>
+          <p class="goal" id="planGoal"></p>
+        </div>
+        <div class="outline" id="outline"></div>
+      </div>
+      <div class="sourcePane hidden" id="source-transcript">
+        <p class="hint" id="sourceHint"></p>
+        <div class="segments" id="segments"></div>
+      </div>
     </div>
 
     <div class="tabpane hidden" id="pane-assets">

@@ -13,9 +13,22 @@ Shot contract (the pipeline passes the shot as LESSON_SHOT):
     "manim_full_frame": true,
     "visual": {
         "carry_rows": ["ε > 0", "A 紧"],         # already written when this shot starts
-        "rows": ["f − δ_k ∗ f 写成积分", "…"],   # written during this shot, in speech order
+        "rows": [                                # written during this shot, in speech order
+            "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\, f(x-y)\\, dy \\right|",
+            {"tex": "\\leq \\int \\delta_k(y) |f(x)-f(x-y)| dy",
+             "focus": [{"at": 0.35, "part": "\\delta_k(y)", "why": "被积函数的权重"},
+                       {"at": 0.70, "part": "|f(x)-f(x-y)|", "why": "一致连续控制的就是这一项"}]}
+        ],
         "scroll_start": 2                       # row index the camera is looking at
     }
+
+A row with ``focus`` points at the part the narration is on. Each entry names a
+substring of the row's own LaTeX (``part``) and the moment in the shot's
+narration (``at``, a fraction from 0 to 1). At that moment the part turns gold
+and the rest of the line dims to 35%, so the viewer sees which symbol is being
+spoken about; the next entry moves the highlight, and the end of the last one
+restores the line. The substring must be part of the row's LaTeX — a focus that
+matches nothing is a mistake in the lesson, and the layout gate reports it.
 
 Row strings are LaTeX by default; prefix plain Chinese with "text:".
 The lesson's scene file only needs:
@@ -29,7 +42,6 @@ from __future__ import annotations
 import json
 import math
 import os
-import subprocess
 from pathlib import Path
 
 from manim import (
@@ -37,26 +49,17 @@ from manim import (
     Rectangle, Text, VGroup, Write, config,
 )
 
-PAPER = "#0b1626"
-LINE = "#2b4664"
-RULE = "#1d3550"
-INK = "#f2f6fb"
-MUTED = "#9fb3c8"
-MINT = "#5ee6c0"
-GOLD = "#ffc978"
-
-
-def _available(*candidates):
-    for family in candidates:
-        found = subprocess.run(["fc-match", "-f", "%{family}", family],
-                               capture_output=True, text=True).stdout.split(",")[0].strip()
-        if found == family:
-            return family
-    return candidates[-1]
-
-
-_CJK = _available("Noto Sans CJK SC", "PingFang SC", "Noto Sans")
-_MATH = _available("STIX Two Math", "DejaVu Sans")
+try:  # the pipeline adds code/manim to sys.path; a direct manim run may not
+    from tokens import (  # noqa: F401
+        CJK as _CJK, GOLD, HEADER, INK, LINE, MINT, MUTED, PAPER, RULE, fit, header, style,
+    )
+except ImportError:  # pragma: no cover
+    from pathlib import Path as _Path
+    import sys as _sys
+    _sys.path.insert(0, str(_Path(__file__).resolve().parent))
+    from tokens import (  # noqa: F401
+        CJK as _CJK, GOLD, HEADER, INK, LINE, MINT, MUTED, PAPER, RULE, fit, header, style,
+    )
 
 
 # Seconds spent on one row: the board moves up to make room, the row is written,
@@ -88,23 +91,36 @@ def row_plan(speech: float, fresh: int):
     return [(FIRST_LINE + stride * offset, pace) for offset in range(fresh)]
 
 
-def _row(source: str, size: int = 34):
-    """One board row, kept inside the frame: a long line is scaled, never clipped."""
+def _row(source, size: int | None = None):
+    """One board row, kept inside the frame: a long line is scaled, never clipped.
+
+    ``source`` is either a LaTeX string or ``{"tex": ..., "focus": [{"part": ...}]}``.
+    The focus parts are isolated so Manim keeps them as separate submobjects
+    and the scene can light one up while the narration is on it. Returns the
+    mobject and the focus list (empty for a plain string).
+    """
+    focus = []
+    if isinstance(source, dict):
+        focus = list(source.get("focus") or [])
+        source = source["tex"]
     if source.startswith("text:"):
-        row = Text(source[5:], font=_CJK, font_size=size - 4, color=MUTED)
+        row = Text(source[5:], font=_CJK, **style("note"))
+        parts = []
     else:
-        row = MathTex(source, font_size=size, color=INK)
-    if row.width > 10.8:
-        row.scale_to_fit_width(10.8)
-    return row
+        parts = [entry.get("part", "") for entry in focus if entry.get("part")]
+        row = MathTex(source, substrings_to_isolate=parts or None, **style("formula"))
+    return fit(row, 10.8), focus
 
 
 class ScrollBoard(MovingCameraScene):
     """One continuous board for a long argument."""
 
     GAP = 1.05          # vertical distance between rows
-    TOP = 3.2           # y of the first row
-    LEAD = 1.35        # newest row sits this far below the frame centre
+    # The first row starts below the pinned header: tokens.HEADER reserves the
+    # top of the frame for the chapter, the headline and the progress ticks, and
+    # content_top is the line nothing may cross.
+    TOP = HEADER["content_top"]   # y of the first row
+    LEAD = 1.65         # newest row sits this far below the frame centre
 
     def construct(self):
         self.shot = json.loads(Path(os.environ["LESSON_SHOT"]).read_text(encoding="utf-8"))
@@ -112,7 +128,9 @@ class ScrollBoard(MovingCameraScene):
         visual = self.shot.get("visual", {})
         carried = list(visual.get("carry_rows", []))
         fresh = list(visual.get("rows", []))
-        self.rows = [_row(source) for source in carried + fresh]
+        built = [_row(source) for source in carried + fresh]
+        self.rows = [mobject for mobject, _ in built]
+        self.focus = [entries for _, entries in built]
         self.new_from = len(carried)
         self.camera.background_color = PAPER
         for index, row in enumerate(self.rows):
@@ -126,7 +144,10 @@ class ScrollBoard(MovingCameraScene):
         for row in self.rows:
             # Rows that scroll past the top edge fade instead of being cut in half:
             # the board reads as continuing above the frame, like a page being written.
+            # The fade only tracks the camera; a row's focus state is its own, so
+            # the updater never repaints a row whose opacity a focus animation owns.
             row.add_updater(lambda mobject, row=row: self._fade_above(row))
+        self._apply_fades()
 
         # The camera is already set, so the header is placed against the frame the
         # viewer sees, and stays in the same place from the first frame onwards.
@@ -148,6 +169,8 @@ class ScrollBoard(MovingCameraScene):
                 self.wait_until(start)
                 self.play(Write(self.rows[index]), run_time=WRITE * pace)
                 self.wait(HOLD * pace)
+                self._play_focus(index, start + WRITE * pace + HOLD * pace,
+                                 self._next_start(index, plan, speech))
             if plan:
                 # Make room for the next shot's first row at the end of the narration,
                 # so the cut lands on the view the next shot opens with and the board
@@ -167,6 +190,65 @@ class ScrollBoard(MovingCameraScene):
             self.play(self.camera.frame.animate.shift(DOWN * 0.22), run_time=0.8)
             self.play(Create(box), run_time=0.5)
             self.wait(0.4)
+
+    # ── pointing: light up the part the narration is on ────────────────
+    def _next_start(self, index, plan, speech):
+        """When the next row starts, or the end of the shot for the last row."""
+        position = index - self.new_from
+        if position + 1 < len(plan):
+            return plan[position + 1][0] - SCROLL * plan[position + 1][1]
+        return speech - MARGIN - SCROLL * plan[-1][1]
+
+    def _play_focus(self, index, begin, end):
+        """Dim the row, light each focus part gold in turn, then restore the row.
+
+        ``at`` is a fraction of the row's own speaking window, so the highlight
+        lands on the words that name the part. The window runs from the end of
+        the row's write to the start of the next row's move: exactly the stretch
+        of narration in which this row is the newest line.
+
+        Only one part is gold at a time. Moving to the next part returns the
+        previous one to the formula colour, and the end of the window restores
+        the whole row.
+        """
+        entries = sorted((self.focus[index] if index < len(self.focus) else []),
+                         key=lambda item: item.get("at", 0))
+        if not entries or end <= begin:
+            return
+        row = self.rows[index]
+        span = end - begin
+        base = style("formula")["color"]
+        previous = None
+        for order, entry in enumerate(entries):
+            part = row.get_part_by_tex(entry.get("part", ""))
+            if part is None:
+                # A focus that names nothing in the row is a lesson error: fail the
+                # render with the row's own text rather than showing a silent skip.
+                raise ValueError(f"focus part not found in row: {entry.get('part')!r} "
+                                 f"({row.tex_string[:60]!r})")
+            self.wait_until(begin + span * float(entry.get("at", 0)))
+            if order == 0:
+                # Dim the rest of the line so the gold part is what the eye reads.
+                # ``row.focus_opacity`` is the row's own state; the fade updater
+                # multiplies by it instead of forcing 1.0 on every frame.
+                row.focus_opacity = 0.35
+                self.play(row.animate.set_opacity(0.35 * getattr(row, "scrolled_opacity", 1.0)),
+                          run_time=0.3)
+            if previous is not None:
+                self.play(previous.animate.set_color(base).set_opacity(0.35 * getattr(row, "scrolled_opacity", 1.0)),
+                          run_time=0.25)
+            self.play(part.animate.set_color(GOLD).set_opacity(1), run_time=0.35)
+            previous = part
+            if order == len(entries) - 1:
+                self.wait_until(end)
+                row.focus_opacity = 1.0
+                self.play(row.animate.set_opacity(getattr(row, "scrolled_opacity", 1.0)), run_time=0.3)
+                self.play(previous.animate.set_color(base), run_time=0.25)
+            else:
+                self.wait(0.3)
+
+    def _focus_rows(self):
+        return [index for index in range(self.new_from, len(self.rows)) if self.focus[index]]
 
     # ── layout ────────────────────────────────────────────────────────
     def row_y(self, index: int) -> float:
@@ -190,6 +272,22 @@ class ScrollBoard(MovingCameraScene):
             return
         # A constant, unhurried move keeps the pace even when the argument speeds up.
         self.play(self.camera.frame.animate.set_y(target), run_time=run_time)
+        self._apply_fades()
+
+    def _apply_fades(self):
+        """Paint the rows that have scrolled past the header.
+
+        Called after every camera move and once at the start, so the picture a
+        cut lands on is already correct. A row a focus animation is pointing into
+        keeps the opacity that animation gave it; everything else is painted to
+        its faded or full value here.
+        """
+        limit = self.camera.frame.get_top()[1] - 0.55
+        for row in self.rows:
+            target = 0.16 if row.get_center()[1] > limit else 1.0
+            row.scrolled_opacity = target
+            if getattr(row, "focus_opacity", 1.0) >= 1.0:
+                row.set_opacity(target)
 
     def wait_until(self, seconds: float):
         """Hold until a moment of the narration, so a row lands on its own sentence."""
@@ -198,34 +296,50 @@ class ScrollBoard(MovingCameraScene):
             self.wait(frames / config.frame_rate)
 
     def _fade_above(self, row):
+        """Record whether a row has scrolled past the header.
+
+        Only the state lives here. Applying opacity from an updater would repaint
+        the row on every frame, and with it the gold part a focus animation had
+        just lit — the highlight would never appear. ``_apply_fades`` paints the
+        carried rows, and a focus animation paints its own row.
+        """
         limit = self.camera.frame.get_top()[1] - 0.55
-        row.set_opacity(0.16 if row.get_center()[1] > limit else 1.0)
+        row.scrolled_opacity = 0.16 if row.get_center()[1] > limit else 1.0
 
     # ── pinned header: identical on every board, so the title never moves ──
     def _chrome(self):
-        """Chapter, headline and progress ticks, pinned to the frame.
+        """Chapter, headline and progress ticks, drawn by ``tokens.header``.
 
-        The header sits in the same place on every shot, so the eye never has to
-        find the title again when the cut changes.
+        The same function draws the header of every scene in the course, so the
+        title is one size at one place whether the board scrolls or not.
         """
-        chapter = Text(self.board["chapter"], font=_CJK, font_size=20, color=MINT)
-        headline = Text(self.shot["headline"], font=_CJK, font_size=34, color=INK)
-        ticks = VGroup(*(
-            Line(LEFT * 0.115, RIGHT * 0.115, stroke_width=4,
-                 color=MINT if i < self.board["part"] else "#2c4763")
-            for i in range(self.board["total"])
-        )).arrange(RIGHT, buff=0.11)
-        chrome = VGroup(chapter, headline, ticks)
+        chrome = header(self.board["chapter"], self.shot["headline"],
+                        self.board["part"], self.board["total"])
+        # An opaque strip behind the header: rows scrolling past the title would
+        # otherwise show through it (the rows fade, but the paper is translucent
+        # to them). The strip is the board's own colour, so it is invisible.
+        strip = Rectangle(
+            width=config.frame_width + 2,
+            height=config.frame_height / 2 - HEADER["content_top"] + 0.12,
+            fill_color=PAPER, fill_opacity=1, stroke_width=0,
+        )
+        strip.move_to([0, config.frame_height / 2 - strip.height / 2 + 0.06, 0])
+        strip.add_updater(lambda mobject: mobject.move_to(
+            [0, self.camera.frame.get_top()[1] - strip.height / 2 + 0.06, 0]))
+        self.add(strip)
+        # tokens.header lays the group out for a camera centred on y=0. The
+        # updater then moves it to the camera's centre on every frame — with an
+        # absolute move, because a relative shift would accumulate each frame
+        # and the title would drift down the screen as the board scrolled.
+        chrome.base_center = chrome.get_center().copy()
         chrome.add_updater(lambda group: self._place_chrome(group))
+        self._place_chrome(chrome)
         return chrome
 
     def _place_chrome(self, group):
+        """Pin the header to the camera frame, which is the frame the viewer sees."""
         frame = self.camera.frame
-        top, left, right = frame.get_top()[1], frame.get_left()[0], frame.get_right()[0]
-        chapter, headline, ticks = group
-        chapter.move_to([left + 0.55, top - 0.40, 0], aligned_edge=LEFT)
-        headline.move_to([left + 0.55, top - 0.92, 0], aligned_edge=LEFT)
-        ticks.move_to([right - 0.55, top - 0.40, 0], aligned_edge=RIGHT)
+        group.move_to(group.base_center + UP * frame.get_y())
 
     # ── quiet grid: the board is never an empty black frame ────────────
     def _backdrop(self):

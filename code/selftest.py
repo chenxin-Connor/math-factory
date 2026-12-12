@@ -29,6 +29,14 @@ def check(name, condition, detail=""):
     results.append({"check": name, "ok": bool(condition), "detail": detail})
 
 
+def _raises(call):
+    try:
+        call()
+        return False
+    except ValueError:
+        return True
+
+
 def specs():
     found = [(path, json.loads(path.read_text(encoding="utf-8")))
              for path in sorted((ROOT / "lessiondesign").glob("*.json"))
@@ -50,6 +58,7 @@ def main():
     # that is still being written at the cut jumps to its finished state.
     sys.path.insert(0, str(ROOT / "code" / "manim"))
     from scroll_board import FIRST_LINE, HOLD, SCROLL, WRITE, row_plan
+    from tokens import HEADER
     for speech, fresh in [(18, 1), (30, 2), (25, 2), (30, 6), (12, 6), (8, 4), (5, 6)]:
         plan = row_plan(speech, fresh)
         moves = WRITE + HOLD + SCROLL
@@ -174,6 +183,69 @@ def main():
     problems = terminology_check(stripped)["problems"]
     check("terms.english_gate_detects_loss",
           any(item["rule"] == "english_caption" for item in problems))
+
+    # Spoken notation: the TTS never sees a raw formula, and a symbol the rewrite
+    # does not know is reported instead of being guessed at.
+    from spoken_math import speech_check, spoken
+    check("spoken.reads_subscripts_and_greek",
+          spoken("δ_k(x) = k^n η(kx)") == "德尔塔 下标 k 括号 x 括号 等于 k 的 n 次方 伊塔 括号 kx 括号",
+          spoken("δ_k(x) = k^n η(kx)"))
+    check("spoken.reads_braces_and_complement", "下标 德尔塔 比上 2" in spoken("B_{δ/2}(0)^c")
+          and "的 c 次方" in spoken("B_{δ/2}(0)^c"), spoken("B_{δ/2}(0)^c"))
+    check("spoken.knows_every_symbol_in_lesson02",
+          not any(speech_check(cue["speech"]) for shot in lesson02["shots"] for cue in shot.get("cues", [shot])))
+    check("spoken.lesson_override_wins", spoken("f^{-1}", {"f^{-1}": "f 逆"}) == "f 逆")
+    check("spoken.unhandled_is_reported",
+          speech_check("\\partial_\\nu u") == ["_"] and speech_check("\\unknowncmd{x}") == ["\\unknowncmd"],
+          str(speech_check("\\partial_\\nu u")))
+
+    # Narration register: a cue that restates its own clause, or speaks in
+    # announcer phrases, is reported per shot.
+    from speech_qc import register_problems, repeats
+    check("speech.detects_restatement",
+          any(item["kind"] == "restatement" for item in repeats("先看绝对值，再用卷积的定义。先看绝对值，再用卷积的定义，积分就出来了。")))
+    check("speech.accepts_a_continuing_clause",
+          not repeats("范数小于一时，因为范数小于一时函数恒为零，所以积分是零。"))
+    check("speech.detects_announcer_register",
+          any(kind == "announcer" for kind, _ in register_problems("换句话说，这一点很关键。")))
+    check("speech.detects_a_ladder",
+          any(kind == "ladder" for kind, _ in register_problems("首先固定 ε。其次选取 δ。最后取上确界。")))
+    check("speech.accepts_plain_teaching",
+          not register_problems("先固定 ε，再找 δ。这个 δ 对所有的 x 都管用。"))
+
+    # The text roles are closed: a scene cannot invent a size or a colour.
+    from tokens import ROLES, style
+    check("tokens.unknown_role_rejected", _raises(lambda: style("subtitle")))
+    check("tokens.roles_are_consistent",
+          all({"size", "color"} <= set(value) for value in ROLES.values())
+          and style("formula")["font_size"] == ROLES["formula"]["size"])
+    check("tokens.header_is_one_place",
+          HEADER["content_top"] < HEADER["headline_y"] < HEADER["chapter_y"] < 4.0,
+          f"content {HEADER['content_top']} / headline {HEADER['headline_y']} / chapter {HEADER['chapter_y']}")
+
+    # A focus entry that names nothing in its row is a lesson error, caught at
+    # validation rather than as a silent gap in the rendered highlight.
+    import copy as _copy
+    focused = _copy.deepcopy(lesson02)
+    for shot in focused["shots"]:
+        for field in ("rows", "carry_rows"):
+            for row in (shot.get("visual") or {}).get(field) or []:
+                if isinstance(row, dict):
+                    row.pop("focus", None)
+    probe = next(shot for shot in focused["shots"] if shot.get("manim_scene") == "ScrollBoard"
+                 and (shot["visual"].get("rows") or [None])[0])
+    probe["visual"]["rows"] = [{"tex": "a + b", "focus": [{"at": 0.5, "part": "c"}]}]
+    try:
+        validate(focused)
+        check("validate.focus_rejects_unknown_part", False, "a focus naming nothing passed")
+    except ValueError as error:
+        check("validate.focus_rejects_unknown_part", "focus.part" in str(error), str(error))
+    probe["visual"]["rows"] = [{"tex": "a + b", "focus": [{"at": 1.4, "part": "a"}]}]
+    try:
+        validate(focused)
+        check("validate.focus_rejects_late_at", False, "at > 1 passed")
+    except ValueError as error:
+        check("validate.focus_rejects_late_at", "focus.at" in str(error), str(error))
 
     # Scaffold produces a valid, compiling lesson.
     from scaffold import create
