@@ -9,6 +9,12 @@ Turn a source lecture into a Chinese course video in `math-factory`. The pipelin
 is `code/pipeline.py course <lesson>.pipeline.json`, and every lesson is a spec
 (`lessiondesign/lesson-NN.json`) plus a scene file (`lesson-NN-scenes.py`).
 
+**Read [references/design-principles.md](references/design-principles.md) first.**
+It is the design brief of the whole pipeline: the 3Blue1Brown principles the
+lessons follow, the visual language (colour, type, layout, motion), the hard
+production rules with the gate that enforces each one, and the checklist every
+lesson must clear before delivery. Every requirement below is expanded there.
+
 Three things decide whether the result is acceptable, and none of them are
 visible in a contact sheet:
 
@@ -82,7 +88,13 @@ evidence, not a formality.
    without it. Read
    [references/review-loop.md](references/review-loop.md) before the first review
    of a course; it defines the note kinds, the status machine and the MCP bridge.
-5. **Navigation: flip between modules, scroll inside a module.** A chapter is
+5. **The boards are planned before the script is written.** Every board states
+   what it teaches, its layout and its animation (`boards[]`: `purpose`,
+   `layout`, `items`, `animation`); the narration is then written onto that
+   plan. `validate` rejects a lesson whose board plan is missing or incomplete.
+   Design the picture first and the script stops sounding generated. See
+   [references/design-principles.md](references/design-principles.md).
+6. **Navigation: flip between modules, scroll inside a module.** A chapter is
    one board. Related facts, steps of a proof and successive cases appear on
    that board one by one; when the board is full the camera scrolls down
    (`ScrollBoard`), carrying the earlier rows into the next shot. Rows appear
@@ -92,22 +104,22 @@ evidence, not a formality.
    row is written and scrolled inside its own shot, and the cut lands on the
    same view, so the board never jumps. Only a change of chapter or object clears the screen, with a transition. See
    [references/visual-continuity.md](references/visual-continuity.md).
-6. **Screen wording is professional.** Captions, headlines and board text use
+7. **Screen wording is professional.** Captions, headlines and board text use
    standard mathematical wording; metaphors and chat phrasing ("四条账", "把 f(x)
    拉进积分") stay out of them. `term_qc`'s `register` rule rejects them; speech
    stays natural but never replaces a standard name with a nickname.
-7. **One type system.** Text on screen is sized and coloured only through
+8. **One type system.** Text on screen is sized and coloured only through
    `code/manim/tokens.py`: a scene names a *role* (`chapter`, `headline`,
    `statement`, `formula`, `formula_small`, `formula_tag`, `note`, `emphasis`,
    `warning`, `label`, `tag`) and never writes a font size or a colour literal.
    The header of every board is drawn by `tokens.header`, so the chapter name,
    the headline and the progress ticks sit at the same place in every scene of
    every lesson. `style()` raises on a role that does not exist.
-8. **Subtitles carry the English original of every mathematical term.** The
+9. **Subtitles carry the English original of every mathematical term.** The
    spoken Chinese name appears with its English name in the caption the first
    time it is on screen, for example 标准磨光子（standard mollifier）. `term_qc`
    fails a lesson whose registered term never shows its English original.
-9. **Music follows the picture.** A locally generated bed plus accents placed on
+10. **Music follows the picture.** A locally generated bed plus accents placed on
    the chapter cuts (`render.music_cues`). See
    [references/music.md](references/music.md).
 
@@ -122,6 +134,10 @@ In the workbench, read the「原片与教案」tab first: the source transcript 
 timestamps and the lesson's own plan (chapter division, what each board teaches,
 the formulas it shows), so the review judges fidelity to the source and not only
 polish.
+Judge the render against the checklist in
+[references/design-principles.md §4](references/design-principles.md#四交付前总检查表):
+content, boards, motion, wording, delivery. A lesson is done when every box is
+tickable.
 
 ## Non-obvious constraints
 
