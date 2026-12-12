@@ -8,7 +8,7 @@ from pathlib import Path
 
 from pipeline import (
     DEFAULT_TTS, ROOT, build, check_duration, inspect_video, open_studio, prepare_preview, probe,
-    record_source, required_text, run, subtitle_text, validate, write_json,
+    ordered_shots, record_source, required_text, run, subtitle_text, validate, write_json,
 )
 from knowledge_base import build_knowledge_base
 from defaults import DURATION_TOLERANCE, MUSIC_CUES
@@ -142,9 +142,11 @@ def verify_export(output, lesson, bounds, reference, readback, model, knowledge_
     movie = output / "lesson.mp4"
     timed = read_json(output / "timeline.json")
     check_duration(timed, bounds)
-    if len(lesson["shots"]) != len(timed["shots"]):
+    # The timeline is the lesson's shots between the two cards the pipeline adds.
+    expected = ordered_shots(lesson)
+    if [shot["id"] for shot in timed["shots"]] != [shot["id"] for shot in expected]:
         raise ValueError("The final timeline does not correspond to the current shot specification.")
-    for shot, scheduled in zip(lesson["shots"], timed["shots"]):
+    for shot, scheduled in zip(expected, timed["shots"]):
         if any(scheduled.get(key) != value for key, value in shot.items()):
             raise ValueError(f"{shot['id']}: the final timeline is stale. Build the current specification first.")
     technical = inspect_video(movie, timed)

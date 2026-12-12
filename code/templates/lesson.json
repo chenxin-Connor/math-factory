@@ -1,6 +1,11 @@
 {
   "_guide": "The teaching script and shot list. Write speech as something a teacher says out loud (short sentences, ordinary connectives, a question to the viewer now and then); captions and formulas stay written. Every formula on screen goes through MathTex. Register the glossary under terms (standard Chinese name, English original, notation) and list forbidden wordings. Replace every 【…】 placeholder, then run --stage preview to hear the timing.",
   "title": "__TITLE__",
+  "cards": {
+    "series": "【课程或系列名，没有就留空】",
+    "opening": {"question": "【片头一句话：这节课要回答的问题】"},
+    "closing": {"note": ["【片尾的主线，一行一条，例：定义】", "【性质】", "【定理】"]}
+  },
   "audience": "【写明受众：已经学过什么、正在学什么】",
   "prerequisites": [
     "【本课默认学生已经掌握的内容】"

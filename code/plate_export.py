@@ -12,7 +12,10 @@ def encode_lesson(timing, assets, stage, browser, concurrency):
     fps = timing["fps"]
     if fps <= 0 or RATE % fps:
         raise ValueError("This export needs a frame rate that divides the PCM sample rate.")
-    if any(not shot.get("course_board") for shot in timing["shots"]):
+    # A shot is drawn inside a course board unless its own picture covers the
+    # whole frame (the title cards); such a shot has no board to render.
+    if any(not shot.get("course_board") and not (shot.get("manim_full_frame") and shot.get("video"))
+           for shot in timing["shots"]):
         raise ValueError("Plate export requires a course board on every shot.")
 
     def run(*args, **kwargs):

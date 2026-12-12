@@ -238,7 +238,13 @@ def layout_check(spec, timing):
     problems = []
     for shot in shots:
         module = shot.get("manim_module")
-        path = (spec.parent / module).resolve() if module else CODE / "manim/lesson.py"
+        shared = shot.get("manim_shared")
+        if module:
+            path = (spec.parent / module).resolve()
+        elif shared:
+            path = CODE / "manim" / shared
+        else:
+            path = CODE / "manim/lesson.py"
         try:
             found = check_shot(shot, path)
         except Exception as error:  # a broken scene should fail the gate, not pass it

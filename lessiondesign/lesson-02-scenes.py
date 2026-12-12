@@ -413,17 +413,26 @@ class LessonMotion(Scene):
         the viewer sees that only the scale changes, and the colour stays the one
         delta_k wears in every formula.
         """
-        axes = self._eta_axes(6.0, x_len=11.4, y_len=3.6)
+        # The axis is sized to the tallest state (k = 10 peaks at 10/e), so the
+        # bump at k = 3 still has a visible height and the picture is not flat.
+        axes = self._eta_axes(4.0, x_len=11.4, y_len=3.8)
         self.add(axes)
+
+        def label(k):
+            # Above the peak, with its left edge clear of the axis: the axis
+            # then does not run through the text and the curve stays below it.
+            tag = formula(rf"k = {k}", role="formula_tag", color=CORAL)
+            return tag.next_to(axes.c2p(0, min(k / math.e, 3.45)), UP, buff=0.1).shift(
+                RIGHT * (0.2 + tag.width / 2))
+
         current = self._scaled_bump(axes, 3)
-        tag = formula(r"k = 3", role="formula_tag", color=CORAL).next_to(axes.c2p(0, 3 / math.e), RIGHT, buff=0.25)
+        tag = label(3)
         self.cue(0, 0.25)
         self.play(Create(current), Write(tag), run_time=1.2)
         for k in (10,):
             self.cue(0, 0.62)
             target = self._scaled_bump(axes, k)
-            new_tag = formula(rf"k = {k}", role="formula_tag", color=CORAL).next_to(
-                axes.c2p(0, k / math.e), RIGHT, buff=0.25)
+            new_tag = label(k)
             self.play(Transform(current, target), Transform(tag, new_tag), run_time=1.4)
 
     def diagram_dirac_intro(self):

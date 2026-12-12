@@ -147,6 +147,15 @@ def required_text(obj, field):
 def validate(lesson, folder=None):
     for field in ("title", "audience"):
         required_text(lesson, field)
+    cards = lesson.get("cards", {})
+    if not isinstance(cards, dict):
+        raise ValueError("cards must be an object with opening, closing and series.")
+    for name, value in card_shots_texts(cards).items():
+        lines = value if isinstance(value, list) else [value]
+        if not all(isinstance(line, str) for line in lines):
+            raise ValueError(f"cards.{name} must be text, or a list of lines of text.")
+        if isinstance(value, list) and not value:
+            raise ValueError(f"cards.{name} is an empty list; write its line or remove it.")
     for field in ("prerequisites", "objectives", "source_takeaways", "teaching_sequence"):
         entries = lesson[field]
         if not isinstance(entries, list) or (not entries and field != "prerequisites"):
@@ -287,8 +296,10 @@ def scene_source_problems(lesson):
         return []
     modules = {shot.get("manim_module") for shot in lesson["shots"] if shot.get("manim_module")}
     problems = []
-    for module in sorted(modules):
-        path = (folder / module).resolve() if folder else None
+    paths = [((folder / module).resolve() if folder else None, module) for module in sorted(modules)]
+    # The title cards are shared by every lesson; they obey the same rule.
+    paths.append((CODE / "manim" / "cards.py", "cards.py"))
+    for path, module in paths:
         if path is None or not path.is_file():
             continue
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -296,6 +307,22 @@ def scene_source_problems(lesson):
                 if pattern.search(line):
                     problems.append(f"{module}:{number}: {what} ({line.strip()[:60]})")
     return problems
+
+
+def card_shots_texts(cards):
+    """Every text a lesson's cards can carry, as {where: text}."""
+    opening, closing = cards.get("opening") or {}, cards.get("closing") or {}
+    if not isinstance(opening, dict) or not isinstance(closing, dict):
+        raise ValueError("cards.opening and cards.closing must be objects.")
+    return {"series": cards.get("series", ""), "opening.question": opening.get("question", ""),
+            "opening.kicker": opening.get("kicker", ""), "closing.note": closing.get("note", "")}
+
+
+def card_lines(value):
+    """The text a card shows as a list of lines (one string counts as one line)."""
+    if isinstance(value, list):
+        return list(value)
+    return [value] if value else []
 
 
 def cache_key(*values):
@@ -360,6 +387,8 @@ def timestamp(frame):
 
 def render_manim(shot, spec, assets):
     path = CODE / "manim/lesson.py"
+    if shot.get("manim_shared"):
+        path = CODE / "manim" / shot["manim_shared"]
     if shot.get("manim_module"):
         path = (spec.parent / shot["manim_module"]).resolve()
     scene = shot.get("manim_scene", "GroupedObjects")
@@ -395,14 +424,48 @@ def render_manim(shot, spec, assets):
     return target.name
 
 
+CARD_FRAMES = 150   # five seconds: long enough to read the title and its question
+
+
+def card_shots(lesson):
+    """The two silent cards every lesson opens and closes with.
+
+    They are added to the timeline here, not written into the spec's shot list,
+    so no lesson can forget them. The texts come from the spec: the title (always
+    there), and ``cards`` for the series label, the opening question and the
+    closing line. The question and the closing line are set as the lines given:
+    a string is one line, a list of strings is that many lines.
+    """
+    cards = lesson.get("cards") or {}
+    opening, closing = cards.get("opening") or {}, cards.get("closing") or {}
+    title = lesson["title"]
+    common = {"renderer": "manim", "manim_shared": "cards.py", "manim_full_frame": True,
+              "frames": CARD_FRAMES}
+    return [
+        {**common, "id": "card-open", "manim_scene": "OpeningCard", "headline": title,
+         "card": {"kicker": cards.get("series", ""), "title": title,
+                  "line": card_lines(opening.get("question", ""))}},
+        {**common, "id": "card-close", "manim_scene": "ClosingCard", "headline": title,
+         "card": {"title": title, "line": card_lines(closing.get("note", ""))}},
+    ]
+
+
+def ordered_shots(lesson):
+    """Every shot of a lesson's timeline in order: the opening card, the lesson, the closing card."""
+    opening, closing = card_shots(lesson)
+    return [opening] + list(lesson["shots"]) + [closing]
+
+
 def timeline(lesson, spec, assets, voice, rate, tts=None, music_cues=True):
     tts = tts or DEFAULT_TTS
     frame = 0
     shots = []
-    for shot in lesson["shots"]:
+    for shot in ordered_shots(lesson):
         cues = []
         speech_frames = 0
-        for cue in shot.get("cues", [shot]):
+        # A card has no narration: its length is its own, and it has no cue.
+        spoken_cues = shot.get("cues", [shot]) if (shot.get("speech") or shot.get("cues")) else []
+        for cue in spoken_cues:
             # Keyed on what the TTS is actually given: changing a reading in
             # spoken_math (or a lesson's "spoken" overrides) must re-synthesize,
             # not reuse the clip that mispronounced the formula.
@@ -418,7 +481,10 @@ def timeline(lesson, spec, assets, voice, rate, tts=None, music_cues=True):
                 cue_frames = ceiling(duration * FPS, wav.getframerate())
             cues.append({"from": speech_frames, "frames": cue_frames, "audio": audio, "caption": cue["caption"]})
             speech_frames += cue_frames
-        frames = speech_frames + ceiling(shot.get("pause_ms", 0) * FPS, 1000)
+        if not spoken_cues and "frames" in shot:
+            frames = shot["frames"]
+        else:
+            frames = speech_frames + ceiling(shot.get("pause_ms", 0) * FPS, 1000)
         timed = {**shot, "startFrame": frame, "speechEndFrame": frame + speech_frames,
                  "frames": frames, "voiceCues": cues}
         if shot["renderer"] == "manim":
@@ -484,6 +550,8 @@ def inspect_video(video, timing):
     if sys.byteorder == "big":
         samples.byteswap()
     for shot in timing["shots"]:
+        if not shot.get("voiceCues"):
+            continue   # a silent shot (a title card) has no narration window
         start = shot["startFrame"] * sample_rate // FPS
         end = shot["speechEndFrame"] * sample_rate // FPS
         if max(map(abs, samples[start:end]), default=0) < 100:

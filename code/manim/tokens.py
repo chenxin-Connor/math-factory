@@ -87,6 +87,9 @@ ROLES = {
     "warning":       {"size": 34, "color": CORAL},  # a condition that must hold
     "label":         {"size": 36, "color": MUTED},  # a name attached to an object
     "tag":           {"size": 34, "color": MUTED},  # a badge on a list item
+    "kicker":        {"size": 34, "color": MINT},   # the series label on a title card
+    "card_title":    {"size": 78, "color": INK},    # the lesson title on its opening and closing card
+    "card_note":     {"size": 40, "color": MUTED},  # the question a lesson opens with, the line it closes on
 }
 
 # ── the header: the same on every board of every lesson ──────────────

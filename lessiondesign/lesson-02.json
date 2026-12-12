@@ -1,5 +1,13 @@
 {
   "title": "连续函数的逼近定理",
+  "cards": {
+    "opening": {"question": "一个连续函数可能带着尖角，它能被无限光滑的函数任意逼近吗？"},
+    "closing": {"note": [
+      "标准磨光子（standard mollifier）",
+      "Dirac 序列（Dirac sequence）",
+      "紧集上的一致逼近"
+    ]}
+  },
   "topic": "逼近定理",
   "knowledge_base": "../obsidian/逼近定理",
   "visual_style": {

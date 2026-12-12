@@ -144,6 +144,11 @@ def terminology_check(spec, scene_dir=None):
         for field in ("rows", "carry_rows"):
             on_screen += [row for row in visual.get(field, []) if isinstance(row, str)]
     on_screen += [item for board in spec.get("boards", []) for item in board.get("items", [])]
+    cards = spec.get("cards") or {}
+    for part, keys in (("opening", ("question", "kicker")), ("closing", ("note",))):
+        for key in keys:
+            value = (cards.get(part) or {}).get(key, "")
+            on_screen.append(" ".join(value) if isinstance(value, list) else value)
     for word in informal:
         for text in on_screen:
             if word in text:

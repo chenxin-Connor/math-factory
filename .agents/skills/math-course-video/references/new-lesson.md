@@ -21,11 +21,28 @@
 
 ## 2. 各阶段的关卡
 
+阶段命令统一是这个形式（在项目根目录执行，`<lesson>.pipeline.json` 是流程配置）：
+
+```bash
+export PATH="$PWD/.conda-env/bin:$PATH" MPLBACKEND=Agg    # latex、manim 都在环境里
+.conda-env/bin/python code/pipeline.py course lessiondesign/<lesson>.pipeline.json --stage <阶段>
+```
+
+一节十几分钟的课全量构建约 10–15 分钟，放在后台跑：
+
+```bash
+setsid nohup .conda-env/bin/python code/pipeline.py course \
+  lessiondesign/<lesson>.pipeline.json --stage build > /tmp/<lesson>-build.log 2>&1 < /dev/null &
+```
+
+上次构建被中断过会留下 `newvideo/<lesson>/.lock`，先删掉再启动。`--stage build` 和
+`--stage verify` 都会跑全部关卡，关卡不过时构建直接报错，错误信息里是镜头号和原因。
+
 | 阶段 | 命令 | 通过条件 |
 |---|---|---|
 | source | `--stage source` | 原片、音轨、转写齐全，转写覆盖整片 |
 | knowledge | `--stage knowledge` | 知识库每个章节、概念都能回指原片时间戳 |
-| 教学稿 | 编辑 `<lesson>.json` | `validate` 通过；术语表 `terms` 齐全（见 terminology.md） |
+| 教学稿 | 编辑 `<lesson>.json`；`pipeline.py validate lessiondesign/<lesson>.json` | `validate` 通过；术语表 `terms` 齐全（见 terminology.md） |
 | preview | `--stage preview` 或 `--stage studio` | 实测时长落在原片时长的容差内；口播像讲课 |
 | build | `--stage build` | 导出 MP4、SRT、`timeline.json`、`technical-qc.json` |
 | verify | `--stage verify` | 同步、运动、版面、术语、**语体与读法**、知识库全部 `passed` |
@@ -54,6 +71,13 @@
 
 ## 4. 教学稿怎么写
 
+- **片头与片尾**：在 spec 的 `cards` 里写三样文字，流水线自动把它们做成片头卡和片尾卡
+  （各 5 秒，无口播，只有配乐；代码在 `code/manim/cards.py`）：
+  - `cards.opening.question`：片头卡上的问题，就是 `objectives[0]` 那个问句；
+  - `cards.closing.note`：片尾卡上的主线，一行一个阶段，写成字符串数组（1–3 行）；
+  - `cards.series`：课题上方的小字（课程或系列名），没有就留空。
+  课题取 spec 的 `title`。卡片上的文字同样过术语与语体关卡：用标准名称并带英文原名，
+  不加横杠、序号等装饰。
 - `speech` 是念出来的话：短句、自然连接、偶尔向观众提问。`caption` 是字幕，可用数学
   记号。两者分开写，改一处必须同时改另一处。
 - **不复读、不播音**：一条 cue 讲完一件事就往下走，不把刚说的半句换个说法再说一遍；
@@ -79,6 +103,8 @@
 | 术语关卡失败 | 名称未登记、量词缺失、禁用写法出现 | 改 spec 的 `terms` 与正文，重建后重跑；不要改渲染帧 |
 | 版面关卡失败 | 文字互相重叠、压容器、出画 | 改场景代码的布局参数，重建 |
 | 运动关卡失败 | 镜头全程静止 | 给镜头一个真实的动画动作 |
+| `Opening check failed … opens_blank` | 镜头切进来半秒后画面还是空的 | 配图先 `pin()` 再挂更新函数；空白页第一行用 `row_plan(…, empty=True)`；图示镜头的第一个动作走 `self.cue`（0.2 s 内开始）。改完用 `code/shot_frames.py` 抽该镜头开头的帧自己看一遍 |
+| 构建一启动就退出，提示 `.lock` | 上一次构建被中断 | 删除 `newvideo/<lesson>/.lock` 后重新启动 |
 | 同步关卡失败 | 音画时间轴漂移 | 检查分句 WAV 实测时长与 `voiceCues` |
 | 语体关卡失败 | 复读、播音腔、TTS 读不出的符号 | 按 `speech_qc.py` 的输出改 `speech`；新符号加进 `spoken_math` 的读法表，或在 spec 的 `spoken` 里给本课读法 |
 | 听到的公式和屏幕不一致 | TTS 拿到了原始记号 | 检查 `production-qc.json` 的 `spoken_narration`，补读法规则后重建（配音缓存按重写后的文本哈希，会自动重新合成） |
@@ -93,3 +119,49 @@
 2. 审片台所有批注 `verified`，审片人已点「审完签收」。
 3. `--stage ship` 通过。
 4. 改过流水线、模板或关卡后，`python code/selftest.py` 必须全绿。
+5. 上传：`.conda-env/bin/python code/deploy_lesson.py <lesson>` 把 `lesson.mp4` 和
+   `lesson.srt` 传到课程服务器，并逐个核对公网地址上的文件大小与本机一致。
+   地址是 `https://xlab.xbotgo.cn/math-course/<lesson>/lesson.mp4`。只核对不上传加
+   `--check`。连接信息来自 `~/.bashrc` 的 `SH_SERVER_HOST`、`SH_SERVER_PORT`、
+   `SSH_SERVER_PRIVATE_PATH`，不要把它们写进文档或提交。
+6. 提交：把 `code/`、`lessiondesign/` 里这一课的 spec 与场景文件、skill 文档的改动
+   提交并推送，提交说明用中文。`newvideo/` 和 `originvideo/` 不进 git。
+
+上传给审片人看，和「可以交付」是两件事：审片过程中随时可以上传新成片；正式交付以
+`--stage ship` 通过为准。
+
+## 7. 改一课（审片之后的修改循环）
+
+1. **读批注**。审片人在工作台（`--stage review`）里把意见钉在帧、区域或时间段上；
+   Agent 通过 MCP 的 `list_notes`、`read_conversation` 读批注和对话，改稿前先用
+   `read_source` 读原片转写与教案大纲。
+2. **找到该改的文件**。只改源头，不改渲染出来的帧。
+
+   | 批注说的是 | 改哪里 |
+   |---|---|
+   | 文案、术语不准、播音腔 | spec 里的 `speech` 和 `caption` 同时改；公式念错改 `spoken` 或 `code/spoken_math.py` |
+   | 文字或公式重叠、位置不对、颜色字号不统一 | 场景文件 `lesson-NN-scenes.py` 的布局，或 spec 的 `rows` / `layout` |
+   | 标题、页眉 | 只经 `tokens.header`；页眉不跟台词变 |
+   | 某一步太快或太慢 | 该镜头的 `pause_ms`、拆 cue，或场景里那个动作的时长 |
+   | 台词讲的对象和画面在变的对象对不上 | spec 的 `visual`（`diagram`、`rows`、`figure`） |
+   | 内容缺失、证明跳步 | 回到原片转写补镜头，核对 `source` 时间戳 |
+
+3. **重建并自己先看**。`--stage build` 会跑全部关卡；再用 `code/shot_frames.py`
+   抽出被批注的镜头，确认改动的效果：
+   ```bash
+   .conda-env/bin/python code/shot_frames.py <lesson> p04-01 p06-01
+   .conda-env/bin/python code/shot_frames.py <lesson> p03-02 --offsets 0,30,60,120,240
+   ```
+   默认抽每个镜头开头 0、15、30、60 帧（前两秒）。镜头开头最容易出问题：配图没归位、
+   空白页在等口播，都发生在这里。
+4. **复核**。审片台点「同步成片」，逐条看 before / after，确认后标 `verified`。
+5. **签收与交付**。批注全部 `verified` 后由审片人签收，`--stage ship` 通过，再上传。
+
+改动范围决定重建花多久：
+
+| 改了什么 | 重建范围 |
+|---|---|
+| 只改 `speech` / `caption` | 重新合成这一句的配音、重渲染这一个镜头，其余镜头用缓存 |
+| 只改 spec 的 `cards`（片头的问题、片尾的主线） | 只重渲染两张卡片，其余镜头用缓存 |
+| 改这一课的场景文件或 spec 的画面字段 | 这一课的全部 Manim 镜头重渲染 |
+| 改 `code/manim/` 下的共享文件（tokens、scroll_board 等） | 所有课的镜头缓存都会失效 |

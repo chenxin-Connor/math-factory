@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "code"))
 
 from defaults import DURATION_TOLERANCE, MUSIC_CUES, TTS  # noqa: E402
-from pipeline import prepare_preview, validate  # noqa: E402
+from pipeline import prepare_preview, scene_source_problems, validate  # noqa: E402
 from review_gate import review_status  # noqa: E402
 
 results = []
@@ -401,6 +401,38 @@ def main():
             check("validate.accepts_a_clean_scene", True)
         except ValueError as error:
             check("validate.accepts_a_clean_scene", False, str(error)[:120])
+
+    # Every lesson opens with a title card that states its subject and question,
+    # and closes with the title and the line the lesson followed. The pipeline
+    # adds both; no lesson can forget them, and a lesson with no `cards` still
+    # gets its title.
+    from pipeline import CARD_FRAMES, card_lines, card_shots
+    cards = card_shots(lesson02)
+    check("cards.open_and_close_every_lesson",
+          [card["id"] for card in cards] == ["card-open", "card-close"]
+          and all(card["frames"] == CARD_FRAMES and not card.get("speech")
+                  and card["card"]["title"] == lesson02["title"] for card in cards),
+          str([(card["id"], card["frames"]) for card in cards]))
+    check("cards.take_their_text_from_the_spec",
+          cards[0]["card"]["line"] == card_lines(lesson02["cards"]["opening"]["question"])
+          and cards[1]["card"]["line"] == lesson02["cards"]["closing"]["note"]
+          and len(cards[1]["card"]["line"]) == 3, str(cards[1]["card"]))
+    from pipeline import ordered_shots
+    ordered = ordered_shots(lesson02)
+    check("cards.open_first_and_close_last",
+          [shot["id"] for shot in (ordered[0], ordered[-1])] == ["card-open", "card-close"]
+          and ordered[1:-1] == lesson02["shots"] and len(ordered) == len(lesson02["shots"]) + 2,
+          f"{len(ordered)} shots")
+    bare = card_shots({"title": "只有标题", "shots": []})
+    check("cards.title_alone_is_enough", bare[0]["card"]["title"] == "只有标题"
+          and bare[1]["card"]["line"] == [])
+    check("cards.pass_the_layout_gate",
+          all(not layout_qc.check_shot({**card, "voiceCues": []}, ROOT / "code/manim/cards.py")
+              for card in cards))
+    check("cards.and_scenes_have_no_literals", not scene_source_problems(lesson02), str(scene_source_problems(lesson02)[:2]))
+    nontext = _copy.deepcopy(lesson02)
+    nontext["cards"]["opening"]["question"] = [1]
+    check("cards.validate_rejects_non_text", _raises(lambda: validate(nontext)))
 
     # Scaffold produces a valid, compiling lesson.
     from scaffold import create

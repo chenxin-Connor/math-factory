@@ -45,13 +45,17 @@ visible in a contact sheet:
 | Stage | Command | Gate that must pass |
 |---|---|---|
 | 0 scaffold | `pipeline.py scaffold <id> --title … --url …` | spec skeleton validates, scene file compiles |
-| 1 source | `--stage source` | ASR transcript + keyframes land in `originvideo/` |
-| 2 script | `--stage script` | lesson spec validates; terms registered |
-| 3 build | `--stage build` | Manim renders, TTS synthesises, Remotion composites |
-| 4 verify | `--stage verify` | `production-qc.json` all sections `passed` |
-| 5 review | `--stage review` | human notes on the timeline, resolved and re-checked |
+| 1 source | `pipeline.py course <manifest> --stage source` | ASR transcript + keyframes land in `originvideo/` |
+| 2 script | edit the spec; `pipeline.py validate <spec>` | spec validates; terms registered |
+| 3 build | `… --stage build` | Manim renders, TTS synthesises, Remotion composites |
+| 4 verify | `… --stage verify` | `production-qc.json` all sections `passed` |
+| 5 review | `… --stage review` | human notes on the timeline, resolved and re-checked |
 | 6 music | `render.music_cues` | bed + accents that land on the chapter cuts |
-| 7 ship | `--stage ship` | automated gates + a signed human review of this render |
+| share | `code/deploy_lesson.py <lesson>` | the public URL serves files the size of the local MP4 and SRT |
+| 7 ship | `… --stage ship` | automated gates + a signed human review of this render |
+
+Uploading a render for the reviewer to watch is not delivery: `--stage ship` decides
+whether a render may be delivered.
 
 `--stage verify` runs every gate automatically: narration sync, motion, layout,
 **terminology**, **speech** (register, restatement, TTS-readable notation),
@@ -115,7 +119,8 @@ evidence, not a formality.
 8. **One type system.** Text on screen is sized and coloured only through
    `code/manim/tokens.py`: a scene names a *role* (`chapter`, `headline`,
    `statement`, `formula`, `formula_small`, `formula_tag`, `note`, `emphasis`,
-   `warning`, `label`, `tag`) and never writes a font size or a colour literal;
+   `warning`, `label`, `tag`, and on the title cards `kicker`,
+   `card_title`, `card_note`) and never writes a font size or a colour literal;
    `validate` fails the lesson when the scene file does. The header of every
    board is drawn by `tokens.header`. A mathematical object keeps one colour in
    formulas and pictures for the whole lesson (`tokens.IDENTITY`; `math()`
@@ -129,14 +134,36 @@ evidence, not a formality.
 10. **Music follows the picture.** A locally generated bed plus accents placed on
    the chapter cuts (`render.music_cues`). See
    [references/music.md](references/music.md).
+11. **Every lesson opens with its subject and closes with its through-line.** The
+   timeline starts with a title card carrying the lesson's title and the question
+   it answers, and ends with a card carrying the title and the line the lesson
+   followed. The pipeline inserts both cards (`card-open`, `card-close`, 5 s each,
+   silent, music only) and takes their text from the spec's `cards`: the question
+   is `objectives[0]`; the closing line is the lesson's through-line, one to three
+   lines. A lesson states what it is about before its first word of narration and
+   answers its opening question at the end. See
+   [references/design-principles.md §2.6](references/design-principles.md#26-片头与片尾).
+
+The look to match is the render of lesson-02 that the course owner accepted
+([assets/reference-lesson-02.jpg](assets/reference-lesson-02.jpg): definition, three
+properties on one board, rows beside a pinned figure, the scrolling proof, one bump
+transformed in place, the 3D surface; [assets/reference-lesson-02-continuity.jpg]
+(assets/reference-lesson-02-continuity.jpg): the same board carrying its rows across
+three shots; [assets/reference-lesson-02-cards.jpg](assets/reference-lesson-02-cards.jpg):
+the opening and closing cards every lesson has). A new lesson is compared against these
+pictures, not against its own previous draft.
 
 Starting a new lesson: follow
 [references/new-lesson.md](references/new-lesson.md) — scaffold, then the stage
-gates in order, then the common failures table.
+gates in order, then the common failures table. Revising a lesson after review
+notes is section 7 of the same file: which file each kind of note is fixed in, what
+a rebuild costs, how to look at the changed shots.
 
-Review order for a finished build: extract each shot's last frame, build a 4×6
-contact sheet, inspect the frames that the sheet renders too small to judge
-(formulas, 3D shots), read `production-qc.json`, then open the review workbench.
+Review order for a finished build: look at the frames before trusting the report.
+`code/shot_frames.py <lesson> <shot>…` tiles the opening frames of the named shots
+(`--offsets` for frames later in a shot); contact sheets render formulas too small to
+judge, so open the strips of the formula-heavy and 3D shots. Then read
+`production-qc.json` and open the review workbench.
 In the workbench, read the「原片与教案」tab first: the source transcript with its
 timestamps and the lesson's own plan (chapter division, what each board teaches,
 the formulas it shows), so the review judges fidelity to the source and not only
