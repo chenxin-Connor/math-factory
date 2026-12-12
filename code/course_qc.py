@@ -6,6 +6,8 @@ import numpy as np
 AUDIO_RATE = 16000
 MOTION_RATE = 6
 FRAME_SIZE = (64, 112)
+OPENING_FRAMES = 3   # the first half second of a shot, at MOTION_RATE
+OPENING_SHARE = 0.05  # ink a shot's opening must already show, as a share of its fullest frame
 
 
 def envelope(samples, rate):
@@ -58,7 +60,14 @@ def motion_check(run, video, timing):
                   "-f", "rawvideo", "-", capture_output=True).stdout
     frames = np.frombuffer(decoded, dtype=np.uint8).reshape(-1, rows, columns)
     fps = timing["fps"]
-    review = []
+    # Ink is counted over the whole content area down to the footer, where the
+    # board writes its newest line; the motion crop leaves that band out.
+    full = f"crop={int(width * 0.9) // 2 * 2}:{int(height * 0.76) // 2 * 2}:{int(width * 0.05)}:{int(height * 0.21)}"
+    painted = run("ffmpeg", "-v", "error", "-i", video, "-an", "-vf",
+                  f"fps={MOTION_RATE},{full},scale={columns}:{rows}:flags=area,format=gray",
+                  "-f", "rawvideo", "-", capture_output=True).stdout
+    boards = np.frombuffer(painted, dtype=np.uint8).reshape(-1, rows, columns)
+    review, opening = [], []
     for shot in shots:
         # Exclude frame pairs that could cross a cut or include the subtitle strip.
         start = (shot["startFrame"] * MOTION_RATE + fps - 1) // fps + 1
@@ -67,4 +76,15 @@ def motion_check(run, video, timing):
         changes = np.count_nonzero(np.abs(np.diff(region, axis=0)) >= 10, axis=(1, 2))
         if int(changes.max(initial=0)) < 8:
             review.append(shot["id"])
-    return {"full_frame_manim_shots": len(shots), "motion_detected": len(shots) - len(review), "review": review}
+        # A cut must land on a picture. Half a second into a shot the board
+        # already shows what the shot is about; a shot that still shows an empty
+        # board there opens on a blank screen, whatever its last frame holds.
+        ink = [np.count_nonzero(np.abs(frame - np.median(frame)) >= 24)
+               for frame in boards[start:end]]
+        shown = max(ink, default=0)
+        seen = ink[min(OPENING_FRAMES, len(ink) - 1)] if len(ink) else 0
+        if shown >= 40 and seen < shown * OPENING_SHARE:
+            opening.append({"shot": shot["id"], "frame": shot["startFrame"] + OPENING_FRAMES * fps // MOTION_RATE,
+                            "shown": int(shown), "seen": int(seen)})
+    return {"full_frame_manim_shots": len(shots), "motion_detected": len(shots) - len(review),
+            "review": review, "opens_blank": opening}

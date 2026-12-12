@@ -144,7 +144,7 @@ def required_text(obj, field):
     return value
 
 
-def validate(lesson):
+def validate(lesson, folder=None):
     for field in ("title", "audience"):
         required_text(lesson, field)
     for field in ("prerequisites", "objectives", "source_takeaways", "teaching_sequence"):
@@ -158,6 +158,7 @@ def validate(lesson):
             raise ValueError(f"{field} must be a nonempty list.")
     if not isinstance(lesson.get("boards"), list) or not lesson["boards"]:
         raise ValueError("boards must be a nonempty list: plan the boards before writing the shots.")
+    lesson = {**lesson, "_folder": folder}
     board_problems = check_boards(lesson)
     if board_problems:
         raise ValueError("Board plan is incomplete: " + " ".join(board_problems[:3]))
@@ -258,6 +259,43 @@ def validate(lesson):
                     raise ValueError(f"{name}: the default visual supports 1–12 dots.")
         elif shot["renderer"] != "remotion":
             raise ValueError(f"{name}: renderer must be remotion or manim.")
+    legacy = scene_source_problems(lesson)
+    if legacy:
+        raise ValueError("Scene source breaks the type system: " + " ".join(legacy[:4]))
+
+
+# Lessons written before the type system was enforced are known debt; a lesson
+# built from the current template must be clean. Add nothing to this list.
+LEGACY_SCENE_LITERALS = {"lesson-01", "lesson-01-v2"}
+SCENE_LITERALS = (
+    (re.compile(r"font_size\s*=\s*\d"), "a numeric font size"),
+    (re.compile(r"(?<![\w])size\s*=\s*\d"), "a numeric size"),
+    (re.compile(r"[\"']#[0-9a-fA-F]{6}[\"']"), "a colour literal"),
+)
+
+
+def scene_source_problems(lesson):
+    """Numeric sizes and colour literals in a lesson's scene file.
+
+    Size and colour belong to a role in ``code/manim/tokens.py``. A scene that
+    writes ``font_size=34`` or ``"#ff0000`` has left the type system, and the
+    next lesson copies it. The rule was on the books while lesson two carried
+    nine literals, so it is a gate now.
+    """
+    folder = lesson.get("_folder")
+    if folder and folder.name in LEGACY_SCENE_LITERALS:
+        return []
+    modules = {shot.get("manim_module") for shot in lesson["shots"] if shot.get("manim_module")}
+    problems = []
+    for module in sorted(modules):
+        path = (folder / module).resolve() if folder else None
+        if path is None or not path.is_file():
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for pattern, what in SCENE_LITERALS:
+                if pattern.search(line):
+                    problems.append(f"{module}:{number}: {what} ({line.strip()[:60]})")
+    return problems
 
 
 def cache_key(*values):
@@ -456,7 +494,7 @@ def inspect_video(video, timing):
 
 def prepare_preview(spec, output, voice, rate, tts=None, music_cues=True):
     lesson = json.loads(spec.read_text(encoding="utf-8"))
-    validate(lesson)
+    validate(lesson, spec.parent)
     output.mkdir(parents=True, exist_ok=True)
     with (output / ".lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -491,6 +529,13 @@ def subtitle_text(timing):
         f"{i}\n{timestamp(start)} --> {timestamp(start + cue['frames'])}\n{cue['caption']}"
         for i, (start, cue) in enumerate(cues, 1)
     ) + "\n"
+
+
+def check_duration(timing, bounds):
+    if bounds:
+        duration = timing["frames"] / timing["fps"]
+        if not bounds[0] <= duration <= bounds[1]:
+            raise ValueError(f"The timed lesson is {duration:.1f}s. The configured range is {bounds[0]}–{bounds[1]}s.")
 
 
 def check_duration(timing, bounds):
@@ -617,7 +662,7 @@ def main():
                       forced_aligner=args.asr_forced_aligner,
                       subtitle_languages=args.subtitle_langs)
     elif args.command == "validate":
-        validate(json.loads(args.spec.read_text(encoding="utf-8")))
+        validate(json.loads(args.spec.read_text(encoding="utf-8")), args.spec.parent)
         print("Lesson specification validated.")
     elif args.command == "build":
         build(args.spec.resolve(), args.output.resolve(), args.voice, args.rate, args.browser, args.concurrency,

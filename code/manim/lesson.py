@@ -6,6 +6,11 @@ from pathlib import Path
 
 from manim import DOWN, Dot, FadeIn, Scene, Text, VGroup, config
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parent))
+from tokens import MINT, PAPER, header, style  # noqa: E402
+
 
 def _available(*candidates):
     """Pick the first font family that fontconfig actually has installed."""
@@ -22,15 +27,12 @@ def _available(*candidates):
 class GroupedObjects(Scene):
     def construct(self):
         shot = json.loads(Path(os.environ["LESSON_SHOT"]).read_text(encoding="utf-8"))
-        self.camera.background_color = "#101825"
-        cjk = _available("PingFang SC", "Noto Sans CJK SC", "Noto Sans")
-        headline = Text(shot["headline"], font=cjk, font_size=48, color="#edf4ff")
-        if headline.width > 12:
-            headline.scale_to_fit_width(12)
+        self.camera.background_color = PAPER
+        headline = Text(shot["headline"], font=_available("Noto Sans CJK SC", "Noto Sans"), **style("headline"))
         dots = VGroup(
-            *(Dot(radius=0.24, color="#70d8ba") for _ in range(shot["visual"]["count"]))
+            *(Dot(radius=0.24, color=MINT) for _ in range(shot["visual"]["count"]))
         ).arrange(buff=0.55).move_to(DOWN * 0.45)
-        headline.next_to(dots, -DOWN, buff=0.8)
+        headline.next_to(dots, -UP, buff=0.8)
         fps = int(config.frame_rate)
         duration = shot["frames"] / fps
         self.add(headline)

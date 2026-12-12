@@ -157,6 +157,10 @@ def verify_export(output, lesson, bounds, reference, readback, model, knowledge_
         "narration": narration_check(run, movie, timed, output / ".assets"),
         "manim": motion_check(run, movie, timed),
     }
+    if report["manim"].get("opens_blank"):
+        raise ValueError("Opening check failed: " + "; ".join(
+            f"{item['shot']} shows {item['seen']} of {item['shown']} ink pixels at frame {item['frame']}"
+            for item in report["manim"]["opens_blank"]))
     if spec is not None:
         from layout_qc import layout_check
 
@@ -310,7 +314,7 @@ def execute_course(args):
     if not spec.is_file():
         raise ValueError(f"Reference and knowledge base are ready. Write the teaching and shot specification at {spec}.")
     lesson = read_json(spec)
-    validate(lesson)
+    validate(lesson, spec.parent)
     validate_knowledge_alignment(lesson, knowledge_path)
     if args.stage in ("preview", "studio"):
         prepare_preview(spec, output, voice, rate, tts, music_cues=render.get("music_cues", MUSIC_CUES))

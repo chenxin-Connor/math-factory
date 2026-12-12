@@ -46,20 +46,20 @@ import os
 from pathlib import Path
 
 from manim import (
-    Create, Dot, DOWN, LEFT, RIGHT, UP, Line, MathTex, MovingCameraScene, SurroundingRectangle,
+    Create, DOWN, LEFT, RIGHT, UP, Line, MathTex, MovingCameraScene, SurroundingRectangle, Transform,
     Rectangle, Text, VGroup, Write, config,
 )
 
 try:  # the pipeline adds code/manim to sys.path; a direct manim run may not
     from tokens import (  # noqa: F401
-        CJK as _CJK, GOLD, HEADER, INK, LINE, MINT, MUTED, PAPER, RULE, fit, header, style,
+        CJK as _CJK, DIMMED, GOLD, HEADER, INK, LINE, MINT, MUTED, PAPER, RULE, CONTENT, fit, header, math as _math, style,
     )
 except ImportError:  # pragma: no cover
     from pathlib import Path as _Path
     import sys as _sys
     _sys.path.insert(0, str(_Path(__file__).resolve().parent))
     from tokens import (  # noqa: F401
-        CJK as _CJK, GOLD, HEADER, INK, LINE, MINT, MUTED, PAPER, RULE, fit, header, style,
+        CJK as _CJK, DIMMED, GOLD, HEADER, INK, LINE, MINT, MUTED, PAPER, RULE, CONTENT, fit, header, math as _math, style,
     )
 
 
@@ -68,13 +68,18 @@ except ImportError:  # pragma: no cover
 SCROLL, WRITE, HOLD = 0.8, 0.9, 0.8
 FIRST_LINE = 1.0     # the first new row starts this far into the narration
 MARGIN = 0.3         # slack kept before the shot's narration ends
+EMPTY_FIRST = 0.25   # on a page that opens empty, the first row starts at once
 
 
-def row_plan(speech: float, fresh: int):
+def row_plan(speech: float, fresh: int, empty: bool = False):
     """When each new row starts to be written, and the pace of the moves.
 
     Returns ``[(start_seconds, pace)]``, one entry per new row. ``pace`` scales
     the write, the hold and the scroll (1.0 is the normal, unhurried speed).
+
+    ``empty`` is a page that opens with neither a carried line nor a picture.
+    Its first row is written as the page appears, so the viewer never lands on
+    a blank board while the narration has already started.
 
     Rows are spread over the narration, each in the middle of an equal share of
     it where the time allows. The spread is capped so that the last row, with
@@ -85,24 +90,29 @@ def row_plan(speech: float, fresh: int):
     if fresh <= 0:
         return []
     cycle = SCROLL + WRITE + HOLD
-    pace = min(1.0, max(0.25, (speech - FIRST_LINE - MARGIN) / (fresh * cycle)))
-    latest = max(FIRST_LINE, speech - MARGIN - cycle)
+    first = EMPTY_FIRST if empty else FIRST_LINE
+    pace = min(1.0, max(0.25, (speech - first - MARGIN) / (fresh * cycle)))
+    latest = max(first, speech - MARGIN - cycle)
     stride = max(cycle * pace,
-                 min(speech / fresh, (latest - FIRST_LINE) / max(fresh - 1, 1)))
-    return [(FIRST_LINE + stride * offset, pace) for offset in range(fresh)]
+                 min(speech / fresh, (latest - first) / max(fresh - 1, 1)))
+    return [(first + stride * offset, pace) for offset in range(fresh)]
 
 
-TEXT_WIDTH = 10.8
-FIGURE = {"x": 3.55, "width": 5.3, "top": 1.95, "bottom": -2.95}
+TEXT_WIDTH = CONTENT["width"]
+# The pinned picture's column on the right, and the text column beside it.
+FIGURE = {"x": 4.3, "width": 5.0, "top": 1.95, "bottom": -3.0, "text": 7.6}
+
+
 
 
 def _row(source, width: float = TEXT_WIDTH):
     """One board row, kept inside the frame: a long line is scaled, never clipped.
 
     ``source`` is either a LaTeX string or ``{"tex": ..., "focus": [{"part": ...}]}``.
-    The focus parts are isolated so Manim keeps them as separate submobjects
-    and the scene can light one up while the narration is on it. Returns the
-    mobject and the focus list (empty for a plain string).
+    The row is cut at every identity term and every focus part, so Manim keeps
+    each as its own submobject: the identity terms are coloured by object and a
+    focus part can be lit while the narration is on it. Returns the mobject and
+    the focus list (empty for a plain string).
 
     ``width`` is the text column: narrower when the shot pins a figure beside it.
     """
@@ -112,59 +122,22 @@ def _row(source, width: float = TEXT_WIDTH):
         source = source["tex"]
     if source.startswith("text:"):
         row = Text(source[5:], font=_CJK, **style("note"))
-        parts = []
+        row = fit(row, width)
+        row.focus_pieces, row.piece_colors = [], []
     else:
-        # This Manim build ignores ``substrings_to_isolate`` (the row stays one
-        # part, so no focus can be isolated). Passing the pieces as separate
-        # arguments does split it, so the row is cut at each focus part here.
-        parts = [entry.get("part", "") for entry in focus if entry.get("part")]
-        row = MathTex(*_split_at(source, parts), **style("formula"))
-    return fit(row, width), focus
-
-
-def _split_at(tex, parts):
-    """Cut ``tex`` at each focus part, so each part becomes its own submobject.
-
-    Returns the pieces to hand to ``MathTex(*pieces)``: the focus parts in order,
-    with the text between them. A spacing command (``\\,``, ``\\;``) that follows a
-    part is kept with it — otherwise ``get_part_by_tex`` would not find the part,
-    because the rendered submobject would carry the spacing in its string.
-
-    Parts that are not substrings are skipped (validation rejects them before a
-    render reaches this point).
-    """
-    pieces, rest = [], tex
-    for part in parts:
-        found = rest.find(part)
-        if found < 0:
-            continue
-        if found:
-            pieces.append(rest[:found])
-        end = found + len(part)
-        # absorb a trailing spacing command so the piece's tex string matches
-        while end < len(rest) and rest[end] == "\\" and end + 1 < len(rest) \
-                and rest[end + 1] in ",;!:":
-            end += 2
-        pieces.append(rest[found:end])
-        rest = rest[end:]
-    if rest:
-        pieces.append(rest)
-    return pieces or [tex]
-
+        row = _math(source, "formula", parts=[entry.get("part", "") for entry in focus])
+        row = fit(row, width)
+    return row, focus
 
 
 class ScrollBoard(MovingCameraScene):
     """One continuous board for a long argument."""
 
-    GAP = 1.05          # vertical distance between rows
+    PAD = 0.38          # clear space between one row's edge and the next
     # The first row starts below the pinned header: tokens.HEADER reserves the
-    # top of the frame for the chapter, the headline and the progress ticks, and
-    # content_top is the line nothing may cross.
-    TOP = HEADER["content_top"]   # y of the first row
-    # The newest row sits below the frame centre. The fade line is the header's
-    # content_top (see _apply_fades), so this only has to keep a tall row clear of
-    # the footer rule at the bottom.
-    LEAD = 1.65
+    # top of the frame for the chapter, the headline and the progress ticks.
+    TOP = HEADER["content_top"] - 0.45
+    CLEAR = 1.15        # the newest row keeps this much space above the footer
 
     def construct(self):
         self.shot = json.loads(Path(os.environ["LESSON_SHOT"]).read_text(encoding="utf-8"))
@@ -175,22 +148,31 @@ class ScrollBoard(MovingCameraScene):
         figure_name = visual.get("figure")
         # The text column keeps to the left so a pinned picture has its own space
         # on the right; rows never run under it.
-        text_width = 6.3 if figure_name else TEXT_WIDTH
+        text_width = FIGURE["text"] if figure_name else TEXT_WIDTH
         built = [_row(source, text_width) for source in carried + fresh]
         self.rows = [mobject for mobject, _ in built]
         self.focus = [entries for _, entries in built]
         self.new_from = len(carried)
         self.camera.background_color = PAPER
         left = -config.frame_width / 2 + HEADER["inset"] if figure_name else 0
-        for index, row in enumerate(self.rows):
-            if figure_name:
-                row.move_to([left, self.row_y(index), 0], aligned_edge=LEFT)
-            else:
-                row.move_to(UP * self.row_y(index))
+        left = left if figure_name else -TEXT_WIDTH / 2
+        # Rows are stacked by their own height: an integral is twice as tall as
+        # a plain line, and a fixed pitch made one row sit on the row above it.
+        self.centres = []
+        edge = self.TOP
+        for row in self.rows:
+            edge -= row.height / 2
+            self.centres.append(edge)
+            edge -= row.height / 2 + self.PAD
+        self.centres.append(edge - 0.3)      # where the next shot's first row lands
+        for row, centre in zip(self.rows, self.centres):
+            # Every row hangs from the same left edge as the header, whether
+            # or not a picture shares the board.
+            row.move_to([left, centre, 0], aligned_edge=LEFT)
         # The board surface goes on first: anything added later (rows, header) draws
         # above it. Adding it after the carried rows hid them behind an opaque panel,
         # which is why only the line being written stayed visible.
-        self.camera.frame.set_y(self.row_y(visual.get("scroll_start", self.new_from)) + self.LEAD)
+        self.camera.frame.set_y(self.camera_y(visual.get("scroll_start", self.new_from)))
         self.add(self._backdrop())
         self.figure = None
         if figure_name:
@@ -217,7 +199,7 @@ class ScrollBoard(MovingCameraScene):
             # next one. Every move finishes inside this shot (see ``row_plan``).
             speech = sum(cue["frames"] for cue in self.shot.get("cue_timing", [])) / config.frame_rate
             fresh = len(self.rows) - self.new_from
-            plan = row_plan(speech, fresh)
+            plan = row_plan(speech, fresh, empty=not self.rows[:self.new_from] and self.figure is None)
             for index, (start, pace) in zip(range(self.new_from, len(self.rows)), plan):
                 # The board moves up to make room just before the row is written.
                 self.wait_until(start - SCROLL * pace)
@@ -290,8 +272,14 @@ class ScrollBoard(MovingCameraScene):
                 group.scale_to_fit_height(box["top"] - box["bottom"])
         # The figure is pinned to the camera like the header: it is the same
         # picture while the argument scrolls past it on the left.
-        group.add_updater(lambda mob: mob.move_to(
-            [box["x"], self.camera.frame.get_y() + (box["top"] + box["bottom"]) / 2, 0]))
+        group.pin = lambda: group.move_to(
+            [box["x"], self.camera.frame.get_y() + (box["top"] + box["bottom"]) / 2, 0])
+        # Pin once here, before anything is drawn. Manim skips updater functions
+        # while it holds a still frame, and a shot opens on just such a hold, so
+        # a position that only the updater ever set left the picture at the
+        # bottom edge of the first second of every shot that has one.
+        group.pin()
+        group.add_updater(lambda mob: mob.pin())
         group.set_z_index(2)
         return group
 
@@ -312,8 +300,8 @@ class ScrollBoard(MovingCameraScene):
         of narration in which this row is the newest line.
 
         Only one part is gold at a time. Moving to the next part returns the
-        previous one to the formula colour, and the end of the window restores
-        the whole row.
+        previous one to its own colour (the object's identity colour, not a
+        flat formula colour), and the end of the window restores the whole row.
         """
         entries = sorted((self.focus[index] if index < len(self.focus) else []),
                          key=lambda item: item.get("at", 0))
@@ -321,36 +309,57 @@ class ScrollBoard(MovingCameraScene):
             return
         row = self.rows[index]
         span = end - begin
-        base = style("formula")["color"]
-        previous = None
+        texts = getattr(row, "focus_pieces", [])
+        colours = getattr(row, "piece_colors", [])
+
+        def locate(wanted):
+            """The run of pieces that spells ``wanted``.
+
+            A focus part may itself contain an identity term (``\\delta_k(y)`` is
+            cut again at ``\\delta_k``), so the highlight is a run of pieces.
+            """
+            wanted = wanted.strip()
+            for start in range(len(texts)):
+                if not "".join(texts[start:]).startswith(wanted):
+                    continue
+                for stop in range(start + 1, len(texts) + 1):
+                    joined = "".join(texts[start:stop])
+                    if joined == wanted or (joined.startswith(wanted)
+                                            and not joined[len(wanted):].strip("\\,;!:")):
+                        return start, stop
+            # A focus that names nothing in the row is a lesson error: fail the
+            # render with the row's own text rather than showing a silent skip.
+            raise ValueError(f"focus part not found in row: {wanted!r} "
+                             f"({row.tex_string[:60]!r})")
+
+        def shade(factor):
+            return factor * getattr(row, "scrolled_opacity", 1.0)
+
+        def paint(pieces, colour, factor):
+            return [piece.animate.set_color(colour).set_opacity(shade(factor)) for piece in pieces]
+
+        previous = []
         for order, entry in enumerate(entries):
-            wanted = entry.get("part", "")
-            piece = next((text for text in getattr(row, "tex_strings", [])
-                          if text.strip().startswith(wanted)), wanted)
-            part = row.get_part_by_tex(piece) or row.get_part_by_tex(wanted)
-            if part is None:
-                # A focus that names nothing in the row is a lesson error: fail the
-                # render with the row's own text rather than showing a silent skip.
-                raise ValueError(f"focus part not found in row: {entry.get('part')!r} "
-                                 f"({row.tex_string[:60]!r})")
+            start, stop = locate(entry.get("part", ""))
+            current = row.submobjects[start:stop]
             self.wait_until(begin + span * float(entry.get("at", 0)))
             if order == 0:
                 # Dim the rest of the line so the gold part is what the eye reads.
-                # ``row.focus_opacity`` is the row's own state; the fade updater
-                # multiplies by it instead of forcing 1.0 on every frame.
-                row.focus_opacity = 0.35
-                self.play(row.animate.set_opacity(0.35 * getattr(row, "scrolled_opacity", 1.0)),
-                          run_time=0.3)
-            if previous is not None:
-                self.play(previous.animate.set_color(base).set_opacity(0.35 * getattr(row, "scrolled_opacity", 1.0)),
-                          run_time=0.25)
-            self.play(part.animate.set_color(GOLD).set_opacity(1), run_time=0.35)
-            previous = part
+                row.focus_opacity = DIMMED
+                self.play(row.animate.set_opacity(shade(DIMMED)), run_time=0.3)
+            if previous:
+                self.play(*paint(previous, GOLD, DIMMED), run_time=0.25)
+            self.play(*paint(current, GOLD, 1.0), run_time=0.35)
+            previous = current
             if order == len(entries) - 1:
                 self.wait_until(end)
                 row.focus_opacity = 1.0
                 self.play(row.animate.set_opacity(getattr(row, "scrolled_opacity", 1.0)), run_time=0.3)
-                self.play(previous.animate.set_color(base), run_time=0.25)
+                # Every piece returns to its own colour: the object's identity
+                # colour, which may itself be gold (epsilon).
+                self.play(*[piece.animate.set_color(colours[index])
+                            for index, piece in enumerate(row.submobjects)
+                            if colours], run_time=0.25)
             else:
                 self.wait(0.3)
 
@@ -359,7 +368,13 @@ class ScrollBoard(MovingCameraScene):
 
     # ── layout ────────────────────────────────────────────────────────
     def row_y(self, index: int) -> float:
-        return self.TOP - index * self.GAP
+        return self.centres[index]
+
+    def camera_y(self, index: int) -> float:
+        """The camera height that puts row ``index`` in the lower third."""
+        bottom = (self.rows[index].get_bottom()[1] if index < len(self.rows)
+                  else self.centres[index] - 0.3)
+        return bottom + config.frame_height / 2 - self.CLEAR
 
     def cue(self, index: int, offset: float = 0.15):
         """Land the next row inside the spoken cue it belongs to."""
@@ -373,13 +388,43 @@ class ScrollBoard(MovingCameraScene):
 
     def scroll_to(self, index: int, run_time: float):
         """Slide the camera so row ``index`` sits in the lower third of the frame."""
-        target = self.row_y(index) + self.LEAD
+        target = self.camera_y(index)
         current = self.camera.frame.get_y()
         if abs(current - target) < 1e-6:
             return
         # A constant, unhurried move keeps the pace even when the argument speeds up.
-        self.play(self.camera.frame.animate.set_y(target), run_time=run_time)
+        # The rows fade out as the camera moves, so nothing slides out from under
+        # the title and stays visible until the move ends.
+        limit = target + HEADER["content_top"]
+        moves = [self.camera.frame.animate.set_y(target)]
+        for row in self.rows:
+            goal = 0.0 if row.get_top()[1] > limit else 1.0
+            if getattr(row, "focus_opacity", 1.0) < 1.0:
+                continue        # a focus owns this row's opacity until it ends
+            visible = max(getattr(row, "fill_opacity", 1) or 0,
+                          getattr(row, "stroke_opacity", 1) or 0)
+            if abs(visible - goal) < 0.02:
+                continue
+            moves.append(row.animate.set_opacity(goal))
+        self.play(*moves, run_time=run_time)
         self._apply_fades()
+
+    def morph(self, figure, targets, run_time=0.9):
+        """Transform parts of the pinned figure and keep the results pinned.
+
+        A Transform hands the scene its target object. The old object was a
+        member of the pinned figure and moved with it on every scroll; the
+        target is not, so it stayed in place while the axes scrolled away and
+        the curve floated above them. Swapping the target into the figure keeps
+        the picture and its axes together.
+        """
+        olds = [getattr(figure, name) for name in targets]
+        self.play(*[Transform(old, targets[name]) for old, name in zip(olds, targets)],
+                  run_time=run_time)
+        for name, old in zip(targets, olds):
+            slot = figure.submobjects.index(old)
+            figure.submobjects[slot] = targets[name]
+            setattr(figure, name, targets[name])
 
     def _apply_fades(self):
         """Paint the rows that have scrolled past the header.
@@ -397,7 +442,9 @@ class ScrollBoard(MovingCameraScene):
         # centre passes it is hidden, so it never shows through the title.
         limit = self.camera.frame.get_y() + HEADER["content_top"]
         for row in self.rows:
-            target = 0.0 if row.get_center()[1] > limit else 1.0
+            # By the row's top edge: a row vanishes as soon as it reaches the
+            # title's line, so no part of it is ever left under the headline.
+            target = 0.0 if row.get_top()[1] > limit else 1.0
             row.scrolled_opacity = target
             if getattr(row, "focus_opacity", 1.0) >= 1.0:
                 row.set_opacity(target)
@@ -417,7 +464,7 @@ class ScrollBoard(MovingCameraScene):
         carried rows, and a focus animation paints its own row.
         """
         limit = self.camera.frame.get_y() + HEADER["content_top"]
-        row.scrolled_opacity = 0.0 if row.get_center()[1] > limit else 1.0
+        row.scrolled_opacity = 0.0 if row.get_top()[1] > limit else 1.0
 
     # ── pinned header: identical on every board, so the title never moves ──
     def _chrome(self):
@@ -437,8 +484,10 @@ class ScrollBoard(MovingCameraScene):
             fill_color=PAPER, fill_opacity=1, stroke_width=0,
         )
         strip.move_to([0, config.frame_height / 2 - strip.height / 2 + 0.06, 0])
-        strip.add_updater(lambda mobject: mobject.move_to(
-            [0, self.camera.frame.get_top()[1] - strip.height / 2 + 0.06, 0]))
+        strip.pin = lambda: strip.move_to(
+            [0, self.camera.frame.get_top()[1] - strip.height / 2 + 0.06, 0])
+        strip.pin()
+        strip.add_updater(lambda mobject: mobject.pin())
         self.add(strip)
         # tokens.header lays the group out for a camera centred on y=0. The
         # updater then moves it to the camera's centre on every frame — with an
@@ -454,16 +503,14 @@ class ScrollBoard(MovingCameraScene):
         frame = self.camera.frame
         group.move_to(group.base_center + UP * frame.get_y())
 
-    # ── quiet grid: the board is never an empty black frame ────────────
+    # ── the board surface ───────────────────────────────────────────────
     def _backdrop(self):
-        """Canvas and dot grid, pinned to the camera so the opening frame is never
-        a blank colour: the viewer sees the board's surface before the first line."""
+        """The canvas, pinned to the camera. It is flat: the board's own rows
+        are what fill the frame, and a grid of dots behind them is noise."""
         surface = Rectangle(width=config.frame_width + 2, height=config.frame_height + 2,
                             fill_color=PAPER, fill_opacity=1, stroke_width=0)
-        dots = VGroup(*(
-            Dot([x * 0.72, y * 0.72, 0], radius=0.0085, color="#1a3450")
-            for x in range(-10, 11) for y in range(-6, 7)
-        ))
-        backdrop = VGroup(surface, dots)
-        backdrop.add_updater(lambda group: group.move_to(self.camera.frame.get_center()))
-        return backdrop
+        surface.is_chrome = True
+        surface.pin = lambda: surface.move_to(self.camera.frame.get_center())
+        surface.pin()
+        surface.add_updater(lambda group: group.pin())
+        return surface

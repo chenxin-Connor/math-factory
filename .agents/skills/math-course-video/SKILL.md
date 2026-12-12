@@ -27,8 +27,12 @@ visible in a contact sheet:
    the knowledge base and the scene source. Read
    [references/terminology.md](references/terminology.md) before writing or
    reviewing a lesson; it defines the rules and the review procedure.
-3. **Nothing overlaps and nothing is static.** `code/layout_qc.py` checks the
-   scene graph render-free; the motion check rejects a shot that never animates.
+3. **Nothing overlaps, the frame is full and nothing is static.** `code/layout_qc.py`
+   checks the scene graph render-free — formulas as well as prose — and fails a
+   board whose content fills less than one dimension of the content box
+   (`underfills-frame`). The motion check rejects a shot that never animates,
+   and `opens_blank` rejects a shot that still shows an empty board half a
+   second after it cuts in.
 4. **The narration points at the mathematics.** When a sentence is about one
    term of a formula, that term is lit while it is spoken about; the rest of the
    line dims. See [references/visual-continuity.md](references/visual-continuity.md#指着讲focus).
@@ -111,10 +115,13 @@ evidence, not a formality.
 8. **One type system.** Text on screen is sized and coloured only through
    `code/manim/tokens.py`: a scene names a *role* (`chapter`, `headline`,
    `statement`, `formula`, `formula_small`, `formula_tag`, `note`, `emphasis`,
-   `warning`, `label`, `tag`) and never writes a font size or a colour literal.
-   The header of every board is drawn by `tokens.header`, so the chapter name,
-   the headline and the progress ticks sit at the same place in every scene of
-   every lesson. `style()` raises on a role that does not exist.
+   `warning`, `label`, `tag`) and never writes a font size or a colour literal;
+   `validate` fails the lesson when the scene file does. The header of every
+   board is drawn by `tokens.header`. A mathematical object keeps one colour in
+   formulas and pictures for the whole lesson (`tokens.IDENTITY`; `math()`
+   colours it automatically), a fixed board is scaled to fill the frame by
+   `tokens.fill_frame`, and a pinned figure changes only through
+   `ScrollBoard.morph`, so the new shape keeps scrolling with its axes.
 9. **Subtitles carry the English original of every mathematical term.** The
    spoken Chinese name appears with its English name in the caption the first
    time it is on screen, for example 标准磨光子（standard mollifier）. `term_qc`

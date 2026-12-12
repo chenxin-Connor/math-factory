@@ -46,29 +46,40 @@ def formula(tex_source, size=None, color=None, role="formula"):
 
 
 class LessonMotion(Scene):
+    opening = False     # nothing has been drawn in this shot yet
+    OPENING_FRAMES = 6  # the first move of a shot starts within 0.2 s
+
     def construct(self):
         self.shot = json.loads(Path(os.environ["LESSON_SHOT"]).read_text(encoding="utf-8"))
         self.board = self.shot["course_board"]
         self.camera.background_color = PAPER
         self.decor()
+        self.opening = True
         diagram = self.shot.get("visual", {}).get("diagram", "steps")
         handler = getattr(self, "diagram_" + diagram.replace("-", "_"), None)
         handler() if handler else self.steps()
 
     # ── timing: land a beat inside the spoken cue it belongs to ────────
+
+    def play(self, *animations, **kwargs):
+        self.opening = False
+        return super().play(*animations, **kwargs)
     def cue(self, index, offset=0.15):
         cues = self.shot.get("cue_timing", [])
         if index >= len(cues):
             return
         target = (cues[index]["from"] + cues[index]["frames"] * offset) / config.frame_rate
         frames = math.floor((target - self.renderer.time) * config.frame_rate + 1e-7)
+        if self.opening and index == 0 and frames > self.OPENING_FRAMES:
+            # The first move of a shot starts at once. Waiting for a point inside
+            # the first sentence left the board empty for seconds while the
+            # narration had already begun.
+            frames = self.OPENING_FRAMES
         if frames >= 1:
             self.wait(frames / config.frame_rate)
 
     # ── shared frame: chapter, headline, progress ticks, baseline ─────
     def decor(self):
-        dots = VGroup(*(Dot([x * 0.72, y * 0.72, 0], radius=0.0085, color="#1a3450")
-                        for x in range(-9, 10) for y in range(-4, 3)))
         # No accent bar under the headline: the review asked for it to go.
         self.add(dots, header(self.board["chapter"], self.shot["headline"],
                               self.board["part"], self.board["total"]))

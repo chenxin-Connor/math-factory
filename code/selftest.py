@@ -70,6 +70,53 @@ def main():
     check("scroll_board.first_row_starts_at_once", row_plan(18, 1)[0][0] == FIRST_LINE)
     check("scroll_board.no_rows_no_plan", row_plan(18, 0) == [])
 
+    # A page that opens with neither a carried line nor a picture writes its
+    # first row at once: the viewer is never left on an empty board.
+    empty = row_plan(12.8, 1, empty=True)
+    check("scroll_board.empty_page_writes_at_once", empty[0][0] <= 0.3, str(empty))
+    for speech, fresh in [(20, 4), (9, 1), (40, 8)]:
+        plan = row_plan(speech, fresh, empty=True)
+        last_end = plan[-1][0] + (WRITE + HOLD + SCROLL) * plan[-1][1]
+        check(f"scroll_board.empty_page_plan({speech}s,{fresh}rows)",
+              len(plan) == fresh and last_end <= speech + 1e-9 and all(
+                  b[0] >= a[0] for a, b in zip(plan, plan[1:])), f"last row ends at {last_end:.2f}s")
+
+    # Manim holds a still frame without running updater functions, and a shot
+    # opens on such a hold. A picture pinned to the camera must therefore be in
+    # place before any updater has run, or it sits at the frame's bottom edge
+    # for the first second of the shot.
+    import json
+    import layout_qc
+    from scroll_board import FIGURE
+    scene_module = layout_qc._load_scene_module(ROOT / "lessiondesign" / "lesson-02-scenes.py")
+
+    class Opening(scene_module.ScrollBoard):
+        gap = None
+
+        def _figure(self, name):
+            group = super()._figure(name)
+            wanted = self.camera.frame.get_y() + (FIGURE["top"] + FIGURE["bottom"]) / 2
+            type(self).gap = abs(group.get_center()[1] - wanted)
+            return group
+
+    shot = {"id": "opening-test", "headline": "非负", "frames": 90,
+            "course_board": {"chapter": "Dirac 序列", "part": 4, "total": 7},
+            "visual": {"carry_rows": [], "rows": ["\\delta_k \\ge 0"], "scroll_start": 0,
+                       "figure": "dirac-properties"},
+            "cue_timing": [{"from": 0, "frames": 80}]}
+    import os
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        shot_path = Path(tmp) / "shot.json"
+        shot_path.write_text(json.dumps(shot), encoding="utf-8")
+        os.environ["LESSON_SHOT"] = str(shot_path)
+        try:
+            layout_qc._final_state(Opening())
+            check("scroll_board.figure_pinned_before_first_frame",
+                  Opening.gap is not None and Opening.gap < 1e-6, str(Opening.gap))
+        except Exception as error:  # noqa: BLE001 - reported as a failed check
+            check("scroll_board.figure_pinned_before_first_frame", False, str(error)[:120])
+
     for path, lesson in specs():
         try:
             validate(lesson)
@@ -309,6 +356,51 @@ def main():
     problems = check_boards(thin)
     check("boards.reject_animation_that_only_names_shots",
           any("only lists the shots" in problem for problem in problems))
+
+    # Hue is identity: a formula is cut so every known object can take its own
+    # colour, and the cuts change neither the text nor a LaTeX group.
+    from tokens import split_math
+    rows = [row for shot in lesson02["shots"] for row in (shot.get("visual") or {}).get("rows", [])]
+    roundtrip, focused = True, True
+    for row in rows:
+        tex = row["tex"] if isinstance(row, dict) else row
+        if tex.startswith("text:"):
+            continue
+        parts = [entry["part"] for entry in row.get("focus", [])] if isinstance(row, dict) else []
+        pieces = split_math(tex, parts)
+        roundtrip = roundtrip and "".join(text for text, _ in pieces) == tex
+        for part in parts:
+            run = any("".join(text for text, _ in pieces[start:]).startswith(part)
+                      for start in range(len(pieces)))
+            focused = focused and run
+    check("identity.cut_keeps_the_formula", roundtrip)
+    check("identity.focus_is_a_run_of_pieces", focused)
+    coloured = dict(split_math(r"|f(x) - (\delta_k * f)(x)| < \varepsilon"))
+    check("identity.colours_each_object",
+          coloured.get("f") == "#6fa8ff" and coloured.get("\\delta_k") == "#ff8570"
+          and coloured.get("\\varepsilon") == "#ffcf5c", str(coloured))
+    script = dict(split_math(r"B_\varepsilon(0)^c"))
+    check("identity.keeps_a_subscript_whole", "\\varepsilon" not in script, str(script))
+
+    # A scene file that writes its own sizes or colours leaves the type system.
+    import tempfile as _tempfile
+    literal = _copy.deepcopy(lesson02)
+    for shot in literal["shots"]:
+        shot["manim_module"] = "literal-scenes.py"
+    with _tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / "literal-scenes.py").write_text("x = Text('a', font_size=34, color=\"#ff0000\")\n", encoding="utf-8")
+        try:
+            validate(literal, folder)
+            check("validate.rejects_scene_literals", False, "a scene with literals passed")
+        except ValueError as error:
+            check("validate.rejects_scene_literals", "type system" in str(error), str(error)[:120])
+        (folder / "literal-scenes.py").write_text("x = formula('a')\n", encoding="utf-8")
+        try:
+            validate(literal, folder)
+            check("validate.accepts_a_clean_scene", True)
+        except ValueError as error:
+            check("validate.accepts_a_clean_scene", False, str(error)[:120])
 
     # Scaffold produces a valid, compiling lesson.
     from scaffold import create
