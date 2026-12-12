@@ -247,6 +247,36 @@ def main():
     except ValueError as error:
         check("validate.focus_rejects_late_at", "focus.at" in str(error), str(error))
 
+    # A proof step must be shown as a formula, not described in prose on the board.
+    prose = _copy.deepcopy(lesson02)
+    target = next(shot for shot in prose["shots"] if (shot.get("visual") or {}).get("rows"))
+    target["visual"]["rows"] = ["text:球内：函数值的差小于 ε，所以积分 ≤ ε"]
+    try:
+        validate(prose)
+        check("validate.rejects_prose_that_states_maths", False, "a prose proof step passed")
+    except ValueError as error:
+        check("validate.rejects_prose_that_states_maths", "states mathematics" in str(error), str(error))
+
+    # A scrolling board must continue the previous shot's board exactly.
+    broken = _copy.deepcopy(lesson02)
+    chain = next(shot for shot in broken["shots"]
+                 if len((shot.get("visual") or {}).get("carry_rows") or []) > 1)
+    chain["visual"]["carry_rows"] = chain["visual"]["carry_rows"][:-1]
+    chain["visual"]["scroll_start"] = len(chain["visual"]["carry_rows"])
+    try:
+        validate(broken)
+        check("validate.rejects_broken_carry_chain", False, "a stale carry chain passed")
+    except ValueError as error:
+        check("validate.rejects_broken_carry_chain", "carry_rows do not continue" in str(error), str(error))
+
+    # A board whose animation only names its shots has not been designed.
+    from board_plan import check_boards
+    thin = _copy.deepcopy(lesson02)
+    thin["boards"][0]["animation"] = "定格画板：第一步；定格画板：第二步"
+    problems = check_boards(thin)
+    check("boards.reject_animation_that_only_names_shots",
+          any("only lists the shots" in problem for problem in problems))
+
     # Scaffold produces a valid, compiling lesson.
     from scaffold import create
     with tempfile.TemporaryDirectory() as tmp:

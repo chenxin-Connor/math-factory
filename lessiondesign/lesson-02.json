@@ -96,14 +96,14 @@
     {
       "id": "b04",
       "chapter": "Dirac 序列的三条性质",
-      "layout": "rows",
-      "purpose": "三条性质放在同一块板上并列说明，逐条出现，最后合成「Dirac 序列」这个整体。",
+      "layout": "left-right",
+      "purpose": "三条性质放在同一块板上并列说明：左栏公式、右栏曲线，逐条出现并各自驱动图形变化，最后合成「Dirac 序列」这个整体。",
       "items": [
         "δ_k ≥ 0",
         "∫_{ℝⁿ} δ_k dx = 1",
         "∫_{B_ε^c} δ_k dx → 0 (k → ∞)"
       ],
-      "animation": "三行按口播逐条 Write；每条出现时右侧曲线同步变化（压扁、拉高、质量外移）；最后三行整体高亮并归纳为 Dirac 序列。",
+      "animation": "左栏按口播逐条写出三条性质，右栏固定一条曲线：讲非负时曲线为 k=1 的鼓包；讲积分为一时给鼓包下的区域着色；讲质量集中时画出固定的 ε 球，并让鼓包压扁、变高，直到支集落进球内。三条写完后整体高亮，归纳为 Dirac 序列。",
       "shots": [
         "p04-01",
         "p04-02",
@@ -133,7 +133,7 @@
       "id": "b06",
       "chapter": "定理的证明",
       "layout": "rows",
-      "purpose": "先固定容差和紧集",
+      "purpose": "整条证明在一块长板上连续推进：固定容差与紧集 → 一致连续 → 误差写成积分 → 三角不等式 → 按球拆开 → 球内估计 → 球外估计 → 取足够大的 k → 取上确界收尾。",
       "items": [
         "先固定容差和紧集",
         "紧集上自动一致连续",
@@ -142,7 +142,7 @@
         "把误差写成积分",
         "把 f(x) 并入积分"
       ],
-      "animation": "定格画板：先固定容差和紧集；定格画板：紧集上自动一致连续；定格画板：一致连续的含义；定格画板：换成卷积要用的形式；定格画板：把误差写成积分；定格画板：把 f(x) 并入积分；定格画板：三角不等式；定格画板：按球拆开；定格画板：球内的估计；定格画板：球外的估计；定格画板：取足够大的 k；定格画板：取上确界收尾；定格画板：证明讲完了",
+      "animation": "一块滚动长板，推导逐行下写，镜头随之上移。球内、球外两步在右栏配图：球外估计时显示 δ_k 的支集（半径 1/k）与固定的 B_{δ/2} 球，k 增大时支集缩进球内，对应球外积分消失。每一步之间多留半秒。",
       "shots": [
         "p06-01",
         "p06-02",
@@ -400,7 +400,7 @@
         "total": 7
       },
       "headline": "磨光子的定义",
-      "speech": "定义分两种情况。第一种情况，函数值由指数函数给出；第二种情况，函数值取零。一般情形里，指数里放的是一除以 x 的范数平方减一。范数小于一时，它是负指数；越靠近边界，这个指数函数就越小，正好光滑地贴到零函数上。为什么是负指数？因为范数小于一时，‖x‖² 减一是负数，指数取了负号，越靠近边界，这个指数函数就越小，正好光滑地接到零上，各阶导数也一起趋于零。",
+      "speech": "定义分两种情况。第一种情况，函数值由指数函数给出；第二种情况，函数值取零。一般情形里，指数里放的是一除以 x 的范数平方减一。为什么是负指数？因为范数小于一时，范数平方减一是负数，指数取了负号，越靠近边界，这个指数函数就越小，正好光滑地接到零上，各阶导数也一起趋于零。",
       "caption": "‖x‖<1 时用指数，其余取零",
       "pause_ms": 400,
       "visual": {
@@ -489,7 +489,7 @@
         "total": 7
       },
       "headline": "把鼓包压扁、拉高",
-      "speech": "这样的一列函数有一个专门的名字，叫 Dirac 序列，记成 δ_k。它还是那个磨光子，只是做了缩放：峰值按 k 放大，输入也按 k 缩放，于是我们考虑的球，半径恰好是 k 分之一。峰值按 k 放大，输入按 k 缩放，所以球的半径恰好是 k 分之一。",
+      "speech": "这样的一列函数有一个专门的名字，叫 Dirac 序列，记成 德尔塔 下标 k。它还是那个磨光子，只是做了缩放：峰值按 k 放大，输入按 k 缩放，于是我们考虑的球，半径恰好是 k 分之一。",
       "caption": "δ_k(x) = k^n η(kx)，球半径为 1/k",
       "pause_ms": 400,
       "visual": {
@@ -536,7 +536,7 @@
         "total": 7
       },
       "headline": "三条性质才是定义",
-      "speech": "不过，Dirac 序列真正的定义只有三条性质。这三条性质说到底是同一件事：质量不断向原点集中。这三条性质合起来说的是同一件事：质量不断向原点集中。",
+      "speech": "不过，Dirac 序列真正的定义只有三条性质。这三条性质说到底是同一件事：质量不断向原点集中。",
       "caption": "Dirac 序列（Dirac sequence）由三条性质（defining properties of a Dirac sequence）定义",
       "pause_ms": 350,
       "visual": {
@@ -558,16 +558,17 @@
         "part": 4,
         "total": 7
       },
-      "headline": "一：非负",
-      "speech": "第一条性质让一切变得简单：每个函数都非负。这一条在这里显然满足，而且它在我们处理积分里面的函数时会帮上忙。非负这一条，在我们处理积分里的绝对值时会帮上忙。",
-      "caption": "性质一：δ_k ≥ 0",
+      "headline": "非负性",
+      "speech": "第一条性质让一切变得简单：每个函数都非负。这一条在这里显然满足，而且它在我们处理积分里面的函数时会帮上忙。",
+      "caption": "性质一：δ_k ≥ 0（non-negativity）",
       "pause_ms": 250,
       "visual": {
         "carry_rows": [],
         "rows": [
           "\\delta_k \\geq 0"
         ],
-        "scroll_start": 0
+        "scroll_start": 0,
+        "figure": "dirac-properties"
       },
       "source": [
         253.0,
@@ -586,9 +587,9 @@
         "part": 4,
         "total": 7
       },
-      "headline": "二：积分为一",
-      "speech": "第二条性质说的是积分：把 δ_k 在整个 n 维空间上积分，结果应该是一，而且对每个 k 都成立。这一条这里也满足，不需要另证，因为磨光子已经满足它，这里只是积分里做了一次替换。这一条对每个 k 都成立，因为磨光子已经满足它，这里只是积分里做了一次变量替换。",
-      "caption": "性质二：∫ δ_k dx = 1（对每个 k）",
+      "headline": "积分为一",
+      "speech": "第二条性质说的是积分：把 δ_k 在整个 n 维空间上积分，结果应该是一，而且对每个 k 都成立。因为磨光子已经满足它，这里只是积分里做了一次变量替换。",
+      "caption": "性质二：∫ δ_k dx = 1（unit integral）",
       "pause_ms": 250,
       "visual": {
         "carry_rows": [
@@ -597,7 +598,8 @@
         "rows": [
           "\\int_{\\mathbb{R}^n} \\delta_k \\, dx = 1"
         ],
-        "scroll_start": 1
+        "scroll_start": 1,
+        "figure": "dirac-properties"
       },
       "source": [
         265.0,
@@ -616,9 +618,9 @@
         "part": 4,
         "total": 7
       },
-      "headline": "三：质量集中在原点",
-      "speech": "第三条最重要。它说的是：这个序列的一切，都发生在一个小小的 ε 球里。ε 球就是所有满足 y 的范数小于 ε 的点，也就是原点的一个小开邻域。更好的看法是看它的余集：把小球以外的部分拿去积分。图像已经告诉我们答案：k 足够大时，积分区域上函数恒为零，所以这个积分趋于零，而且与我们一开始取的 ε 无关。任何满足这三条性质的函数序列，我们都叫它 Dirac 序列。这里的积分都是 n 维积分；ε 球是原点的一个小开邻域。k 足够大时，积分区域上函数恒为零，所以极限是零，而且与我们一开始取的 ε 无关。任何满足这三条性质的函数序列，我们都叫它 Dirac 序列。",
-      "caption": "性质三：球外的质量趋于零，与 ε 无关",
+      "headline": "质量集中在原点",
+      "speech": "第三条最重要。它说的是：这个序列的一切，都发生在一个小小的 ε 球里。ε 球就是所有满足 y 的范数小于 ε 的点，也就是原点的一个小开邻域。更好的看法是看它的余集：把小球以外的部分拿去积分。图像已经告诉我们答案：k 足够大时，积分区域上函数恒为零，所以这个积分趋于零，而且与我们一开始取的 ε 无关。任何满足这三条性质的函数序列，我们都叫它 Dirac 序列。",
+      "caption": "性质三：球外质量趋于零（concentration at the origin）",
       "pause_ms": 400,
       "visual": {
         "carry_rows": [
@@ -629,7 +631,8 @@
           "B_\\varepsilon(0) = \\{ y : \\|y\\| < \\varepsilon \\}",
           "\\int_{B_\\varepsilon(0)^c} \\delta_k \\, dx \\xrightarrow{k \\to \\infty} 0"
         ],
-        "scroll_start": 2
+        "scroll_start": 2,
+        "figure": "dirac-properties"
       },
       "source": [
         288.0,
@@ -677,7 +680,7 @@
         "total": 7
       },
       "headline": "一致范数的记号",
-      "speech": "一致范数的记号写成带下标 ∞ 和 A 的范数：先对所有 A 里的 x 取函数值的绝对值，再取上确界。我们要估计的，是 f 减去 δ_k 与 f 的卷积。因为 δ_k 是无穷次可微的，这个卷积也是无穷次可微的——这正是我们造出来的逼近函数。这也说明，只要选这一列 Dirac 序列，卷积就是无穷次可微的。",
+      "speech": "一致范数的记号写成带下标 无穷 和 A 的范数：先对所有 A 里的 x 取函数值的绝对值，再取上确界。我们要估计的，是 f 减去 德尔塔 下标 k 与 f 的卷积。因为 德尔塔 下标 k 是无穷次可微的，这个卷积也是无穷次可微的，它就是我们造出来的逼近函数。",
       "caption": "‖h‖_{∞,A} = sup_{x∈A} |h(x)|；δ_k ∗ f 是 C^∞",
       "pause_ms": 400,
       "visual": {
@@ -701,7 +704,7 @@
         "total": 7
       },
       "headline": "逼近定理",
-      "speech": "逼近定理说的是：这个一致范数，当 k 趋于无穷时趋于零。也就是说，这一列函数在 A 上一致收敛到 f。请注意，这件事只有在把一切限制在紧集上时才成立。也就是说，这一列函数在 A 上一致收敛到 f。",
+      "speech": "逼近定理说的是：这个一致范数，当 k 趋于无穷时趋于零。也就是说，这一列函数在 A 上一致收敛到 f。请注意，这件事只有在把一切限制在紧集上时才成立。",
       "caption": "逼近定理（approximation of continuous functions by smooth functions）：‖f − δ_k ∗ f‖_{∞,A} → 0，仅在紧集（compact set）上",
       "pause_ms": 400,
       "visual": {
@@ -748,7 +751,7 @@
         "total": 7
       },
       "headline": "先固定容差和紧集",
-      "speech": "证明开始，先固定两样东西：一个任意的 ε，还有一个紧集 A。因为只看紧集，我们只需要处理一个有界集；f 连续，所以在 A 上它是有界的。只看紧集，所以我们只需要处理一个有界集；f 连续，因此在 A 上有界。",
+      "speech": "证明开始，先固定两样东西：一个任意的 伊普西龙，还有一个紧集 A。因为只看紧集，我们只需要处理一个有界集；f 连续，所以在 A 上它是有界的。",
       "caption": "先固定容差和紧集（compact set）",
       "pause_ms": 250,
       "visual": {
@@ -776,7 +779,7 @@
         "total": 7
       },
       "headline": "紧集上自动一致连续",
-      "speech": "把 f 限制在紧集上，它自动是一致连续的。这一点很关键：在连续的 ε-δ 定义里，我们可以选一个全局的 δ。更准确地说，对每个 ε，都能找到一个 δ，它对所有 x 都适用。这一步是整个证明的关键。如果只知道逐点连续，δ 会依赖 x，我们就没办法用一个统一的 δ 去控制整个积分。",
+      "speech": "把 f 限制在紧集上，它自动是一致连续的。在连续的 伊普西龙 减 德尔塔 定义里，我们可以选一个全局的 德尔塔。更准确地说，对每个 伊普西龙，都能找到一个 德尔塔，它对所有 x 都适用。如果只知道逐点连续，德尔塔 会依赖 x，我们就没办法用一个统一的 德尔塔 去控制整个积分。",
       "caption": "紧集（compact set）上自动一致连续（uniform continuity）",
       "pause_ms": 250,
       "visual": {
@@ -806,7 +809,7 @@
         "total": 7
       },
       "headline": "一致连续的含义",
-      "speech": "具体写出来就是：只要 x 与 x̃ 的距离，也就是它们之差的范数小于 δ，函数值的差就小于 ε。这就是一致连续的含义：δ 可以取得与点 x 无关。这也是我们后面能控制整个积分的原因。关键就在这里：δ 取得与点 x 无关。",
+      "speech": "具体写出来就是：只要 x 与 x 拔 的距离，也就是它们之差的范数小于 德尔塔，函数值的差就小于 伊普西龙。这就是一致连续的含义：德尔塔 可以取得与点 x 无关，这也是我们后面能控制整个积分的原因。",
       "caption": "一致连续（uniform continuity）的含义",
       "pause_ms": 250,
       "visual": {
@@ -856,7 +859,7 @@
         "total": 7
       },
       "headline": "换成卷积要用的形式",
-      "speech": "换句话说，现在能找到一个实数 δ，使得对 A 里的任意点 x，以及 δ 球里的任意 y，两个函数值的差都小于 ε。我们代进 f 的，一个是 x 减 y，另一个就是 x。这样两个点的距离小于 δ，输出自然小于 ε。之所以需要这个形式，是因为接下来要处理卷积。之所以需要这个形式，是因为卷积里出现的正是 x 减 y 与 x 这两个点。",
+      "speech": "现在能找到一个实数 德尔塔，使得对 A 里的任意点 x，以及 德尔塔 球里的任意 y，两个函数值的差都小于 伊普西龙。我们代进 f 的，一个是 x 减 y，另一个就是 x。之所以需要这个形式，是因为卷积里出现的正是 x 减 y 与 x 这两个点。",
       "caption": "换成卷积（convolution）要用的形式",
       "pause_ms": 250,
       "visual": {
@@ -960,7 +963,7 @@
         "total": 7
       },
       "headline": "把 f(x) 并入积分",
-      "speech": "接下来的想法，是把 f(x) 也并入积分里。这完全没有问题，因为我们可以人为地再引入一个积分：δ_k 的积分等于一，这里正好用到 Dirac 序列的第二条性质。把 f(x) 写进去，两个积分就可以合并成一个，被积函数变成 δ_k(y) 乘上 f(x) 减 f(x 减 y)。这一步正好用到 Dirac 序列的第二条性质。",
+      "speech": "接下来的想法，是把 f 括号 x 括号 也并入积分里。这完全没有问题，因为我们可以人为地再引入一个积分：德尔塔 下标 k 的积分等于一，这里正好用到 Dirac 序列的第二条性质。把 f 括号 x 括号 写进去，两个积分就可以合并成一个，被积函数变成 德尔塔 下标 k 括号 y 括号 乘上 f 括号 x 括号 减 f 括号 x 减 y 括号。",
       "caption": "把 f(x) 并入积分",
       "pause_ms": 250,
       "visual": {
@@ -1115,8 +1118,8 @@
         "total": 7
       },
       "headline": "球内的估计",
-      "speech": "球内这一半，我们已经有一个事实：函数值的差小于 ε。请注意，这个 δ 就是一致连续里选出来的那个 δ。再由 δ_k 的性质，整个球内积分小于等于 ε。",
-      "caption": "球内的估计",
+      "speech": "球内这一半，我们已经有一个事实：函数值的差小于 ε。请注意，这个 δ 就是一致连续里选出来的那个 δ。于是把 ε 提到积分号外面，剩下的积分不超过一，整个球内积分就小于等于 ε。",
+      "caption": "球内估计：∫_{B_{δ/2}} δ_k |f(x)−f(x−y)| dy ≤ ε",
       "pause_ms": 250,
       "visual": {
         "carry_rows": [
@@ -1131,7 +1134,26 @@
           "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots"
         ],
         "rows": [
-          "text:球内：函数值的差小于 ε，所以积分 ≤ ε"
+          {
+            "tex": "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy \\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy \\;\\le\\; \\varepsilon",
+            "focus": [
+              {
+                "at": 0.22,
+                "part": "\\bigl|f(x) - f(x-y)\\bigr|",
+                "why": "球内：一致连续给出这个差小于 ε"
+              },
+              {
+                "at": 0.58,
+                "part": "\\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy",
+                "why": "把 ε 提到积分外面"
+              },
+              {
+                "at": 0.86,
+                "part": "\\le\\; \\varepsilon",
+                "why": "积分不超过 1，所以整体小于 ε"
+              }
+            ]
+          }
         ],
         "scroll_start": 9
       },
@@ -1153,8 +1175,8 @@
         "total": 7
       },
       "headline": "球外的估计",
-      "speech": "于是只剩第二个积分。这里绝对值同样用三角不等式，原来的减号变成加号——这没关系，我们本来只要一个估计。到这里证明分成两种可能：如果对一般的 Dirac 序列证明，就必须假设 f 在整个 n 维空间上有界；如果用我们这个由磨光子给出的显式序列，就不需要任何有界性假设，因为整个积分会直接消失。这正是原稿在这里分开讨论的两种情形。",
-      "caption": "球外的估计",
+      "speech": "于是只剩第二个积分。这里绝对值同样用三角不等式，原来的减号变成加号——这没关系，我们本来只要一个估计。到这里证明分成两种可能：如果对一般的 Dirac 序列证明，就必须假设 f 在整个 n 维空间上有界；如果用我们这个由磨光子给出的显式序列，就不需要任何有界性假设。",
+      "caption": "球外估计：三角不等式；一般序列需 f 有界，显式序列支集进球",
       "pause_ms": 250,
       "visual": {
         "carry_rows": [
@@ -1167,13 +1189,32 @@
           "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|",
           "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy",
           "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots",
-          "text:球内：函数值的差小于 ε，所以积分 ≤ ε"
+          "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy \\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy \\;\\le\\; \\varepsilon"
         ],
         "rows": [
-          "text:球外：用三角不等式，减号变成加号",
-          "text:一般 Dirac 序列：需要 f 在整个 ℝⁿ 上有界"
+          "\\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy",
+          {
+            "tex": "\\le\\ \\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl(|f(x)| + |f(x-y)|\\bigr)\\, dy",
+            "focus": [
+              {
+                "at": 0.35,
+                "part": "\\delta_k(y)",
+                "why": "球外的权重：一般序列在这里不为零"
+              },
+              {
+                "at": 0.78,
+                "part": "|f(x)| + |f(x-y)|",
+                "why": "减号变成加号：我们只要一个估计"
+              }
+            ]
+          },
+          "text:一般 Dirac 序列：需要 f 在整个空间上有界",
+          "f \\in L^\\infty(\\mathbb{R}^n)",
+          "text:显式序列：支集是半径 1/k 的球",
+          "\\operatorname{supp} \\delta_k = \\overline{B_{1/k}(0)}"
         ],
-        "scroll_start": 10
+        "scroll_start": 10,
+        "figure": "support-shrinks"
       },
       "source": [
         714.0,
@@ -1194,8 +1235,8 @@
         "total": 7
       },
       "headline": "取足够大的 k",
-      "speech": "这正是我们要说明的：把 k 取得足够大，让 δ_k 的支集整个落在这个开球里面。更准确地说，存在一个指标 K，使得对所有大于 K 的 k，这个积分都等于零。这样，对某个指标之后的所有 k，球外的积分都等于零。",
-      "caption": "取足够大的 k",
+      "speech": "把 k 取得足够大，让 德尔塔 下标 k 的支集整个落在这个开球里面。更准确地说，存在一个指标 K，使得对所有大于 K 的 k，这个积分都等于零。注意这里不需要 f 有界：显式序列的支集只有 k 分之一那么大。",
+      "caption": "取足够大的 k：supp δ_k = B̄_{1/k} ⊂ B_{δ/2}，球外积分 = 0",
       "pause_ms": 250,
       "visual": {
         "carry_rows": [
@@ -1208,15 +1249,39 @@
           "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|",
           "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy",
           "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots",
-          "text:球内：函数值的差小于 ε，所以积分 ≤ ε",
-          "text:球外：用三角不等式，减号变成加号",
-          "text:一般 Dirac 序列：需要 f 在整个 ℝⁿ 上有界"
+          "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy \\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy \\;\\le\\; \\varepsilon",
+          "\\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy",
+          "\\le\\ \\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl(|f(x)| + |f(x-y)|\\bigr)\\, dy",
+          "text:一般 Dirac 序列：需要 f 在整个空间上有界",
+          "f \\in L^\\infty(\\mathbb{R}^n)",
+          "text:显式序列：支集是半径 1/k 的球",
+          "\\operatorname{supp} \\delta_k = \\overline{B_{1/k}(0)}"
         ],
         "rows": [
-          "text:显式序列：支集进球，积分直接为零",
-          "text:存在 K，使得 k > K 时球外积分为零"
+          {
+            "tex": "\\exists\\, K \\in \\mathbb{N}:\\ \\ \\forall k > K,\\ \\ \\operatorname{supp} \\delta_k \\subset B_{\\delta/2}(0)",
+            "focus": [
+              {
+                "at": 0.25,
+                "part": "\\exists\\, K \\in \\mathbb{N}",
+                "why": "存在一个指标 K"
+              },
+              {
+                "at": 0.58,
+                "part": "\\operatorname{supp} \\delta_k",
+                "why": "显式序列的支集是半径 1/k 的闭球"
+              },
+              {
+                "at": 0.86,
+                "part": "\\subset B_{\\delta/2}(0)",
+                "why": "k 足够大时它整个落进 δ/2 球"
+              }
+            ]
+          },
+          "\\Longrightarrow\\ \\ \\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl(|f(x)| + |f(x-y)|\\bigr)\\, dy \\;=\\; 0"
         ],
-        "scroll_start": 12
+        "scroll_start": 16,
+        "figure": "support-shrinks"
       },
       "source": [
         756.0,
@@ -1236,8 +1301,8 @@
         "total": 7
       },
       "headline": "取上确界收尾",
-      "speech": "于是整个一致范数小于等于 ε，收敛就成立了。最后把上确界移到等式左边，右边仍然是 ε，结论不变。把上确界移到左边，右边仍然是 ε，结论不变。",
-      "caption": "取上确界（supremum）收尾",
+      "speech": "于是整个一致范数小于等于 ε，收敛就成立了。最后把上确界移到等式左边，右边仍然是 ε，结论不变。",
+      "caption": "取上确界收尾：‖f − δ_k ∗ f‖_{∞,A} ≤ ε",
       "pause_ms": 250,
       "visual": {
         "carry_rows": [
@@ -1250,16 +1315,44 @@
           "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|",
           "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy",
           "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots",
-          "text:球内：函数值的差小于 ε，所以积分 ≤ ε",
-          "text:球外：用三角不等式，减号变成加号",
-          "text:一般 Dirac 序列：需要 f 在整个 ℝⁿ 上有界",
-          "text:显式序列：支集进球，积分直接为零",
-          "text:存在 K，使得 k > K 时球外积分为零"
+          "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy \\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy \\;\\le\\; \\varepsilon",
+          "\\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy",
+          "\\le\\ \\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl(|f(x)| + |f(x-y)|\\bigr)\\, dy",
+          "text:一般 Dirac 序列：需要 f 在整个空间上有界",
+          "f \\in L^\\infty(\\mathbb{R}^n)",
+          "text:显式序列：支集是半径 1/k 的球",
+          "\\operatorname{supp} \\delta_k = \\overline{B_{1/k}(0)}",
+          "\\exists\\, K \\in \\mathbb{N}:\\ \\ \\forall k > K,\\ \\ \\operatorname{supp} \\delta_k \\subset B_{\\delta/2}(0)",
+          "\\Longrightarrow\\ \\ \\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl(|f(x)| + |f(x-y)|\\bigr)\\, dy \\;=\\; 0"
         ],
         "rows": [
-          "\\| f - \\delta_k * f \\|_{\\infty,A} \\leq \\varepsilon"
+          {
+            "tex": "\\bigl|f(x) - (\\delta_k * f)(x)\\bigr| \\;\\le\\; \\varepsilon + 0 \\;=\\; \\varepsilon \\qquad \\forall x \\in A",
+            "focus": [
+              {
+                "at": 0.3,
+                "part": "\\le\\; \\varepsilon + 0",
+                "why": "球内不超过 ε，球外恰好是 0"
+              },
+              {
+                "at": 0.72,
+                "part": "\\forall x \\in A",
+                "why": "对 A 里每一个 x 都成立"
+              }
+            ]
+          },
+          {
+            "tex": "\\Longrightarrow\\ \\ \\| f - \\delta_k * f \\|_{\\infty,A} \\;=\\; \\sup_{x \\in A} \\bigl|f(x) - (\\delta_k*f)(x)\\bigr| \\;\\le\\; \\varepsilon",
+            "focus": [
+              {
+                "at": 0.45,
+                "part": "\\sup_{x \\in A}",
+                "why": "取上确界：把对所有 x 的估计收成一个数"
+              }
+            ]
+          }
         ],
-        "scroll_start": 14
+        "scroll_start": 18
       },
       "source": [
         772.0,
@@ -1293,15 +1386,20 @@
           "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\,\\bigl(f(x) - f(x-y)\\bigr)\\, dy \\right|",
           "\\leq \\int_{\\mathbb{R}^n} \\delta_k(y)\\,|f(x) - f(x-y)|\\, dy",
           "\\leq \\int_{B_{\\delta/2}(0)} \\cdots + \\int_{B_{\\delta/2}(0)^c} \\cdots",
-          "text:球内：函数值的差小于 ε，所以积分 ≤ ε",
-          "text:球外：用三角不等式，减号变成加号",
-          "text:一般 Dirac 序列：需要 f 在整个 ℝⁿ 上有界",
-          "text:显式序列：支集进球，积分直接为零",
-          "text:存在 K，使得 k > K 时球外积分为零",
-          "\\| f - \\delta_k * f \\|_{\\infty,A} \\leq \\varepsilon"
+          "\\int_{B_{\\delta/2}(0)} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy \\;\\le\\; \\varepsilon \\int_{B_{\\delta/2}(0)} \\delta_k(y)\\, dy \\;\\le\\; \\varepsilon",
+          "\\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl|f(x) - f(x-y)\\bigr|\\, dy",
+          "\\le\\ \\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl(|f(x)| + |f(x-y)|\\bigr)\\, dy",
+          "text:一般 Dirac 序列：需要 f 在整个空间上有界",
+          "f \\in L^\\infty(\\mathbb{R}^n)",
+          "text:显式序列：支集是半径 1/k 的球",
+          "\\operatorname{supp} \\delta_k = \\overline{B_{1/k}(0)}",
+          "\\exists\\, K \\in \\mathbb{N}:\\ \\ \\forall k > K,\\ \\ \\operatorname{supp} \\delta_k \\subset B_{\\delta/2}(0)",
+          "\\Longrightarrow\\ \\ \\int_{B_{\\delta/2}(0)^c} \\delta_k(y)\\,\\bigl(|f(x)| + |f(x-y)|\\bigr)\\, dy \\;=\\; 0",
+          "\\bigl|f(x) - (\\delta_k * f)(x)\\bigr| \\;\\le\\; \\varepsilon + 0 \\;=\\; \\varepsilon \\qquad \\forall x \\in A",
+          "\\Longrightarrow\\ \\ \\| f - \\delta_k * f \\|_{\\infty,A} \\;=\\; \\sup_{x \\in A} \\bigl|f(x) - (\\delta_k*f)(x)\\bigr| \\;\\le\\; \\varepsilon"
         ],
         "rows": [],
-        "scroll_start": 15
+        "scroll_start": 20
       },
       "source": [
         795.0,

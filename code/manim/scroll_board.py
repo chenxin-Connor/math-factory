@@ -13,6 +13,7 @@ Shot contract (the pipeline passes the shot as LESSON_SHOT):
     "manim_full_frame": true,
     "visual": {
         "carry_rows": ["ε > 0", "A 紧"],         # already written when this shot starts
+        "figure": "dirac-properties",           # optional pinned picture (right column)
         "rows": [                                # written during this shot, in speech order
             "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\, f(x-y)\\, dy \\right|",
             {"tex": "\\leq \\int \\delta_k(y) |f(x)-f(x-y)| dy",
@@ -91,13 +92,19 @@ def row_plan(speech: float, fresh: int):
     return [(FIRST_LINE + stride * offset, pace) for offset in range(fresh)]
 
 
-def _row(source, size: int | None = None):
+TEXT_WIDTH = 10.8
+FIGURE = {"x": 3.55, "width": 5.3, "top": 1.95, "bottom": -2.95}
+
+
+def _row(source, width: float = TEXT_WIDTH):
     """One board row, kept inside the frame: a long line is scaled, never clipped.
 
     ``source`` is either a LaTeX string or ``{"tex": ..., "focus": [{"part": ...}]}``.
     The focus parts are isolated so Manim keeps them as separate submobjects
     and the scene can light one up while the narration is on it. Returns the
     mobject and the focus list (empty for a plain string).
+
+    ``width`` is the text column: narrower when the shot pins a figure beside it.
     """
     focus = []
     if isinstance(source, dict):
@@ -109,7 +116,8 @@ def _row(source, size: int | None = None):
     else:
         parts = [entry.get("part", "") for entry in focus if entry.get("part")]
         row = MathTex(source, substrings_to_isolate=parts or None, **style("formula"))
-    return fit(row, 10.8), focus
+    return fit(row, width), focus
+
 
 
 class ScrollBoard(MovingCameraScene):
@@ -128,18 +136,30 @@ class ScrollBoard(MovingCameraScene):
         visual = self.shot.get("visual", {})
         carried = list(visual.get("carry_rows", []))
         fresh = list(visual.get("rows", []))
-        built = [_row(source) for source in carried + fresh]
+        figure_name = visual.get("figure")
+        # The text column keeps to the left so a pinned picture has its own space
+        # on the right; rows never run under it.
+        text_width = 6.3 if figure_name else TEXT_WIDTH
+        built = [_row(source, text_width) for source in carried + fresh]
         self.rows = [mobject for mobject, _ in built]
         self.focus = [entries for _, entries in built]
         self.new_from = len(carried)
         self.camera.background_color = PAPER
+        left = -config.frame_width / 2 + HEADER["inset"] if figure_name else 0
         for index, row in enumerate(self.rows):
-            row.move_to(UP * self.row_y(index))
+            if figure_name:
+                row.move_to([left, self.row_y(index), 0], aligned_edge=LEFT)
+            else:
+                row.move_to(UP * self.row_y(index))
         # The board surface goes on first: anything added later (rows, header) draws
         # above it. Adding it after the carried rows hid them behind an opaque panel,
         # which is why only the line being written stayed visible.
         self.camera.frame.set_y(self.row_y(visual.get("scroll_start", self.new_from)) + self.LEAD)
         self.add(self._backdrop())
+        self.figure = None
+        if figure_name:
+            self.figure = self._figure(figure_name)
+            self.add(self.figure)
         self.add(*self.rows[: self.new_from])  # the board already looks like the last shot
         for row in self.rows:
             # Rows that scroll past the top edge fade instead of being cut in half:
@@ -169,6 +189,13 @@ class ScrollBoard(MovingCameraScene):
                 self.wait_until(start)
                 self.play(Write(self.rows[index]), run_time=WRITE * pace)
                 self.wait(HOLD * pace)
+                # A shot with a pinned figure may change it as each row lands, so
+                # the picture tells the same step the narration just wrote.
+                if self.figure is not None:
+                    # The beat is the row's place on the whole board (carried rows
+                    # included), so a figure's state continues across shots instead
+                    # of restarting the same change on every cut.
+                    self.figure_beat(index + 1)
                 self._play_focus(index, start + WRITE * pace + HOLD * pace,
                                  self._next_start(index, plan, speech))
             if plan:
@@ -190,6 +217,42 @@ class ScrollBoard(MovingCameraScene):
             self.play(self.camera.frame.animate.shift(DOWN * 0.22), run_time=0.8)
             self.play(Create(box), run_time=0.5)
             self.wait(0.4)
+
+    # ── the pinned figure: a picture that shares the board with the proof ──
+    def figure_beat(self, beat):
+        """Change the pinned figure for row ``beat`` (1 = the first fresh row).
+
+        The base scene does nothing; a lesson overrides it to animate the
+        picture in step with the argument, e.g. to squeeze the bump when the
+        narration reaches the third property.
+        """
+        return None
+
+    def build_figure(self, name):
+        """Draw the picture named by ``visual.figure``.
+
+        A lesson overrides this to return a VGroup placed inside ``FIGURE``.
+        Returning nothing leaves the right column empty, which the layout gate
+        would report as a shot with no content, so a lesson that names a figure
+        must draw one.
+        """
+        return None
+
+    def _figure(self, name):
+        group = self.build_figure(name)
+        if group is None:
+            raise ValueError(f"visual.figure {name!r} drew nothing; "
+                             "implement build_figure in the lesson scene")
+        box = FIGURE
+        group.move_to([box["x"], (box["top"] + box["bottom"]) / 2, 0])
+        if group.width > box["width"]:
+            group.scale_to_fit_width(box["width"])
+        # The figure is pinned to the camera like the header: it is the same
+        # picture while the argument scrolls past it on the left.
+        group.add_updater(lambda mob: mob.move_to(
+            [box["x"], self.camera.frame.get_y() + (box["top"] + box["bottom"]) / 2, 0]))
+        group.set_z_index(2)
+        return group
 
     # ── pointing: light up the part the narration is on ────────────────
     def _next_start(self, index, plan, speech):

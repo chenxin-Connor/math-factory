@@ -16,9 +16,6 @@ _sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "code" / "manim
 from scroll_board import ScrollBoard as _ScrollBoard
 
 
-class ScrollBoard(_ScrollBoard):
-    """Declared here so Manim lists it as one of this lesson's scenes."""
-
 from manim import (
     Arrow, Axes, Create, DashedLine, Dot, DOWN, FadeIn, FadeOut, GrowArrow, LEFT, Line,
     MathTex, Polygon, RIGHT, Transform, RoundedRectangle, Scene, SurroundingRectangle, Text, ThreeDAxes,
@@ -29,6 +26,126 @@ from tokens import (
     BLUE, CORAL, CJK, FIELD, GOLD, HEADER, INK, LINE, MINT, MUTED, PANEL, PAPER, RULE,
     MATH as _MATH, fit, header, style,
 )
+
+class ScrollBoard(_ScrollBoard):
+    """The lesson's scrolling board, with the figures this lesson pins beside it.
+
+    ``visual.figure`` in a shot names one of the ``figure_*`` builders below; the
+    picture sits in the right column and stays put while the argument scrolls on
+    the left, so a property and the curve it describes are on screen together.
+    """
+
+    # ── the pinned figures ───────────────────────────────────────────────
+    def build_figure(self, name):
+        builder = getattr(self, "figure_" + name.replace("-", "_"), None)
+        return builder() if builder else None
+
+    def _figure_axes(self, y_max=1.0, x_len=5.2, y_len=3.6):
+        return Axes(x_range=[-1.6, 1.6, 0.5], y_range=[0, y_max, 0.5],
+                    x_length=x_len, y_length=y_len, tips=False,
+                    axis_config={"color": LINE, "stroke_width": 2, "include_ticks": True,
+                                 "tick_size": 0.05})
+
+    def _figure_curve(self, axes, k=1.0, color=MINT, width=3.6):
+        from manim import VMobject
+        xs = np.linspace(-1.6, 1.6, 600)
+        pts = [axes.c2p(x, k * eta_1d(k * x)) for x in xs]
+        curve = VMobject(color=color, stroke_width=width)
+        curve.set_points_smoothly(pts)
+        return curve
+
+    def _figure_tag(self, tex, color=MUTED, role="formula_tag"):
+        return formula(tex, role=role, color=color)
+
+    def figure_dirac_properties(self):
+        """δ_k ≥ 0, ∫δ_k = 1 and the mass outside a fixed ball vanishing.
+
+        One picture for the three properties: the same bump is shaded for the
+        integral, then squeezed so its support sits inside a fixed ε-ball. The
+        scene animates it row by row (see ``figure_beat``), so each property is
+        spoken while its own change happens on the right.
+        """
+        axes = self._figure_axes(y_max=1.05, y_len=2.35)
+        group = VGroup(axes)
+        group.axes = axes
+        group.curve = self._figure_curve(axes, 1.0, MINT)
+        group.add(group.curve)
+        tag = self._figure_tag(r"k = 1", MINT).next_to(axes.c2p(0, 0), DOWN, buff=0.18)
+        group.tag = tag
+        group.add(tag)
+        return group
+
+    def figure_support_shrinks(self):
+        """The support of δ_k is a ball of radius 1/k; it swallows into B_{δ/2}.
+
+        Drawn for the two cases of the outside estimate: a general Dirac
+        sequence needs f bounded, while the explicit one has supp δ_k = B̄_{1/k},
+        which for large k sits inside the ball the proof fixes.
+        """
+        # The peak of k·η(kx) is k/e, so the axis is sized for the largest k the
+        # figure reaches (k = 6 here): the curve then never leaves the frame.
+        axes = self._figure_axes(y_max=2.4, y_len=3.4)
+        group = VGroup(axes)
+        group.axes = axes
+        group.curve = self._figure_curve(axes, 1.0, CORAL)
+        group.add(group.curve)
+        # the fixed ball B_{δ/2}, drawn as a bracket under the axis
+        half = 0.62
+        ball = Line(axes.c2p(-half, 0), axes.c2p(half, 0), color=BLUE, stroke_width=5)
+        ball_tag = self._figure_tag(r"B_{\delta/2}", BLUE).next_to(ball, DOWN, buff=0.16)
+        group.add(ball, ball_tag)
+        group.ball = VGroup(ball, ball_tag)
+        tag = self._figure_tag(r"k = 1", CORAL).next_to(axes.c2p(0, 0), DOWN, buff=0.62)
+        group.tag = tag
+        group.add(tag)
+        return group
+
+    def figure_beat(self, beat):
+        """Change the pinned figure when the narration reaches a property.
+
+        Called from ``ScrollBoard`` between rows, with the row index, so the
+        picture and the spoken property change together.
+        """
+        figure = getattr(self, "figure", None)
+        if figure is None or not hasattr(figure, "axes"):
+            return
+        axes, curve, tag = figure.axes, figure.curve, figure.tag
+
+        if hasattr(figure, "ball") and not hasattr(figure, "area"):
+            # figure_support_shrinks: squeeze the bump until its support sits
+            # inside the fixed B_{δ/2} bracket drawn under the axis.
+            # p06-10 introduces the two cases (rows 11-16): the bump stays at k=1
+            # while the estimate is set up. p06-11 is where k is taken large
+            # (rows 13-14 there), so the squeeze belongs to that shot.
+            k = 3.0 if beat in (13, 14) else (6.0 if beat >= 15 else 1.0)
+            if k == 1.0:
+                return
+            target = self._figure_curve(axes, k, CORAL)
+            new_tag = self._figure_tag(rf"k = {int(k)}", CORAL).next_to(
+                axes.c2p(0, 0), DOWN, buff=0.62)
+            self.play(Transform(curve, target), Transform(tag, new_tag), run_time=0.9)
+            return
+
+        if beat <= 1:
+            # First property (δ_k ≥ 0): the bump is already on screen, nothing to change.
+            return
+        if beat == 2:      # ∫ δ_k = 1: the area under the bump is exactly one
+            area = area_under(axes, lambda x: eta_1d(x), -1, 1, GOLD, 0.26)
+            self.play(FadeIn(area), run_time=0.7)
+            figure.area = area
+        elif beat == 3:    # mass concentrates at the origin as k grows
+            if hasattr(figure, "area"):
+                self.play(FadeOut(figure.area), run_time=0.4)
+            half = 0.62
+            ball = Line(axes.c2p(-half, 0), axes.c2p(half, 0), color=BLUE, stroke_width=5)
+            ball_tag = self._figure_tag(r"B_{\varepsilon}", BLUE).next_to(ball, DOWN, buff=0.16)
+            self.play(Create(ball), FadeIn(ball_tag), run_time=0.5)
+            target = self._figure_curve(axes, 4.0, CORAL)
+            new_tag = self._figure_tag(r"k \to \infty", CORAL).next_to(
+                axes.c2p(0, 0), DOWN, buff=0.18)
+            self.play(Transform(curve, target), Transform(tag, new_tag), run_time=1.0)
+            figure.ball = VGroup(ball, ball_tag)
+
 
 _CJK = CJK
 

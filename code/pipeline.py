@@ -165,6 +165,8 @@ def validate(lesson):
         for field in ("question", "answer"):
             required_text(check, field)
     used = set()
+    previous_board = None
+    previous_chapter = None
     for shot in lesson["shots"]:
         for field in ("id", "headline", "speech", "caption"):
             required_text(shot, field)
@@ -189,6 +191,15 @@ def validate(lesson):
                 for position, row in enumerate(visual.get(field) or []):
                     label = f"{name}.{field}[{position}]"
                     if isinstance(row, str):
+                        # A proof step told in prose ("球内：函数值的差小于 ε，所以积分 ≤ ε")
+                        # describes the mathematics instead of showing it. Such a row
+                        # belongs in `speech`; the board carries the formula.
+                        if field == "rows" and row.startswith("text:") and re.search(
+                                r"[≤≥<>=→∈∑∫]|所以|因此|小于|大于|等于|趋于|不超过", row[5:]):
+                            raise ValueError(
+                                f"{label}: a text row that states mathematics ({row[5:38]}…). "
+                                "Write the formula in LaTeX and keep the explanation in `speech`; "
+                                "the board shows the mathematics, it does not describe it.")
                         continue
                     if not isinstance(row, dict) or not isinstance(row.get("tex"), str) or not row["tex"].strip():
                         raise ValueError(f"{label}: a row is a LaTeX string or {{\"tex\": …, \"focus\": […]}}.")
@@ -202,6 +213,26 @@ def validate(lesson):
                             raise ValueError(f"{label}.focus.at: a fraction of the row's narration, 0 to 1.")
                         if not isinstance(part, str) or not part or part not in row["tex"]:
                             raise ValueError(f"{label}.focus.part: must be a substring of the row's own tex.")
+        chapter = (shot.get("course_board") or {}).get("chapter")
+        if chapter != previous_chapter:
+            previous_board = None   # a new chapter starts from an empty board
+        previous_chapter = chapter
+        # A scrolling board continues from shot to shot: what a shot carries must be
+        # exactly what the previous shot left on the board. A stale carry chain makes
+        # the board jump at the cut, which is the defect the scroll board exists to fix.
+        if isinstance(visual, dict) and (visual.get("rows") or visual.get("carry_rows")):
+            board_rows = [row["tex"] if isinstance(row, dict) else row
+                          for row in (visual.get("carry_rows") or []) + (visual.get("rows") or [])]
+            if previous_board is not None and (visual.get("carry_rows") or previous_board):
+                carried = [row["tex"] if isinstance(row, dict) else row
+                           for row in visual.get("carry_rows") or []]
+                if carried != previous_board:
+                    raise ValueError(
+                        f"{name}: carry_rows do not continue the previous shot's board "
+                        f"({len(carried)} carried, {len(previous_board)} expected). "
+                        "Rebuild the carry chain: each shot carries exactly what the "
+                        "previous one wrote.")
+            previous_board = board_rows
         if shot["renderer"] == "manim":
             if shot.get("manim_scene"):
                 required_text(shot, "manim_module")

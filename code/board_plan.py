@@ -98,6 +98,20 @@ def check_boards(lesson: dict) -> list[str]:
                 problems.append(f"{where}: {field} must be nonempty text.")
         if board.get("layout") not in LAYOUTS:
             problems.append(f"{where}: layout must be one of {', '.join(LAYOUTS)}.")
+        # An animation that only names the shots ("定格画板：A；定格画板：B") describes
+        # nothing: it is what a plan looks like when nobody designed the picture.
+        # The board must say what moves and how, or the lesson reads as a slide deck.
+        animation = board.get("animation", "")
+        # A scaffold's placeholder (【…】) is an instruction to the editor, not a
+        # plan; validation of the scaffold must pass, so it is left alone here.
+        beats = [part.strip() for part in re.split("[；;]", animation) if part.strip()]
+        placeholder = animation.strip().startswith("【") and animation.strip().endswith("】")
+        if beats and not placeholder and all(
+                re.match(r"^(定格画板|静态|无动画|none)\s*[:：]", beat, re.I) for beat in beats):
+            problems.append(
+                f"{where}: animation only lists the shots ({beats[0][:24]}…). Say what the "
+                "board shows and how it changes — which object moves, transforms or "
+                "gets highlighted, and on which spoken beat.")
         items = board.get("items")
         if not isinstance(items, list) or not items or any(
                 not isinstance(item, str) or not item.strip() for item in items):
