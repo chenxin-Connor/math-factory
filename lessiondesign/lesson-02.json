@@ -57,9 +57,9 @@
       "layout": "left-right",
       "purpose": "讲清这个定理的来历：问题为何提出、何时由谁解决、现在是什么地位，由此引出本课。",
       "items": [
-        "1885 年：魏尔斯特拉斯的多项式逼近",
-        "1927 年：狄拉克 δ 函数",
-        "1934 至 1944 年：磨光子与分布理论",
+        "1885年：魏尔斯特拉斯的多项式逼近",
+        "1927年：狄拉克 δ 函数",
+        "1934年至1944年：磨光子与分布理论",
         "现状与本课的定理"
       ],
       "animation": "左侧时间轴随讲解逐句点亮年份，之前的行留在板上；右侧的图形、公式和说明随每一句原地变换，最后一句落到本课要证的结论。",
@@ -505,7 +505,7 @@
             "formula": "\\langle\\,\\delta,\\ \\varphi\\,\\rangle=\\varphi(0)",
             "note": [
               "分布理论让 δ 有了严格的定义",
-              "1950 年获菲尔兹奖"
+              "1950年获菲尔兹奖"
             ]
           },
           {
@@ -1844,7 +1844,7 @@
       },
       {
         "id": "schwartz-1982",
-        "title": "Schwartz, L. (1982). Historical roots and basic notions in the theory of distributions. 讲述他自1944 年起建立分布理论的经过。",
+        "title": "Schwartz, L. (1982). Historical roots and basic notions in the theory of distributions. 讲述他自1944年起建立分布理论的经过。",
         "url": "http://sites.mathdoc.fr/OCLS/pdf/OCLS_1982__63__11_0.pdf"
       },
       {

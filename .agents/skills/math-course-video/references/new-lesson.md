@@ -76,7 +76,7 @@ setsid nohup .conda-env/bin/python code/pipeline.py course \
 1. **查证**：围绕本课的问题，查清四件事——它因什么而被提出、最早由谁在哪一年解决、做法后来经过哪些人发展（命名、推广、严格化）、今天在哪些领域是常用工具。优先用原始文献、期刊页面、数学史综述；百科只用于核对年份，并和一份一手或学术来源一起引用。每一条说法都要能指到一份文献的链接。
 2. **核对数学**：读一遍所引文献对定理的陈述，确认年份、人物归属和本课定理的关系。与本课定理相近而不同的著名定理（例如本课的「用 C^∞ 函数一致逼近」和「魏尔斯特拉斯多项式逼近」），在历史里会自然出现，必须写明两者的区别，并按 terminology.md 的做法只在这一章放行它。
 3. **规划板面**：历史用一块板（`layout: left-right`，`boards[0]`，镜头 `p00-01`）。在镜头的 `visual.timeline` 里给每句口播各写一项：`label`（时间轴上的一行，年份加人名）、`stage`（图形，取 `code/manim/history.py` 的 `STAGES` 已有的一种，或在本课场景的 `history_stages` 里新画）、`formula`（这一句对应的 LaTeX）、`note`（至多三行说明）。
-4. **写文案**：8 句左右，每句说一件事，年份一律写阿拉伯数字（台词、字幕、板面、文献题名都是「1950 年」这种写法，不写「一九五零年」）；配音由 `spoken_math` 按位读成「一九五零年」，不要为了迁就 TTS 把台词写成汉字数字。每句在 cue 上标 `history: {year, sources}`，现状那一句 `year: null`。在 spec 顶层写 `history`（`chapter`、`note`、`sources[]`，每条有 `id / year / title / url`），在 `terms.entries` 里登记出现的术语、人名、奖项并给英文名，在 `knowledge.extra_chapters` 里登记这一章。
+4. **写文案**：8 句左右，每句说一件事，年份一律写阿拉伯数字（台词、字幕、板面、文献题名都是「1950年」这种写法，不写「一九五零年」）；配音由 `spoken_math` 按位读成「一九五零年」，不要为了迁就 TTS 把台词写成汉字数字。每句在 cue 上标 `history: {year, sources}`，现状那一句 `year: null`。在 spec 顶层写 `history`（`chapter`、`note`、`sources[]`，每条有 `id / year / title / url`），在 `terms.entries` 里登记出现的术语、人名、奖项并给英文名，在 `knowledge.extra_chapters` 里登记这一章。
 5. **过门禁**：`python code/history_qc.py lessiondesign/<lesson>.json`、`term_qc.py`、`speech_qc.py` 都要通过再构建。
 
 ## 4. 教学稿怎么写
