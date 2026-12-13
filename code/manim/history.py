@@ -284,8 +284,10 @@ def history_board(scene):
                 # The spike leaves and the arrow that stands for its limit
                 # takes its place inside the picture, so the next sentence
                 # clears both together.
+                # The arrow stays in the scene (GrowArrow put it there) until the
+                # next sentence fades the whole picture out; taking it out of
+                # the scene here would leave the picture empty.
                 scene.play(FadeOut(picture[0]), GrowArrow(beat[1]), run_time=0.8)
-                scene.remove(beat[1])
                 picture.remove(picture[0])
                 picture.add(beat[1])
             elif kind == "replace":
