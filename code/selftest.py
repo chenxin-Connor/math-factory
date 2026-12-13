@@ -248,6 +248,10 @@ def main():
           for item in history_check(uncited, lesson_id="lesson-02")["problems"]))
     timed = {"fps": 30, "frames": 30000, "history_frames": 3000}
     check("history.length_is_not_held_against_the_source", _duration_ok(timed, [900, 990]))
+    check("history.is_one_to_three_minutes",
+          history_check(lesson02, lesson_id="lesson-02", timeline={"history_frames": 59 * 30})["status"] == "failed"
+          and history_check(lesson02, lesson_id="lesson-02", timeline={"history_frames": 181 * 30})["status"] == "failed"
+          and history_check(lesson02, lesson_id="lesson-02", timeline={"history_frames": 180 * 30})["status"] == "passed")
     check("history.lesson_proper_is_still_measured", not _duration_ok({**timed, "history_frames": 0}, [900, 990]))
     misplaced = copy.deepcopy(lesson02)
     misplaced["shots"].append(misplaced["shots"].pop(0))

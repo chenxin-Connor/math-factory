@@ -162,8 +162,8 @@ evidence, not a formality.
    answers its opening question at the end. See
    [references/design-principles.md §2.6](references/design-principles.md#26-片头与片尾).
 12. **Every lesson opens with the history of its question.** Before the first
-    word of the lesson's own content, one chapter named 历史背景 tells where the
-    question came from: why it was posed and when, who solved it and how the
+    word of the lesson's own content, one chapter named 历史背景 (added to every
+    course) tells where the question came from: why it was posed and when, who solved it and how the
     solution developed, and what the state of the subject is today — and from
     there leads into the lesson. It sits after the title card and before the
     first chapter of the source (引子), on a single board: a timeline on the left
@@ -183,7 +183,14 @@ evidence, not a formality.
       state and the lead into the lesson) has `year: null`. `history.sources`
       lists each cited work with its title and a URL; the workbench shows the
       list under the board.
-    - The chapter runs 45 to 150 seconds.
+    - The chapter runs one to three minutes (60–180 s). It is the only part of
+      a lesson that is allowed to make the video longer than its source, and
+      the course owner has accepted that every lesson is longer by this much.
+      It covers three things and stays on them: the history of the problem
+      (why and when it arose), how it developed (who solved it and how the
+      solution took shape) and the present state; it does not turn into a
+      general biography or a second lecture. A lesson is never compressed to
+      make room for it.
     - The mathematics must be right and must not be confused with the lesson's
       theorem. A famous theorem that is close to but different from the lesson's
       (魏尔斯特拉斯多项式逼近 for lesson-02) may be named here and nowhere else;

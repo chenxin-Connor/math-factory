@@ -40,7 +40,11 @@ from pathlib import Path
 
 HISTORY_CHAPTER = "历史背景"
 LEGACY_WITHOUT_HISTORY = frozenset({"lesson-01", "lesson-01-v2", "lesson"})
-MIN_SECONDS, MAX_SECONDS = 45.0, 150.0
+# The course owner's range for the history chapter (2026-12-13): one to three
+# minutes. The chapter is an addition, so a lesson with it runs longer than its
+# source; that is expected and the lesson's own content is never compressed to
+# make room for it.
+MIN_SECONDS, MAX_SECONDS = 60.0, 180.0
 MIN_DISTINCT_YEARS = 3
 CHARS_PER_SECOND = 4.0     # only used before a measured timeline exists
 RULES = ["declared", "position", "evidence", "order", "sources", "length"]
