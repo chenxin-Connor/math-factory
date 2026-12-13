@@ -52,7 +52,7 @@ python code/speech_qc.py lessiondesign/lesson-02.json
 ## 二、指着讲：focus
 
 观众对着一整行公式时，常常不知道老师在说哪一个符号。`ScrollBoard` 的行
-支持 `focus`：讲到哪一项，哪一项变金色，同一行其余部分压暗到 35%。
+支持 `focus`：讲到哪一项，只有哪一项变金色，同一行其余部分保持原色和原有亮度，不压暗。
 
 ```json
 {"tex": "= \\left| \\int_{\\mathbb{R}^n} \\delta_k(y)\\, f(x-y)\\, dy \\right|",

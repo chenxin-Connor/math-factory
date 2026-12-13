@@ -34,8 +34,8 @@ visible in a contact sheet:
    and `opens_blank` rejects a shot that still shows an empty board half a
    second after it cuts in.
 4. **The narration points at the mathematics.** When a sentence is about one
-   term of a formula, that term is lit while it is spoken about; the rest of the
-   line dims. See [references/visual-continuity.md](references/visual-continuity.md#指着讲focus).
+   term of a formula, that term alone turns gold while it is spoken about; the
+   rest of the line keeps its colour and brightness. See [references/visual-continuity.md](references/visual-continuity.md#指着讲focus).
 5. **The TTS never sees raw notation.** `code/spoken_math.py` rewrites the
    notation into how a teacher says it before synthesis, and the build stops on a
    symbol it cannot read. See [references/narration.md](references/narration.md).
@@ -108,7 +108,11 @@ evidence, not a formality.
    (`ScrollBoard`), carrying the earlier rows into the next shot. Rows appear
    one at a time, each while its sentence is spoken, written slowly enough to
    read. Rows already written stay on the board above the new line and scroll
-   up as the argument grows; a shot never shows only its current line. Every
+   up as the argument grows; a shot never shows only its current line. A page is
+   written from the top down like a sheet of paper: the first row sits just under
+   the header, and the camera moves only when the next row would fall off the
+   page. A board never opens with its first row low in the frame and empty space
+   above it. Every
    row is written and scrolled inside its own shot, and the cut lands on the
    same view, so the board never jumps. Only a change of chapter or object clears the screen, with a transition. See
    [references/visual-continuity.md](references/visual-continuity.md).

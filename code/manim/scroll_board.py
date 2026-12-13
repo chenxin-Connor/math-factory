@@ -25,10 +25,10 @@ Shot contract (the pipeline passes the shot as LESSON_SHOT):
 
 A row with ``focus`` points at the part the narration is on. Each entry names a
 substring of the row's own LaTeX (``part``) and the moment in the shot's
-narration (``at``, a fraction from 0 to 1). At that moment the part turns gold
-and the rest of the line dims to 35%, so the viewer sees which symbol is being
-spoken about; the next entry moves the highlight, and the end of the last one
-restores the line. The substring must be part of the row's LaTeX — a focus that
+narration (``at``, a fraction from 0 to 1). At that moment the part alone turns
+gold, so the viewer sees which symbol is being spoken about; the rest of the
+line keeps its colour and brightness. The next entry moves the highlight, and
+the end of the last one restores the line. The substring must be part of the row's LaTeX — a focus that
 matches nothing is a mistake in the lesson, and the layout gate reports it.
 
 Row strings are LaTeX by default; prefix plain Chinese with "text:".
@@ -52,14 +52,14 @@ from manim import (
 
 try:  # the pipeline adds code/manim to sys.path; a direct manim run may not
     from tokens import (  # noqa: F401
-        CJK as _CJK, DIMMED, GOLD, HEADER, INK, LINE, MINT, MUTED, PAPER, RULE, CONTENT, fit, header, math as _math, style,
+        CJK as _CJK, GOLD, HEADER, INK, LINE, MINT, MUTED, PAPER, RULE, CONTENT, fit, header, math as _math, style,
     )
 except ImportError:  # pragma: no cover
     from pathlib import Path as _Path
     import sys as _sys
     _sys.path.insert(0, str(_Path(__file__).resolve().parent))
     from tokens import (  # noqa: F401
-        CJK as _CJK, DIMMED, GOLD, HEADER, INK, LINE, MINT, MUTED, PAPER, RULE, CONTENT, fit, header, math as _math, style,
+        CJK as _CJK, GOLD, HEADER, INK, LINE, MINT, MUTED, PAPER, RULE, CONTENT, fit, header, math as _math, style,
     )
 
 
@@ -292,16 +292,19 @@ class ScrollBoard(MovingCameraScene):
         return speech - MARGIN - SCROLL * plan[-1][1]
 
     def _play_focus(self, index, begin, end):
-        """Dim the row, light each focus part gold in turn, then restore the row.
+        """Light each focus part gold in turn; nothing else on the line changes.
 
         ``at`` is a fraction of the row's own speaking window, so the highlight
         lands on the words that name the part. The window runs from the end of
         the row's write to the start of the next row's move: exactly the stretch
         of narration in which this row is the newest line.
 
-        Only one part is gold at a time. Moving to the next part returns the
-        previous one to its own colour (the object's identity colour, not a
-        flat formula colour), and the end of the window restores the whole row.
+        Only the part being spoken about is recoloured gold. The rest of the
+        line keeps its own colour and its full brightness: a highlight adds
+        light, it does not take it away from everything beside it. Moving to
+        the next part returns the previous one to its own colour (the object's
+        identity colour, not a flat formula colour), and the end of the window
+        returns the last part as well.
         """
         entries = sorted((self.focus[index] if index < len(self.focus) else []),
                          key=lambda item: item.get("at", 0))
@@ -332,34 +335,28 @@ class ScrollBoard(MovingCameraScene):
             raise ValueError(f"focus part not found in row: {wanted!r} "
                              f"({row.tex_string[:60]!r})")
 
-        def shade(factor):
-            return factor * getattr(row, "scrolled_opacity", 1.0)
+        def own(pieces):
+            """Animations returning pieces to the colour each piece is printed in."""
+            return [piece.animate.set_color(colours[row.submobjects.index(piece)])
+                    for piece in pieces]
 
-        def paint(pieces, colour, factor):
-            return [piece.animate.set_color(colour).set_opacity(shade(factor)) for piece in pieces]
+        def gold(pieces):
+            return [piece.animate.set_color(GOLD) for piece in pieces]
 
         previous = []
         for order, entry in enumerate(entries):
             start, stop = locate(entry.get("part", ""))
             current = row.submobjects[start:stop]
             self.wait_until(begin + span * float(entry.get("at", 0)))
-            if order == 0:
-                # Dim the rest of the line so the gold part is what the eye reads.
-                row.focus_opacity = DIMMED
-                self.play(row.animate.set_opacity(shade(DIMMED)), run_time=0.3)
             if previous:
-                self.play(*paint(previous, GOLD, DIMMED), run_time=0.25)
-            self.play(*paint(current, GOLD, 1.0), run_time=0.35)
+                self.play(*own(previous), run_time=0.25)
+            self.play(*gold(current), run_time=0.35)
             previous = current
             if order == len(entries) - 1:
                 self.wait_until(end)
-                row.focus_opacity = 1.0
-                self.play(row.animate.set_opacity(getattr(row, "scrolled_opacity", 1.0)), run_time=0.3)
                 # Every piece returns to its own colour: the object's identity
                 # colour, which may itself be gold (epsilon).
-                self.play(*[piece.animate.set_color(colours[index])
-                            for index, piece in enumerate(row.submobjects)
-                            if colours], run_time=0.25)
+                self.play(*own(row.submobjects), run_time=0.25)
             else:
                 self.wait(0.3)
 
@@ -371,10 +368,21 @@ class ScrollBoard(MovingCameraScene):
         return self.centres[index]
 
     def camera_y(self, index: int) -> float:
-        """The camera height that puts row ``index`` in the lower third."""
+        """The camera height for writing row ``index``.
+
+        The board is a page written from the top down. While the rows fit on the
+        page the camera stays at its home position, with the first row just under
+        the header; it does not start with the first line down in the lower third
+        and the top of the page empty. It moves up only when the row being written
+        would fall below the page, and then by just enough to bring that row
+        back in above the footer.
+        """
         bottom = (self.rows[index].get_bottom()[1] if index < len(self.rows)
                   else self.centres[index] - 0.3)
-        return bottom + config.frame_height / 2 - self.CLEAR
+        # ``TOP`` places the first row a little under the header line while the
+        # camera is at its default position. That position is the page's home.
+        home = 0.0
+        return min(home, bottom + config.frame_height / 2 - self.CLEAR)
 
     def cue(self, index: int, offset: float = 0.15):
         """Land the next row inside the spoken cue it belongs to."""
@@ -387,7 +395,7 @@ class ScrollBoard(MovingCameraScene):
             self.wait(frames / config.frame_rate)
 
     def scroll_to(self, index: int, run_time: float):
-        """Slide the camera so row ``index`` sits in the lower third of the frame."""
+        """Move the camera up as far as row ``index`` needs, and no further."""
         target = self.camera_y(index)
         current = self.camera.frame.get_y()
         if abs(current - target) < 1e-6:
@@ -399,8 +407,6 @@ class ScrollBoard(MovingCameraScene):
         moves = [self.camera.frame.animate.set_y(target)]
         for row in self.rows:
             goal = 0.0 if row.get_top()[1] > limit else 1.0
-            if getattr(row, "focus_opacity", 1.0) < 1.0:
-                continue        # a focus owns this row's opacity until it ends
             visible = max(getattr(row, "fill_opacity", 1) or 0,
                           getattr(row, "stroke_opacity", 1) or 0)
             if abs(visible - goal) < 0.02:
@@ -430,9 +436,8 @@ class ScrollBoard(MovingCameraScene):
         """Paint the rows that have scrolled past the header.
 
         Called after every camera move and once at the start, so the picture a
-        cut lands on is already correct. A row a focus animation is pointing into
-        keeps the opacity that animation gave it; everything else is painted to
-        its faded or full value here.
+        cut lands on is already correct. A focus never changes a row's opacity,
+        so every row is painted to its faded or full value here.
         """
         # A row is hidden once its centre passes the header line: at 16% it was
         # still visible above the title, which read as a stray line of formula.
@@ -446,8 +451,7 @@ class ScrollBoard(MovingCameraScene):
             # title's line, so no part of it is ever left under the headline.
             target = 0.0 if row.get_top()[1] > limit else 1.0
             row.scrolled_opacity = target
-            if getattr(row, "focus_opacity", 1.0) >= 1.0:
-                row.set_opacity(target)
+            row.set_opacity(target)
 
     def wait_until(self, seconds: float):
         """Hold until a moment of the narration, so a row lands on its own sentence."""
@@ -460,8 +464,7 @@ class ScrollBoard(MovingCameraScene):
 
         Only the state lives here. Applying opacity from an updater would repaint
         the row on every frame, and with it the gold part a focus animation had
-        just lit — the highlight would never appear. ``_apply_fades`` paints the
-        carried rows, and a focus animation paints its own row.
+        just lit. ``_apply_fades`` paints the rows after each camera move.
         """
         limit = self.camera.frame.get_y() + HEADER["content_top"]
         row.scrolled_opacity = 0.0 if row.get_top()[1] > limit else 1.0

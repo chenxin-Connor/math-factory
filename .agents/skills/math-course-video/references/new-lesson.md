@@ -84,7 +84,7 @@ setsid nohup .conda-env/bin/python code/pipeline.py course \
   不用「换句话说/这正是/值得注意的是/这一点很关键」，也不用「首先其次最后」。
   写完跑 `python code/speech_qc.py lessiondesign/<lesson>.json` 清掉问题
   （详见 [narration.md](narration.md)）。
-- **公式密集的行加 `focus`**：讲到哪一项，那一项亮金色，其余压暗。
+- **公式密集的行加 `focus`**：讲到哪一项，只有那一项亮金色，同行其余部分保持原样，不压暗。
   一行里有三个以上语义单元、口播会逐个提到时才加；`part` 必须是本行 tex 的子串且不重叠。
 - **画面文字只用角色**：字号与颜色一律来自 `tokens.style(role)`，
   页眉一律由 `tokens.header` 画；场景里不出现数字字号或颜色字面量。

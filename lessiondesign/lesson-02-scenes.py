@@ -26,7 +26,7 @@ from manim import (
 
 import tokens as _tokens
 from tokens import (
-    BLUE, CORAL, CJK, CONTENT, DIMMED, FIELD, GOLD, GREEN, HEADER, PANEL, INK, LINE, MINT, MUTED, PAPER, RULE,
+    BLUE, CORAL, CJK, CONTENT, FIELD, GOLD, GREEN, HEADER, PANEL, INK, LINE, MINT, MUTED, PAPER, RULE,
     MATH as _MATH, fill_frame, fit, header, math as _math, style,
 )
 

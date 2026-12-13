@@ -27,7 +27,7 @@ Two ideas carry the look, both taken from 3Blue1Brown:
   each occurrence without the lesson having to mark it up by hand, so a term
   in a formula and the curve it names are always the same colour.
 * **Light is hierarchy.** The body of a formula is white; what is being spoken
-  about turns gold and the rest of its line dims to ``DIMMED``, no further.
+  about turns gold. Nothing beside it is dimmed: a highlight adds light.
 
 One accent per shot: ``emphasis`` marks the single item the narration is on.
 Two gold items on screen at once means one of them is decoration.
@@ -52,9 +52,6 @@ CORAL = "#ff8570"     # delta_k; a warning or a counterexample
 BLUE = "#6fa8ff"      # f, the function being approximated
 GREEN = "#7ee787"     # the compact set A
 MINT_DEEP = "#2a8f77"  # the shaded half of a 3D surface checkerboard
-
-# The part of a line that is not being spoken about, relative to its full colour.
-DIMMED = 0.55
 
 # ── hue is identity ──────────────────────────────────────────────────
 # (regular expression, colour), tried in order at every top-level position of a

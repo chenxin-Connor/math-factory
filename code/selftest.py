@@ -434,6 +434,50 @@ def main():
     nontext["cards"]["opening"]["question"] = [1]
     check("cards.validate_rejects_non_text", _raises(lambda: validate(nontext)))
 
+    # A page is written from the top down. The camera opens at its home position
+    # with the first row just under the header, and moves up only when the row
+    # being written would fall below the page. The first line used to be written
+    # down in the lower third of an otherwise empty board.
+    import tempfile as _tmp_cards
+    page_rows = [rf"a_{n} + b_{n} = c_{n}" for n in range(1, 13)]
+    for name, rows in (("short", page_rows[:2]), ("long", page_rows)):
+        shot = {"id": f"page-{name}", "headline": "推导", "frames": 1500, "renderer": "manim", "manim_scene": "ScrollBoard",
+                "course_board": {"chapter": "定理的证明", "part": 6, "total": 7, "items": ["推导"]},
+                "visual": {"carry_rows": [], "rows": rows, "scroll_start": 0},
+                "cue_timing": [{"from": 0, "frames": 1500}]}
+        page = scene_module.ScrollBoard()
+        with _tmp_cards.TemporaryDirectory() as tmp:
+            shot_path = Path(tmp) / "shot.json"
+            shot_path.write_text(json.dumps(shot), encoding="utf-8")
+            os.environ["LESSON_SHOT"] = str(shot_path)
+            try:
+                layout_qc._final_state(page)
+                frame, home = page.camera.frame, 0.0
+                first = page.rows[0].get_top()[1] - frame.get_y() - page.TOP
+                last = page.rows[-1].get_bottom()[1] - frame.get_bottom()[1] - page.CLEAR
+                gone = page.rows[0].get_top()[1] - frame.get_top()[1]
+                if name == "short":
+                    ok = (abs(frame.get_y() - home) < 1e-6 and abs(first) < 1e-6
+                          and not layout_qc.check_shot({**shot, "voiceCues": []}, ROOT / "lessiondesign/lesson-02-scenes.py"))
+                    detail = f"camera {frame.get_y():.2f} home {home:.2f}, first row {first:.2f} off its place under the header"
+                else:
+                    ok = (frame.get_y() < home - 1e-6 and last > 0 and gone > 0
+                          and not layout_qc.check_shot({**shot, "voiceCues": []}, ROOT / "lessiondesign/lesson-02-scenes.py"))
+                    detail = (f"camera {frame.get_y():.2f} home {home:.2f}, last row {last:.2f} above "
+                              f"the footer, first row {gone:.2f} past the top")
+                check(f"scroll_board.page_written_from_the_top_down({name})", ok, detail)
+            except Exception as error:  # noqa: BLE001 - reported as a failed check
+                check(f"scroll_board.page_written_from_the_top_down({name})", False, str(error)[:160])
+
+    # Pointing at a term lights that term gold and leaves the rest of the line as
+    # it is: a highlight adds light, it does not dim everything beside it.
+    import inspect as _inspect
+    import tokens as _tokens
+    body = _inspect.getsource(scene_module.ScrollBoard._play_focus)
+    check("focus.lights_the_part_and_dims_nothing",
+          "DIMMED" not in body and "set_opacity" not in body and not hasattr(_tokens, "DIMMED"),
+          "a focus must only recolour the part it names")
+
     # Scaffold produces a valid, compiling lesson.
     from scaffold import create
     with tempfile.TemporaryDirectory() as tmp:
