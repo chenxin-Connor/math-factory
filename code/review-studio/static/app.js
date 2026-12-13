@@ -209,7 +209,7 @@ function layoutTimeline() {
           const from = shot.startFrame + cue.from;
           block.style.left = `${secondsOf(from) * S.pps}px`;
           block.style.width = `${Math.max(4, secondsOf(cue.frames) * S.pps - 1)}px`;
-          block.title = cue.caption;
+          block.title = cue.speech || cue.caption;
           block.onclick = () => { seek(from); openTextEdit(shot.id, cueIndex, cue); };
           lane.append(block);
         });
@@ -380,7 +380,11 @@ function renderCuebar() {
   bar.innerHTML = `<h3>${shot.id} 文案与配音 · 第 ${cues.length} 句</h3>` + cues.map(({ cue, index }) => `
     <div class="cueLine">
       <span class="idx">${index + 1}</span>
-      <span>${escapeHtml(cue.caption)}</span>
+      <div class="cueText">
+        <div>${escapeHtml(cue.speech || cue.caption)}</div>
+        <div class="cueSub">字幕：${escapeHtml(cue.caption)}</div>
+        ${cue.spoken && cue.spoken !== (cue.speech || cue.caption) ? `<div class="cueSub">TTS 读法：${escapeHtml(cue.spoken)}</div>` : ''}
+      </div>
       <button data-shot="${shot.id}" data-cue="${index}">改这句</button>
     </div>`).join('');
   $$('#cuebar button').forEach((button) => button.onclick = () => openTextEdit(button.dataset.shot, +button.dataset.cue));
@@ -393,7 +397,7 @@ async function openTextEdit(shotId, cueIndex, cue) {
   const note = newNote({
     kind: 'text', category: '文案', frame: shot.startFrame + voice.from,
     shotId,
-    textEdit: { shotId, cueIndex, field: 'speech', original: voice.caption, suggested: '' },
+    textEdit: { shotId, cueIndex, field: 'speech', original: voice.speech || voice.caption, suggested: '' },
   });
   await openNote(note);
   $('#fSuggested').focus();

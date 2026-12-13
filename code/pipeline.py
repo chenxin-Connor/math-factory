@@ -479,7 +479,13 @@ def timeline(lesson, spec, assets, voice, rate, tts=None, music_cues=True):
                 if duration == 0:
                     raise ValueError(f"{shot['id']}: narration is empty.")
                 cue_frames = ceiling(duration * FPS, wav.getframerate())
-            cues.append({"from": speech_frames, "frames": cue_frames, "audio": audio, "caption": cue["caption"]})
+            # A cue carries what is said as well as what is captioned: the caption
+            # is a written summary, the speech is the sentence the TTS reads, and
+            # ``spoken`` is the reading it was actually given after the notation
+            # was rewritten. The review workbench shows all three.
+            cues.append({"from": speech_frames, "frames": cue_frames, "audio": audio,
+                         "caption": cue["caption"], "speech": cue["speech"],
+                         "spoken": spoken(cue["speech"], lesson.get("spoken"))})
             speech_frames += cue_frames
         if not spoken_cues and "frames" in shot:
             frames = shot["frames"]
