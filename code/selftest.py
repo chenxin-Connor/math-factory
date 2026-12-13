@@ -255,6 +255,10 @@ def main():
                   for value, length in zip(parts, px) if value / share * whole >= floor),
           " ".join(f"{value}:{length}px" for value, length in zip(parts, px)))
     check("progress.keeps_its_width", sum(px) == whole, f"{sum(px)}px of {whole}px")
+    check("progress.spans_the_frame",
+          abs(sum(bar) + HEADER["bar_gap"] * (len(bar) - 1) - 8 * 16 / 9) <= 2 * UNITS_PER_PIXEL
+          and abs(HEADER["bar_y"] - (-4 + HEADER["bar_stroke"] * UNITS_PER_PIXEL / 2)) < 1e-9,
+          f"segments and gaps span {sum(bar) + HEADER['bar_gap'] * (len(bar) - 1):.4f} of {8 * 16 / 9:.4f}")
     check("progress.pixel_exact", all(abs(value / UNITS_PER_PIXEL - round(value / UNITS_PER_PIXEL)) < 1e-6
                                       for value in bar))
     tiny = progress_lengths([9000, 30, 9000, 5])
@@ -286,7 +290,10 @@ def main():
               " ".join(f"{name}:{value}px" for name, value in zip(order, px)))
         check("progress.built_index_is_chapter_order",
               all(shot["progress"]["index"] == order.index(shot["course_board"]["chapter"])
-                  for shot in built["shots"] if "progress" in shot))
+                  for shot in built["shots"] if (shot.get("course_board") or {}).get("chapter")))
+        cards = {shot["id"]: shot.get("progress", {}).get("index") for shot in built["shots"]
+                 if shot["id"] in ("card-open", "card-close")}
+        check("progress.cards_carry_the_bar_too", cards == {"card-open": -1, "card-close": len(order) - 1}, str(cards))
         check("header.rejects_a_mismatching_bar", _raises(lambda: tokens_header("引子", "问题", 2, 7, first)))
         check("header.needs_the_measured_bar", _raises(lambda: tokens_header("引子", "问题", 1, 7)))
     wrong = copy.deepcopy(lesson02)

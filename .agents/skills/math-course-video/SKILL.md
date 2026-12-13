@@ -136,7 +136,8 @@ evidence, not a formality.
    colours it automatically), a fixed board is scaled to fill the frame by
    `tokens.fill_frame`, and a pinned figure changes only through
    `ScrollBoard.morph`, so the new shape keeps scrolling with its axes. The chapter
-   progress in the header is one segment per chapter, each as long as that
+   progress runs along the bottom edge of every frame, title cards included,
+   as wide as the frame, one segment per chapter, each as long as that
    chapter's share of the running time; the pipeline measures every cue first and
    hands the widths to each scene, and `validate` fails a lesson whose
    `course_board.total` or `part` disagrees with its chapters.

@@ -502,8 +502,17 @@ def chapter_progress(shots):
     from tokens import progress_lengths
     segments = progress_lengths([chapter["frames"] for chapter in chapters])
     index = {chapter["chapter"]: position for position, chapter in enumerate(chapters)}
-    return {shot["id"]: {"segments": segments, "index": index[shot["course_board"]["chapter"]]}
-            for shot in shots if (shot.get("course_board") or {}).get("chapter")}
+    progress = {shot["id"]: {"segments": segments, "index": index[shot["course_board"]["chapter"]]}
+               for shot in shots if (shot.get("course_board") or {}).get("chapter")}
+    # The title cards have no chapter, but they are frames of the same video and
+    # show the bar too: nothing has been reached on the opening card, everything
+    # has by the closing card.
+    for shot in shots:
+        if not progress or (shot.get("course_board") or {}).get("chapter"):
+            continue
+        position = -1 if shot["id"] == "card-open" else len(chapters) - 1
+        progress[shot["id"]] = {"segments": segments, "index": position}
+    return progress
 
 
 def timeline(lesson, spec, assets, voice, rate, tts=None, music_cues=True):

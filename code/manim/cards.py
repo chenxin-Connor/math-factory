@@ -27,7 +27,7 @@ from manim import DOWN, FadeIn, LEFT, Line, Scene, Text, UP, VGroup, config
 
 import sys as _sys
 _sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tokens import CONTENT, GOLD, HEADER, PAPER, fit, style  # noqa: E402
+from tokens import CONTENT, GOLD, HEADER, PAPER, fit, progress_bar, style  # noqa: E402
 
 LINE_GAP = 0.34   # the space between two lines of a card's question or closing line
 
@@ -54,6 +54,10 @@ class _Card(Scene):
     def setup_card(self):
         self.shot = json.loads(Path(os.environ["LESSON_SHOT"]).read_text(encoding="utf-8"))
         self.camera.background_color = PAPER
+        # The chapter progress runs along the bottom of every frame of the video,
+        # the title cards included, so it never appears or vanishes mid-lesson.
+        if self.shot.get("progress"):
+            self.add(progress_bar(self.shot["progress"]))
         self.card = self.shot.get("card", {})
         self.left = -config.frame_width / 2 + HEADER["inset"]
 

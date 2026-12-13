@@ -100,6 +100,9 @@ ROLES = {
 # these values put the chapter name and the headline at the same place on a
 # scrolling proof board and on a fixed diagram board, so the title never jumps
 # when the lesson changes chapter.
+# Scene units per output pixel at the pipeline's 1920 × 1080 (frame height 8).
+UNITS_PER_PIXEL = 8 / 1080
+
 HEADER = {
     "inset": 0.75,         # left/right margin for the chapter, headline and ticks
     "chapter_y": 3.45,     # centre of the chapter label (frame top is +4)
@@ -107,15 +110,15 @@ HEADER = {
     "content_top": 2.3,     # nothing is drawn above this line
     "foot_y": -3.4,        # the hairline above the footer
     # The chapter progress: one bar cut into as many segments as the lesson has
-    # chapters, each as long as its share of the running time.
-    "bar_width": 3.2,      # whole bar: the room the header keeps free right of the headline
-    "bar_gap": 0.07,       # between two segments
-    "bar_min": 0.10,       # a segment is never shorter than this, or it cannot be seen
+    # chapters, each as long as its share of the running time. It runs along the
+    # very bottom of the frame from edge to edge, so its length is the video's.
+    "bar_width": 8 * 16 / 9,   # the frame's own width (frame height is 8)
+    "bar_gap": 0.07,           # between two segments
+    "bar_min": 0.10,           # a segment is never shorter than this, or it cannot be seen
     "bar_stroke": 4,
-    "bar_y": 3.45,         # the chapter label's line
+    "bar_pad": 0.14,           # paper band behind the bar: rows scrolling out pass behind it
+    "bar_y": -4 + 4 * UNITS_PER_PIXEL / 2,   # flush with the bottom edge
 }
-# Scene units per output pixel at the pipeline's 1920 × 1080 (frame height 8).
-UNITS_PER_PIXEL = 8 / 1080
 # The content box: every fixed board scales its content to fill this.
 CONTENT = {
     "width": 11.2, "top": 1.79, "bottom": -2.79,   # scaled by the same 0.88 as ROLES
@@ -323,6 +326,35 @@ def progress_lengths(parts, units_per_pixel=None):
     return [value * units_per_pixel for value in pixels]
 
 
+def progress_bar(progress):
+    """The chapter progress along the very bottom edge of the frame, edge to edge.
+
+    ``progress`` is what the pipeline measured for this render: ``segments``
+    (one width per chapter, from ``progress_lengths``) and ``index`` (this
+    shot's chapter, from 0). The bar has exactly one segment per chapter and
+    each is as long as its share of the running time, so its total length is the
+    video's length and a division between two segments is a chapter cut.
+    Chapters reached so far, this one included, are mint and the rest are grey.
+
+    A band of the paper colour sits behind the bar, so a row scrolling out of a
+    board disappears behind it instead of showing through the gaps.
+    """
+    from manim import LEFT, RIGHT, Line, Rectangle, VGroup, config
+
+    segments, index = list(progress["segments"]), progress["index"]
+    if not segments or not -1 <= index < len(segments) or any(value <= 0 for value in segments):
+        raise ValueError(f"progress needs one positive width per chapter and this shot's chapter: {progress}")
+    pad = Rectangle(width=config.frame_width, height=HEADER["bar_pad"],
+                   fill_color=PAPER, fill_opacity=1, stroke_width=0)
+    pad.move_to([0, -config.frame_height / 2 + HEADER["bar_pad"] / 2, 0])
+    ticks = VGroup(*(
+        Line(LEFT * length / 2, RIGHT * length / 2, stroke_width=HEADER["bar_stroke"],
+             color=MINT if position <= index else RULE)
+        for position, length in enumerate(segments)
+    )).arrange(RIGHT, buff=HEADER["bar_gap"]).move_to([0, HEADER["bar_y"], 0])
+    return VGroup(pad, ticks)
+
+
 # ── the header, drawn once for every scene type ──────────────────────
 def header(chapter: str, headline: str, part: int, total: int, progress=None):
     """The pinned header as one VGroup: chapter, headline, progress bar.
@@ -334,9 +366,9 @@ def header(chapter: str, headline: str, part: int, total: int, progress=None):
 
     ``progress`` is what the pipeline measured for this render: ``segments``
     (one width per chapter, from ``progress_lengths``) and ``index`` (this
-    shot's chapter, from 0). The bar has exactly one segment per chapter and
-    each is as long as its share of the running time; chapters reached so far,
-    this one included, are mint and the rest are grey.
+    shot's chapter, from 0). The bar itself is ``progress_bar``: it is part of
+    the pinned group so that it stays on the bottom edge of the frame while a
+    board scrolls.
     """
     from manim import LEFT, RIGHT, Line, Text, VGroup, config
 
@@ -349,21 +381,15 @@ def header(chapter: str, headline: str, part: int, total: int, progress=None):
     if progress is None:
         raise ValueError("course_board progress is missing: the pipeline measures each chapter's "
                          "running time and passes it to the scene; a lesson cannot draw the header without it.")
-    segments, index = list(progress["segments"]), progress["index"]
-    if len(segments) != total or not 0 <= index < total or index != part - 1:
-        raise ValueError(f"{chapter}: progress has {len(segments)} segments for {total} chapters, "
-                         f"and this shot is chapter {part} but progress says {index + 1}.")
-    ticks = VGroup(*(
-        Line(LEFT * length / 2, RIGHT * length / 2, stroke_width=HEADER["bar_stroke"],
-             color=MINT if position <= index else RULE)
-        for position, length in enumerate(segments)
-    )).arrange(RIGHT, buff=HEADER["bar_gap"]).move_to(
-        [right - HEADER["inset"], HEADER["bar_y"], 0], aligned_edge=RIGHT)
+    if len(progress["segments"]) != total or progress["index"] != part - 1:
+        raise ValueError(f"{chapter}: progress has {len(progress['segments'])} segments for {total} chapters, "
+                         f"and this shot is chapter {part} but progress says {progress['index'] + 1}.")
+    bar = progress_bar(progress)
     foot = Line(
         [left + HEADER["inset"], HEADER["foot_y"], 0],
         [right - HEADER["inset"], HEADER["foot_y"], 0],
         color=RULE, stroke_width=1.2)
-    chrome = VGroup(label, title, ticks, foot)
+    chrome = VGroup(label, title, foot, bar)
     chrome.is_chrome = True
     return chrome
 
