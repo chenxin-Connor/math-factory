@@ -206,6 +206,14 @@ def spoken(text: str, overrides: dict | None = None) -> str:
     for source, target in sorted((overrides or {}).items(), key=lambda kv: -len(kv[0])):
         out = out.replace(source, target)
 
+    # A year is written in Arabic numerals everywhere a reader sees it (script,
+    # captions, boards) and read digit by digit: 1950年 → 一九五零年. Only a
+    # four-digit number directly followed by 年 is a year, so 1950 in a formula
+    # is left alone.
+    digits = "零一二三四五六七八九"
+    out = re.sub(r"(?<!\d)(?:1\d{3}|20\d{2})(?=年)",
+                 lambda m: "".join(digits[int(d)] for d in m.group(0)), out)
+
     for source, target in SPACE.items():
         out = out.replace(source, target)
     for source, target in DIGIT.items():

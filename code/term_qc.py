@@ -117,7 +117,7 @@ def terminology_check(spec, scene_dir=None):
         # gate exists to close, so treat it as a failure of the whole course.
         return {"status": "failed", "concepts_checked": 0,
                 "rules": ["registration", "naming", "forbidden", "notation", "quantifiers",
-                      "english_caption", "register", "chapter_name"],
+                      "english_caption", "register", "numerals", "chapter_name"],
                 "problems": [{"rule": "glossary", "where": spec.get("title", "spec"),
                               "detail": "缺少 terms 术语表：每个概念都要登记中文名、英文名与记号"}]}
     entries = terms.get("entries") or []
@@ -190,6 +190,16 @@ def terminology_check(spec, scene_dir=None):
             if word in text:
                 fail("register", f"screen text: {word}", f"屏幕文字用了口语说法「{word}」，请改用标准表述")
 
+    # Numbers are written in Arabic numerals wherever a person reads them:
+    # speech, captions, board text, bibliography. 1950 年, never 一九五零年.
+    # (The reading of a year for the TTS is spoken_math's job, not the text's.)
+    year = re.compile("[一二三四五六七八九零]{2,}年")
+    for where, text in _corpus(spec, scene_dir):
+        match = year.search(text)
+        if match:
+            fail("numerals", f"{where}:{text.count(chr(10), 0, match.start()) + 1}",
+                 f"汉字数字的年份「{match.group(0)}」，请写成阿拉伯数字（如 1950 年）")
+
     # A chapter label is printed in the header and read by the viewer, so it
     # names the content. A production stage such as 开场 makes the lesson sound
     # generated; the opening chapter is 引子.
@@ -215,7 +225,7 @@ def terminology_check(spec, scene_dir=None):
     status = "passed" if not problems else "failed"
     return {"status": status, "concepts_checked": len(concepts),
             "rules": ["registration", "naming", "forbidden", "notation", "quantifiers",
-                      "english_caption", "register", "chapter_name"],
+                      "english_caption", "register", "numerals", "chapter_name"],
             "problems": problems}
 
 

@@ -263,6 +263,13 @@ def main():
           any(item["rule"] == "forbidden" for item in terminology_check(unqualified)["problems"]))
     elsewhere = copy.deepcopy(lesson02)
     elsewhere["shots"][1]["headline"] = "魏尔斯特拉斯逼近定理"
+    handwritten = copy.deepcopy(lesson02)
+    handwritten["shots"][0]["cues"][6]["caption"] = handwritten["shots"][0]["cues"][6]["caption"].replace("1950", "一九五零")
+    check("terms.years_are_written_in_arabic_numerals",
+          any(item["rule"] == "numerals" for item in terminology_check(handwritten)["problems"]))
+    from spoken_math import spoken as _spoken
+    check("terms.tts_still_reads_a_year_digit_by_digit",
+          _spoken("他在1950年获奖。") == "他在一九五零年获奖。" and _spoken("x = 1950 + n") == "x 等于 1950 加 n")
     check("history.famous_theorem_stays_banned_outside_the_history",
           any(item["rule"] == "forbidden" for item in terminology_check(elsewhere)["problems"]))
 

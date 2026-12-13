@@ -177,8 +177,9 @@ evidence, not a formality.
       `history_frames`); the source's own content is still neither compressed
       nor padded.
     - Every sentence is dated and sourced: each cue carries `history: {year,
-      sources: [id…]}`, years are given in Chinese numerals in speech, rise in
-      order, and at least three distinct years appear; the last cue (the present
+      sources: [id…]}`, years are written in Arabic numerals everywhere a reader
+      sees them (`1950 年`, never `一九五零年`; `spoken_math` reads a year digit
+      by digit for the TTS) and rise in order, and at least three distinct years appear; the last cue (the present
       state and the lead into the lesson) has `year: null`. `history.sources`
       lists each cited work with its title and a URL; the workbench shows the
       list under the board.
