@@ -143,19 +143,9 @@ Manim 的价值不在把静态图排得好看，而在把**数学对象的变化
 场景里出现数字字号或颜色字面量就是错的——那正是同一门课里标题 40 号、
 下一块板 34 号的来源。
 
-| 角色 | 用在哪 | 字号 | 颜色 |
-|---|---|---|---|
-| `chapter` | 章节名，左上 | 20 | mint |
-| `headline` | 本镜标题 | 34 | ink |
-| `statement` | 定理、结论 | 44 | ink |
-| `formula` | 推导中的一步 | 40 | mint |
-| `formula_small` | 支撑行、子步骤 | 32 | mint |
-| `formula_tag` | 曲线或坐标轴上的标注 | 28 | muted |
-| `note` | 图下的一行说明 | 26 | muted |
-| `emphasis` | 现在要看的那一项 | 26 | gold |
-| `warning` | 不能漏掉的条件 | 26 | coral |
-| `label` | 附在曲线/点上的名字 | 26 | muted |
-| `tag` | 列表项上的小标签 | 25 | muted |
+角色、字号和颜色只有一张表：`code/manim/tokens.py` 的 `ROLES`，各角色的用途见
+[design-principles.md §2.2](design-principles.md#22-一套字号角色制)。这里不再重复列出，
+以免两份表各改各的。
 
 - `style(role)` 返回 `font_size` 与 `color`，角色不存在就抛错。
 - 每个板面的页眉都由 `tokens.header(chapter, headline, part, total)` 画：

@@ -175,10 +175,11 @@ def check_shot(shot, module_path):
     return problems
 
 
-# The content of a board must fill at least one dimension of the content box
-# (65% of the frame's height): a small object in an empty frame is the clearest
-# sign of a board that was laid out but not designed.
-FILL = 0.65      # = the content box's height over the frame's height
+# The content of a board must fill at least one dimension of the content box:
+# a small object in an empty frame is the clearest sign of a board that was laid
+# out but not designed. The box is ``tokens.CONTENT``; when its size changes this
+# number must follow (``selftest`` checks it).
+FILL = 0.57      # = the content box's height (1.79 + 2.79) over the frame's height (8)
 
 
 def _leaves(mobject, out, hidden):

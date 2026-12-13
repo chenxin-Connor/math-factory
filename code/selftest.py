@@ -478,6 +478,14 @@ def main():
           "DIMMED" not in body and "set_opacity" not in body and not hasattr(_tokens, "DIMMED"),
           "a focus must only recolour the part it names")
 
+    # The layout gate measures a board against the content box; if the box is made
+    # smaller (as it was with the type), the gate's share must follow it.
+    import layout_qc as _layout_qc
+    from tokens import CONTENT as _CONTENT
+    box_share = (_CONTENT["top"] - _CONTENT["bottom"]) / 8
+    check("layout.fill_share_follows_the_content_box", abs(_layout_qc.FILL - box_share) < 0.006,
+          f"FILL {_layout_qc.FILL} box share {box_share:.3f}")
+
     # Scaffold produces a valid, compiling lesson.
     from scaffold import create
     with tempfile.TemporaryDirectory() as tmp:

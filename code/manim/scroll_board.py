@@ -100,7 +100,7 @@ def row_plan(speech: float, fresh: int, empty: bool = False):
 
 TEXT_WIDTH = CONTENT["width"]
 # The pinned picture's column on the right, and the text column beside it.
-FIGURE = {"x": 4.3, "width": 5.0, "top": 1.95, "bottom": -3.0, "text": 7.6}
+FIGURE = {"x": 4.3, "width": 5.0, "top": 1.95, "bottom": -3.0, "text": 6.7}   # text: scaled with ROLES
 
 
 

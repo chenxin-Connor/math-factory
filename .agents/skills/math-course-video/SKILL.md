@@ -125,7 +125,10 @@ evidence, not a formality.
    `statement`, `formula`, `formula_small`, `formula_tag`, `note`, `emphasis`,
    `warning`, `label`, `tag`, and on the title cards `kicker`,
    `card_title`, `card_note`) and never writes a font size or a colour literal;
-   `validate` fails the lesson when the scene file does. The header of every
+   `validate` fails the lesson when the scene file does. The role sizes, the
+   width a line of text may take and the box a fixed board is scaled to fill are
+   set once in `tokens.py`; to make the type smaller or larger, change those
+   three together by one factor, never one text on its own. The header of every
    board is drawn by `tokens.header`. A mathematical object keeps one colour in
    formulas and pictures for the whole lesson (`tokens.IDENTITY`; `math()`
    colours it automatically), a fixed board is scaled to fill the frame by

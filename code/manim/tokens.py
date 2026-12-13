@@ -69,24 +69,30 @@ IDENTITY = (
 _IDENTITY = [(re.compile(pattern), colour) for pattern, colour in IDENTITY]
 
 # ── type roles ────────────────────────────────────────────────────────
+# Every size here, the width of the text column a line is fitted into
+# (``CONTENT`` and ``ScrollBoard.FIGURE``), and the box a fixed board is scaled to
+# fill (``fill_frame``) were scaled by the same factor after the course owner
+# found the first render's characters too large. Change them together: a smaller
+# font alone leaves the lines that fill the column at their old size, and a fixed
+# board is scaled up to its box whatever font it was drawn with.
 ROLES = {
     # ── header, identical on every board ──
-    "chapter":       {"size": 26, "color": MINT},
-    "headline":      {"size": 42, "color": INK},
+    "chapter":       {"size": 23, "color": MINT},
+    "headline":      {"size": 37, "color": INK},
     # ── formulas: three levels, by what the formula is ──
-    "statement":     {"size": 60, "color": INK},    # the theorem / the result
-    "formula":       {"size": 52, "color": INK},    # a step in the argument
-    "formula_small": {"size": 44, "color": INK},    # a supporting line, a sub-step
-    "formula_tag":   {"size": 36, "color": MUTED},  # a label on a curve or axis
+    "statement":     {"size": 53, "color": INK},    # the theorem / the result
+    "formula":       {"size": 46, "color": INK},    # a step in the argument
+    "formula_small": {"size": 39, "color": INK},    # a supporting line, a sub-step
+    "formula_tag":   {"size": 32, "color": MUTED},  # a label on a curve or axis
     # ── prose on the board ──
-    "note":          {"size": 34, "color": MUTED},  # the one-line explanation
-    "emphasis":      {"size": 34, "color": GOLD},   # the item the narration is on
-    "warning":       {"size": 34, "color": CORAL},  # a condition that must hold
-    "label":         {"size": 36, "color": MUTED},  # a name attached to an object
-    "tag":           {"size": 34, "color": MUTED},  # a badge on a list item
-    "kicker":        {"size": 34, "color": MINT},   # the series label on a title card
-    "card_title":    {"size": 78, "color": INK},    # the lesson title on its opening and closing card
-    "card_note":     {"size": 40, "color": MUTED},  # the question a lesson opens with, the line it closes on
+    "note":          {"size": 30, "color": MUTED},  # the one-line explanation
+    "emphasis":      {"size": 30, "color": GOLD},   # the item the narration is on
+    "warning":       {"size": 30, "color": CORAL},  # a condition that must hold
+    "label":         {"size": 32, "color": MUTED},  # a name attached to an object
+    "tag":           {"size": 30, "color": MUTED},  # a badge on a list item
+    "kicker":        {"size": 30, "color": MINT},   # the series label on a title card
+    "card_title":    {"size": 69, "color": INK},    # the lesson title on its opening and closing card
+    "card_note":     {"size": 35, "color": MUTED},  # the question a lesson opens with, the line it closes on
 }
 
 # ── the header: the same on every board of every lesson ──────────────
@@ -106,7 +112,7 @@ HEADER = {
 }
 # The content box: every fixed board scales its content to fill this.
 CONTENT = {
-    "width": 12.7, "top": 2.1, "bottom": -3.1,
+    "width": 11.2, "top": 1.79, "bottom": -2.79,   # scaled by the same 0.88 as ROLES
     "max_scale": 1.9,     # never blow a two-line board up past this
 }
 MAX_TEXT_WIDTH = CONTENT["width"]   # a wider line is scaled down, never clipped
