@@ -70,6 +70,19 @@
 `notation`（R3）、`quantifiers`（R4）、`english_caption`（术语首次出现时字幕带英文原名）、
 `register`（屏幕文字必须是专业表述）。任一条失败，构建直接报错并列出位置。
 
+### 历史背景里的放行（范围限定）
+
+一条 `forbidden` 规则可以带 `allow: {"chapter": "历史背景", "requires": ["多项式"]}`。
+含义：这个写法在别处照旧禁止；只有在 `allow.chapter` 所指的章节里，同一个镜头（或板面、
+概念）自己就带着 `requires` 里的词时，才不报。用途是让历史章能点名一个和本课相近而不同的
+著名定理，同时强制它在同一句话旁边写明区别。它不是给全课开口子：换个镜头、少掉区分语，
+关卡照样失败。写法示例（lesson-02）：
+
+```json
+{"pattern": "魏尔斯特拉斯|Weierstrass|伯恩斯坦|Bernstein", "why": "本课证的是用 C^∞ 函数一致逼近，与多项式逼近是不同的定理，不可混称",
+ "allow": {"chapter": "历史背景", "requires": ["多项式"]}}
+```
+
 ## 复核流程
 
 1. **读原片**：对着 ASR 转写（`originvideo/lesson-NN/asr.txt`）逐句核对定理陈述，

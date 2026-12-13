@@ -209,6 +209,19 @@ def verify_export(output, lesson, bounds, reference, readback, model, knowledge_
             "concepts": len(knowledge.get("concepts", [])),
             "visual_style": knowledge.get("style", {}).get("id"),
         }
+    # The history opening, now on the measured timeline: its length is known
+    # exactly, and it is not counted against the source's length.
+    from history_qc import history_check
+    report["history"] = history_check(lesson, lesson_id=(spec.stem if spec is not None else None), timeline=timed)
+    report["duration"] = {
+        "total_seconds": timed["frames"] / timed["fps"],
+        "history_seconds": timed.get("history_frames", 0) / timed["fps"],
+        "lesson_seconds": (timed["frames"] - timed.get("history_frames", 0)) / timed["fps"],
+        "bounds": list(bounds) if bounds else None,
+    }
+    if report["history"]["status"] == "failed":
+        raise ValueError("History opening check failed on the timeline: " + "; ".join(
+            f"{item['rule']} {item['where']} {item['detail']}" for item in report["history"]["problems"]))
     from continuity import continuity_check
     report["continuity"] = continuity_check(lesson)
     report["environment"] = environment()
@@ -318,6 +331,14 @@ def execute_course(args):
     lesson = read_json(spec)
     validate(lesson, spec.parent)
     validate_knowledge_alignment(lesson, knowledge_path)
+    # Every lesson opens with the history of its question, told on its own
+    # evidence; the build stops here, before any rendering, when it is missing.
+    from history_qc import history_check
+
+    history = history_check(lesson, lesson_id=manifest.stem)
+    if history["status"] == "failed":
+        raise ValueError("History opening check failed: " + "; ".join(
+            f"{item['rule']} {item['where']} {item['detail']}" for item in history["problems"]))
     if args.stage in ("preview", "studio"):
         prepare_preview(spec, output, voice, rate, tts, music_cues=render.get("music_cues", MUSIC_CUES))
         check_duration(read_json(output / "preview-timeline.json"), bounds)

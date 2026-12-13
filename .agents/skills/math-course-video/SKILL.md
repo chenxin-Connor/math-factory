@@ -161,6 +161,39 @@ evidence, not a formality.
    lines. A lesson states what it is about before its first word of narration and
    answers its opening question at the end. See
    [references/design-principles.md §2.6](references/design-principles.md#26-片头与片尾).
+12. **Every lesson opens with the history of its question.** Before the first
+    word of the lesson's own content, one chapter named 历史背景 tells where the
+    question came from: why it was posed and when, who solved it and how the
+    solution developed, and what the state of the subject is today — and from
+    there leads into the lesson. It sits after the title card and before the
+    first chapter of the source (引子), on a single board: a timeline on the left
+    whose rows light up with the narration and stay, and on the right a picture,
+    a formula and a line or two of prose that change in place with each sentence
+    (`code/manim/history.py`, driven by the shot's `visual.timeline`). The
+    rules, all enforced by `code/history_qc.py` before a build starts:
+    - The source video has no such passage. The chapter is an addition, it
+      carries no `source` timestamps, and its time is not counted when the lesson
+      is compared with the source's length (`check_duration` subtracts
+      `history_frames`); the source's own content is still neither compressed
+      nor padded.
+    - Every sentence is dated and sourced: each cue carries `history: {year,
+      sources: [id…]}`, years are given in Chinese numerals in speech, rise in
+      order, and at least three distinct years appear; the last cue (the present
+      state and the lead into the lesson) has `year: null`. `history.sources`
+      lists each cited work with its title and a URL; the workbench shows the
+      list under the board.
+    - The chapter runs 45 to 150 seconds.
+    - The mathematics must be right and must not be confused with the lesson's
+      theorem. A famous theorem that is close to but different from the lesson's
+      (魏尔斯特拉斯多项式逼近 for lesson-02) may be named here and nowhere else;
+      `terms.forbidden` allows it only on a history shot, board or concept that
+      also carries the word that keeps the two apart (`allow: {chapter,
+      requires}`). Every term and every person named in it is registered in `terms`
+      and the caption gives its English original.
+    - The chapter is marked as an addition wherever the pipeline writes the
+      source: the knowledge base lists it as 补充讲解（非原片内容） (`knowledge.extra_chapters`).
+    See
+    [references/design-principles.md §2.7](references/design-principles.md#27-历史背景).
 
 The look to match is the render of lesson-02 that the course owner accepted on
 2026-12-13 as the pipeline's standard
@@ -170,7 +203,8 @@ transformed in place, the 3D surface; [assets/reference-lesson-02-continuity.jpg
 (assets/reference-lesson-02-continuity.jpg): the same board carrying its rows across
 three shots; [assets/reference-lesson-02-cards.jpg](assets/reference-lesson-02-cards.jpg):
 the opening and closing cards every lesson has). A new lesson is compared against these
-pictures, not against its own previous draft.
+pictures, not against its own previous draft. The history board is
+[assets/reference-lesson-02-history.jpg](assets/reference-lesson-02-history.jpg).
 
 Starting a new lesson: follow
 [references/new-lesson.md](references/new-lesson.md) — scaffold, then the stage

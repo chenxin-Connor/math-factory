@@ -227,6 +227,23 @@ def build_knowledge_base(archive: Path, spec: Path | None, output: Path, *, forc
             "source_interval": f"{stamp(chapter['start'])}–{stamp(chapter['end'])}",
         })
 
+    # A chapter the source does not carry (the history opening of the lesson)
+    # is declared in the spec as ``knowledge.extra_chapters``. It has no
+    # transcript, keyframes or audio: its evidence is the bibliography the
+    # lesson cites, so it is marked as added material wherever the vault
+    # would otherwise link it to a span of the source.
+    extra = lesson.get("knowledge", {}).get("extra_chapters") or []
+    for index, item in enumerate(extra, 1):
+        label = item.get("label", "").strip()
+        if not label or any(chapter["label"] == label for chapter in chapters):
+            continue
+        evidence.append({
+            "id": f"extra-{index:02d}", "label": label, "start": 0.0, "end": 0.0,
+            "added": True, "source_note": item.get("note", "补充讲解（非原片内容）"),
+            "transcript": [], "frames": [], "visual_sampling": None, "audio": None,
+            "source_interval": "补充讲解（非原片内容）",
+        })
+
     source_ref = {
         "source": source_meta.get("source"),
         "media": str(media),
@@ -256,7 +273,7 @@ def build_knowledge_base(archive: Path, spec: Path | None, output: Path, *, forc
     index += "这是一份由原教学视频证据生成的 Obsidian 知识库。每个章节都链接到原片时间段、抽取音频和关键帧；教案与分镜必须从这些证据出发重新组织。\n\n"
     index += "## 页面\n\n- [[01-原片转写]]\n- [[02-知识点地图]]\n- [[03-教学拆解]]\n- [[04-重构教案]]\n- [[05-分镜草稿]]\n\n"
     index += "## 证据摘要\n\n" + "\n".join(
-        f"- [[03-教学拆解#{item['label']}|{item['label']}]]：{item['source_interval']} · {len(item['transcript'])} 条转写 · [起始画面]({item['frames'][0]})"
+        f"- [[03-教学拆解#{item['label']}|{item['label']}]]：{item['source_interval']} · {len(item['transcript'])} 条转写" + ("" if item.get("added") else f" · [起始画面]({item['frames'][0]})")
         for item in evidence
     ) + "\n\n"
     index += f"## 视觉方向\n\n采用公共动效库 **{visual_style.get('id', 'M1')} {visual_style.get('name', '白板手绘讲解')}**，用于把定义、符号和例题按口播逐笔画出。\n"
@@ -265,7 +282,10 @@ def build_knowledge_base(archive: Path, spec: Path | None, output: Path, *, forc
     transcript_page = _frontmatter({"type": "source-transcript", "lesson": lesson_id, "source": source_ref["source"], "tags": ["原片", "转写", "证据"]})
     transcript_page += "# 原片转写与时间证据\n\n"
     for item in evidence:
-        transcript_page += f"## {item['label']}\n\n**时间**：`{item['source_interval']}`  ·  [音频]({item['audio']})  ·  [起始画面]({item['frames'][0]})  ·  [中段画面]({item['frames'][1]})  ·  [结束画面]({item['frames'][2]})\n\n"
+        if item.get("added"):
+            transcript_page += f"## {item['label']}\n\n**来源**：{item['source_interval']}。原片没有这一段，内容依据教案所列文献。\n\n"
+        else:
+          transcript_page += f"## {item['label']}\n\n**时间**：`{item['source_interval']}`  ·  [音频]({item['audio']})  ·  [起始画面]({item['frames'][0]})  ·  [中段画面]({item['frames'][1]})  ·  [结束画面]({item['frames'][2]})\n\n"
         if item.get("source_note"):
             transcript_page += f"> 教学编辑备注：{item['source_note']}\n\n"
         transcript_page += "\n".join(f"- `{stamp(row['start'])}` {row['text']}" for row in item["transcript"]) + "\n\n"
@@ -282,7 +302,8 @@ def build_knowledge_base(archive: Path, spec: Path | None, output: Path, *, forc
             concepts_page += f"**记号**：`{concept['notation']}`  \n"
         concepts_page += f"**核心意思**：{concept.get('definition', '')}  \n"
         if match:
-            concepts_page += f"**原片依据**：[[03-教学拆解#{match['label']}|{match['label']}]（{match['source_interval']}）\n"
+            where = "补充讲解（非原片内容）" if match.get("added") else match['source_interval']
+            concepts_page += f"**依据**：[[03-教学拆解#{match['label']}|{match['label']}]（{where}）\n"
         concepts_page += f"**概念页**：[[概念/{concept['name']}]]\n"
         concepts_page += "\n"
     (output / "02-知识点地图.md").write_text(concepts_page, encoding="utf-8")
@@ -303,7 +324,9 @@ def build_knowledge_base(archive: Path, spec: Path | None, output: Path, *, forc
         if concept.get("notation"):
             page += f"## 记号\n\n`{concept['notation']}`\n\n"
         page += f"## 一句话\n\n{concept.get('definition', '')}\n\n"
-        if match:
+        if match and match.get("added"):
+            page += f"## 依据\n\n- {match['source_interval']}：见教案「历史背景」所列文献\n\n"
+        elif match:
             page += f"## 原片证据\n\n- 时间：`{match['source_interval']}`\n- 音频：[{match['id']}]({match['audio']})\n- 画面：![]({match['frames'][0]})\n\n"
         page += "## 教学动作\n\n- 先给一个可观察的对象或例子。\n- 在口播说到定义或判断词时显现记号。\n- 用一个反例或代入结果收束。\n"
         (concept_dir / f"{concept['name']}.md").write_text(page, encoding="utf-8")
@@ -314,7 +337,10 @@ def build_knowledge_base(archive: Path, spec: Path | None, output: Path, *, forc
     for item in evidence:
         role = next((c.get("definition", "") for c in concepts if c.get("chapter") == item["label"]), "保留口播与画面作为证据")
         role = f"{role} {item['source_note']}".strip()
-        breakdown += f"| {item['label']} | {item['source_interval']} | [{item['id']}]({item['audio']}) | ![]({item['frames'][0]}) ![]({item['frames'][1]}) ![]({item['frames'][2]}) | {role} |\n"
+        if item.get("added"):
+            breakdown += f"| {item['label']} | {item['source_interval']} | — | — | {role} |\n"
+        else:
+          breakdown += f"| {item['label']} | {item['source_interval']} | [{item['id']}]({item['audio']}) | ![]({item['frames'][0]}) ![]({item['frames'][1]}) ![]({item['frames'][2]}) | {role} |\n"
     breakdown += "\n## 重构原则\n\n" + "\n".join(f"- {item}" for item in teaching_principles) + "\n"
     (output / "03-教学拆解.md").write_text(breakdown, encoding="utf-8")
 
@@ -325,7 +351,7 @@ def build_knowledge_base(archive: Path, spec: Path | None, output: Path, *, forc
     plan += "## 原片到新课的映射\n\n"
     for sequence in lesson.get("teaching_sequence", []):
         refs = [item["source_interval"] for item in evidence if item["label"] == sequence]
-        plan += f"- **{sequence}**：" + ("、".join(refs) if refs else "补充讲解") + "\n"
+        plan += f"- **{sequence}**：" + ("、".join(refs) if refs else "补充讲解（非原片内容）" if any(item.get("added") and item["label"] == sequence for item in evidence) else "补充讲解") + "\n"
     plan += "\n## 练习与答案\n\n" + "\n".join(f"- **题目**：{item['question']}\n  **答案**：{item['answer']}" for item in lesson.get("checks", [])) + "\n"
     (output / "04-重构教案.md").write_text(plan, encoding="utf-8")
 
@@ -335,8 +361,11 @@ def build_knowledge_base(archive: Path, spec: Path | None, output: Path, *, forc
         board = shot.get("course_board", {})
         chapter = board.get("chapter", "")
         refs = [item for item in evidence if item["label"] == chapter]
+        basis = ("、".join(f"{r['source_interval']} ({r['frames'][0]})" for r in refs if r.get("frames"))
+                 or ("补充讲解（非原片内容），依据教案「历史背景」所列文献"
+                     if any(item.get("added") for item in refs) else "待人工补充"))
         storyboard += f"## {shot['id']} · {shot['headline']}\n\n"
-        storyboard += f"- **章节**：{chapter}\n- **画面**：{shot.get('renderer')} / {shot.get('visual', {}).get('diagram', 'title-card')}\n- **台词**：{shot['speech']}\n- **字幕**：{shot['caption']}\n- **原片依据**：" + (", ".join(f"{r['source_interval']} ({r['frames'][0]})" for r in refs) if refs else "待人工补充") + "\n\n"
+        storyboard += f"- **章节**：{chapter}\n- **画面**：{shot.get('renderer')} / {shot.get('visual', {}).get('diagram', 'title-card')}\n- **台词**：{shot['speech']}\n- **字幕**：{shot['caption']}\n- **原片依据**：{basis}\n\n"
     (output / "05-分镜草稿.md").write_text(storyboard, encoding="utf-8")
     return output
 

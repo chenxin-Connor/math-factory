@@ -747,6 +747,7 @@ function renderPlan() {
       <p class="purpose">${escapeHtml(board.purpose || '')}</p>
       <ul class="items">${(board.items || []).map((item) => `<li>${mathHtml(item)}</li>`).join('')}</ul>
       ${board.animation ? `<p class="anim">动画：${escapeHtml(board.animation)}</p>` : ''}
+      ${(board.sources || []).length ? `<p class="anim refs">文献（非原片内容）：${(board.sources || []).map((item) => `<a href="${escapeHtml(item.url || '#')}" target="_blank" rel="noopener">${escapeHtml(item.title || item.id || '')}</a>`).join('；')}</p>` : ''}
       <div class="shotRow">${shots.map((shot) => `<button class="shotTag" data-shot="${shot.id}">${escapeHtml(shot.headline)}</button>`).join('')}</div>`;
     node.querySelectorAll('[data-shot]').forEach((button) => {
       button.onclick = () => {

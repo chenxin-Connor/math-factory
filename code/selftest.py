@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "code"))
 
 from defaults import DURATION_TOLERANCE, MUSIC_CUES, TTS  # noqa: E402
-from pipeline import prepare_preview, scene_source_problems, validate  # noqa: E402
+from pipeline import check_duration, prepare_preview, scene_source_problems, validate  # noqa: E402
 from review_gate import review_status  # noqa: E402
 
 results = []
@@ -35,6 +35,14 @@ def _raises(call):
         return False
     except ValueError:
         return True
+
+
+def _duration_ok(timing, bounds):
+    try:
+        check_duration(timing, bounds)
+        return True
+    except ValueError:
+        return False
 
 
 def specs():
@@ -220,8 +228,45 @@ def main():
         {"id": "s4", "headline": "证明", "course_board": {"chapter": "证明"}, "source": ["06:00", "06:30"]}]}
     check("source_coverage.accepts_dense_citations", not source_coverage_check(dense, knowledge)["problems"])
 
-    # Every registered term shows its English original in the subtitles.
+    # The history opening: every lesson states where its question came from,
+    # on cited evidence, and its length is not held against the source.
     import copy
+    from history_qc import history_check
+    from pipeline import check_duration
+    lesson02 = json.loads((ROOT / "lessiondesign/lesson-02.json").read_text(encoding="utf-8"))
+    opening = history_check(lesson02, lesson_id="lesson-02")
+    check("history.lesson02_declared_and_evidenced", opening["status"] == "passed",
+          " ".join(f"{item['rule']}:{item['detail'][:50]}" for item in opening["problems"])[:200])
+    missing = copy.deepcopy(lesson02)
+    missing.pop("history")
+    check("history.missing_block_fails", history_check(missing, lesson_id="lesson-03")["status"] == "failed")
+    check("history.lessons_fixed_before_the_rule_are_legacy",
+          history_check(missing, lesson_id="lesson-01")["status"] == "legacy")
+    uncited = copy.deepcopy(lesson02)
+    uncited["shots"][0]["cues"][0]["history"].pop("sources")
+    check("history.uncited_sentence_fails", any(item["rule"] == "evidence"
+          for item in history_check(uncited, lesson_id="lesson-02")["problems"]))
+    timed = {"fps": 30, "frames": 30000, "history_frames": 3000}
+    check("history.length_is_not_held_against_the_source", _duration_ok(timed, [900, 990]))
+    check("history.lesson_proper_is_still_measured", not _duration_ok({**timed, "history_frames": 0}, [900, 990]))
+    misplaced = copy.deepcopy(lesson02)
+    misplaced["shots"].append(misplaced["shots"].pop(0))
+    check("history.must_open_the_lesson", any(item["rule"] == "position"
+          for item in history_check(misplaced, lesson_id="lesson-02")["problems"]))
+
+    # A famous theorem next to the lesson's own may be named on a history shot
+    # that says what keeps them apart, and nowhere else.
+    unqualified = copy.deepcopy(lesson02)
+    # the word that keeps the two theorems apart is gone from the whole shot
+    unqualified["shots"][0] = json.loads(json.dumps(unqualified["shots"][0], ensure_ascii=False).replace("多项式", "多项"))
+    check("history.famous_theorem_needs_the_contrast_on_the_same_shot",
+          any(item["rule"] == "forbidden" for item in terminology_check(unqualified)["problems"]))
+    elsewhere = copy.deepcopy(lesson02)
+    elsewhere["shots"][1]["headline"] = "魏尔斯特拉斯逼近定理"
+    check("history.famous_theorem_stays_banned_outside_the_history",
+          any(item["rule"] == "forbidden" for item in terminology_check(elsewhere)["problems"]))
+
+    # Every registered term shows its English original in the subtitles.
     from term_qc import terminology_check
     lesson02 = json.loads((ROOT / "lessiondesign/lesson-02.json").read_text(encoding="utf-8"))
     check("terms.english_in_captions", not terminology_check(lesson02)["problems"])
@@ -326,7 +371,7 @@ def main():
         cards = {shot["id"]: shot.get("progress", {}).get("index") for shot in built["shots"]
                  if shot["id"] in ("card-open", "card-close")}
         check("progress.cards_carry_the_bar_too", cards == {"card-open": -1, "card-close": len(order) - 1}, str(cards))
-        check("header.rejects_a_mismatching_bar", _raises(lambda: tokens_header("引子", "问题", 2, 7, first)))
+        check("header.rejects_a_mismatching_bar", _raises(lambda: tokens_header("引子", "问题", 2, len(first["segments"]), first)))
         check("header.needs_the_measured_bar", _raises(lambda: tokens_header("引子", "问题", 1, 7)))
     wrong = copy.deepcopy(lesson02)
     wrong["shots"][0]["course_board"]["total"] = 6
@@ -604,6 +649,14 @@ def main():
             validate(spec)
             check("scaffold.valid_spec", True)
             check("scaffold.scene_compiles", targets["lesson-selftest-scenes.py"].is_file())
+            # The skeleton carries the chapter and its shape; the years, the
+            # evidence and the length are what the editor writes, and the gate
+            # then refuses the placeholders (order, length) until they are real.
+            skeleton = history_check(spec, lesson_id="lesson-selftest")
+            check("scaffold.has_history_skeleton",
+                  spec["shots"][0]["course_board"]["chapter"] == "历史背景"
+                  and [item["rule"] for item in skeleton["problems"]] == ["order", "length"],
+                  " ".join(f"{item['rule']}:{item['detail'][:60]}" for item in skeleton["problems"])[:200])
         except Exception as error:
             check("scaffold.valid_spec", False, f"{type(error).__name__}: {error}")
 

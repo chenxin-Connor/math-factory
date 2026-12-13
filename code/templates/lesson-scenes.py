@@ -125,6 +125,13 @@ class LessonMotion(Scene):
         self.play(FadeIn(label, shift=DOWN * 0.15))
         self.wait(0.4)
 
+    # The history board every lesson opens with (code/manim/history.py): the
+    # lesson supplies visual.timeline, the shared board draws it.
+    def diagram_history(self):
+        from history import history_board
+
+        history_board(self)
+
     def steps(self):
         """Fallback when a shot names no diagram: numbered steps, one per cue."""
         rows = VGroup(*[words(item, 32) for item in self.shot.get("visual", {}).get("rows", [

@@ -42,7 +42,7 @@ setsid nohup .conda-env/bin/python code/pipeline.py course \
 |---|---|---|
 | source | `--stage source` | 原片、音轨、转写齐全，转写覆盖整片 |
 | knowledge | `--stage knowledge` | 知识库每个章节、概念都能回指原片时间戳 |
-| 教学稿 | 编辑 `<lesson>.json`；`pipeline.py validate lessiondesign/<lesson>.json` | `validate` 通过；术语表 `terms` 齐全（见 terminology.md） |
+| 教学稿 | 编辑 `<lesson>.json`；`pipeline.py validate lessiondesign/<lesson>.json` | `validate` 通过；术语表 `terms` 齐全（见 terminology.md）；历史背景通过 `history_qc`（见第 3 节末尾） |`pipeline.py validate lessiondesign/<lesson>.json` | `validate` 通过；术语表 `terms` 齐全（见 terminology.md） |
 | preview | `--stage preview` 或 `--stage studio` | 实测时长落在原片时长的容差内；口播像讲课 |
 | build | `--stage build` | 导出 MP4、SRT、`timeline.json`、`technical-qc.json` |
 | verify | `--stage verify` | 同步、运动、版面、术语、**语体与读法**、知识库全部 `passed` |
@@ -68,6 +68,16 @@ setsid nohup .conda-env/bin/python code/pipeline.py course \
    但布局与动画必须由编辑逐块决定，不能停在自动草稿上。
 4. **再写文案**：把板面计划转成口播。口语化只改变说法，不改变内容；证明按原稿
    的步骤与顺序走。
+
+### 历史背景：另起一步查证和撰写
+
+历史背景在原片里没有，要另外查、另外写，放在第 4 步之前，因为它决定了片头之后的第一块板。
+
+1. **查证**：围绕本课的问题，查清四件事——它因什么而被提出、最早由谁在哪一年解决、做法后来经过哪些人发展（命名、推广、严格化）、今天在哪些领域是常用工具。优先用原始文献、期刊页面、数学史综述；百科只用于核对年份，并和一份一手或学术来源一起引用。每一条说法都要能指到一份文献的链接。
+2. **核对数学**：读一遍所引文献对定理的陈述，确认年份、人物归属和本课定理的关系。与本课定理相近而不同的著名定理（例如本课的「用 C^∞ 函数一致逼近」和「魏尔斯特拉斯多项式逼近」），在历史里会自然出现，必须写明两者的区别，并按 terminology.md 的做法只在这一章放行它。
+3. **规划板面**：历史用一块板（`layout: left-right`，`boards[0]`，镜头 `p00-01`）。在镜头的 `visual.timeline` 里给每句口播各写一项：`label`（时间轴上的一行，年份加人名）、`stage`（图形，取 `code/manim/history.py` 的 `STAGES` 已有的一种，或在本课场景的 `history_stages` 里新画）、`formula`（这一句对应的 LaTeX）、`note`（至多三行说明）。
+4. **写文案**：8 句左右，每句说一件事，口播里年份用汉字数字（一八八五年），字幕用阿拉伯数字。每句在 cue 上标 `history: {year, sources}`，现状那一句 `year: null`。在 spec 顶层写 `history`（`chapter`、`note`、`sources[]`，每条有 `id / year / title / url`），在 `terms.entries` 里登记出现的术语、人名、奖项并给英文名，在 `knowledge.extra_chapters` 里登记这一章。
+5. **过门禁**：`python code/history_qc.py lessiondesign/<lesson>.json`、`term_qc.py`、`speech_qc.py` 都要通过再构建。
 
 ## 4. 教学稿怎么写
 
@@ -99,6 +109,8 @@ setsid nohup .conda-env/bin/python code/pipeline.py course \
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
+| 历史背景关卡失败（`history_qc`） | 缺年份或文献、年份倒序、少于三个年份、位置不在最前、超过 150 s | 按 `problems[].rule` 改 spec：补 `history.sources` 和 cue 的 `history`；没有出处的说法删掉；写长了就合并节点 |
+| 时长关卡提示历史背景过长 | 历史背景超过 150 s 或总时长越界 | 缩短历史章的句子；正文若偏短，回转写补内容，不要放慢语速 |
 | 时长明显短于原片 | 内容被压缩或删减 | 回到转写补全内容（尤其是证明的每一步）；不要放慢语速凑时长 |
 | 术语关卡失败 | 名称未登记、量词缺失、禁用写法出现 | 改 spec 的 `terms` 与正文，重建后重跑；不要改渲染帧 |
 | 版面关卡失败 | 文字互相重叠、压容器、出画 | 改场景代码的布局参数，重建 |

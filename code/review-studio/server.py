@@ -265,6 +265,10 @@ def source_packet(folder: Path) -> dict:
             "purpose": board.get("purpose"), "items": board.get("items", []),
             "animation": board.get("animation"), "shots": board.get("shots", []),
             "source": board.get("source"),
+            # The history board has no span of the source: its evidence is
+            # the bibliography the lesson cites for it.
+            "sources": ((spec.get("history") or {}).get("sources") or []
+                        if board.get("chapter") == ((spec.get("history") or {}).get("chapter") or "历史背景") else []),
         })
     # Per-chapter concepts and formulas from the knowledge base, so the reviewer
     # can see the mathematics the lesson is supposed to state.
@@ -317,6 +321,7 @@ def source_packet(folder: Path) -> dict:
             "source_takeaways": spec.get("source_takeaways", []),
             "boards": boards, "checks": spec.get("checks", []),
             "visual_style": spec.get("visual_style"), "fidelity": spec.get("fidelity"),
+            "history": spec.get("history") or None,
         },
         "knowledge": {"chapters": chapters, "concepts": concepts},
         "shots": shots,

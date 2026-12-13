@@ -52,8 +52,8 @@ def _corpus(spec, scene_dir=None):
     terms = spec.get("terms", {})
     entries = []
     for path, text in _walk(spec):
-        if path.startswith("terms") or ".distinguished_from" in path:
-            continue  # the glossary and its declared contrasts are not course content
+        if path.startswith("terms") or ".distinguished_from" in path or path.startswith("history.sources"):
+            continue  # the glossary, its declared contrasts and the bibliography are not course content
         entries.append((path, text))
     for shot in spec.get("shots", []):
         module = shot.get("manim_module")
@@ -65,6 +65,41 @@ def _corpus(spec, scene_dir=None):
             entries.append((candidate.name, candidate.read_text(encoding="utf-8")))
         break
     return entries
+
+
+_OWNER = re.compile(r"^(shots|boards|knowledge[.]concepts)\[(\d+)\]")
+
+
+def _allowed(spec, rule, where):
+    """The text of the board a forbidden pattern may be named on, or None.
+
+    A rule may carry ``allow: {"chapter": 历史背景, "requires": ["多项式"]}``.
+    The pattern stays banned everywhere. In the one chapter it names, a shot,
+    a board or a concept may use it, provided the words in ``requires`` appear
+    somewhere on that same shot, board or concept. The course owner's case: the
+    Weierstrass approximation theorem is a different theorem from the one this
+    lesson proves, so the lesson may not name it. The history chapter may, as
+    long as it says "多项式" there, which is what keeps the two theorems apart.
+    """
+    allow = rule.get("allow")
+    if not allow:
+        return None
+    match = _OWNER.match(where)
+    if not match:
+        return None
+    kind, index = match.group(1), int(match.group(2))
+    if kind == "knowledge.concepts":
+        node = spec.get("knowledge", {}).get("concepts", [])[index]
+    else:
+        node = spec[kind][index]
+    chapter = node.get("chapter") or node.get("course_board", {}).get("chapter")
+    if chapter != allow["chapter"]:
+        return None
+    return json.dumps(node, ensure_ascii=False)
+
+
+def allow_words(rule):
+    return rule["allow"].get("requires") or []
 
 
 def terminology_check(spec, scene_dir=None):
@@ -170,7 +205,10 @@ def terminology_check(spec, scene_dir=None):
     for rule in terms.get("forbidden", []):
         pattern, why = rule.get("pattern"), rule.get("why", "")
         for where, text in corpus:
+            allowed = _allowed(spec, rule, where)
             for match in re.finditer(pattern, text):
+                if allowed and all(word in allowed for word in allow_words(rule)):
+                    continue  # named on a board that also says what keeps it distinct
                 line = text.count("\n", 0, match.start()) + 1
                 fail("forbidden", f"{where}:{line}", f"{match.group(0)} —— {why}")
 

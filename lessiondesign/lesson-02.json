@@ -1,12 +1,16 @@
 {
   "title": "连续函数的逼近定理",
   "cards": {
-    "opening": {"question": "一个连续函数可能带着尖角，它能被无限光滑的函数任意逼近吗？"},
-    "closing": {"note": [
-      "标准磨光子（standard mollifier）",
-      "Dirac 序列（Dirac sequence）",
-      "紧集上的一致逼近"
-    ]}
+    "opening": {
+      "question": "一个连续函数可能带着尖角，它能被无限光滑的函数任意逼近吗？"
+    },
+    "closing": {
+      "note": [
+        "标准磨光子（standard mollifier）",
+        "Dirac 序列（Dirac sequence）",
+        "紧集上的一致逼近"
+      ]
+    }
   },
   "topic": "逼近定理",
   "knowledge_base": "../obsidian/逼近定理",
@@ -37,6 +41,7 @@
     "13:35–13:53 片尾"
   ],
   "teaching_sequence": [
+    "历史背景",
     "引子",
     "标准磨光子",
     "Dirac 序列",
@@ -46,6 +51,22 @@
     "片尾"
   ],
   "boards": [
+    {
+      "id": "b00",
+      "chapter": "历史背景",
+      "layout": "left-right",
+      "purpose": "讲清这个定理的来历：问题为何提出、何时由谁解决、现在是什么地位，由此引出本课。",
+      "items": [
+        "一八八五年：魏尔斯特拉斯的多项式逼近",
+        "一九二七年：狄拉克 δ 函数",
+        "一九三四至一九四四年：磨光子与分布理论",
+        "现状与本课的定理"
+      ],
+      "animation": "左侧时间轴随讲解逐句点亮年份，之前的行留在板上；右侧的图形、公式和说明随每一句原地变换，最后一句落到本课要证的结论。",
+      "shots": [
+        "p00-01"
+      ]
+    },
     {
       "id": "b01",
       "chapter": "引子",
@@ -273,15 +294,233 @@
         "english": "convolution",
         "kind": "operation",
         "space": "ℝⁿ"
+      },
+      {
+        "id": "weierstrass-approximation",
+        "name": "魏尔斯特拉斯逼近定理",
+        "notation": "∀ε > 0 ∃多项式 p：‖f − p‖_{∞,[a,b]} < ε",
+        "definition": "闭区间 [a, b] 上的连续函数可以被多项式一致逼近。它与本课的逼近定理不同：本课用 C^∞ 函数在紧集上逼近。",
+        "chapter": "历史背景",
+        "english": "Weierstrass approximation theorem",
+        "kind": "theorem"
+      },
+      {
+        "id": "dirac-delta",
+        "name": "狄拉克 δ 函数",
+        "notation": "⟨δ, φ⟩ = φ(0)",
+        "definition": "一个分布（广义函数），由一列越来越窄、越来越高的函数的极限来直观理解；它不是普通的函数。",
+        "chapter": "历史背景",
+        "english": "Dirac delta function",
+        "kind": "object",
+        "aliases": [
+          "δ 函数"
+        ]
+      },
+      {
+        "id": "distribution",
+        "name": "分布",
+        "notation": "⟨T, φ⟩，其中 φ 是光滑的紧支集函数",
+        "definition": "在光滑的紧支集函数上定义的连续线性泛函，是函数概念的推广；δ 是其中之一。",
+        "chapter": "历史背景",
+        "english": "distribution",
+        "kind": "object"
       }
     ],
     "source_notes": {
       "引子": "原片此段包含频道致谢；新课保留问题引入，去掉致谢。",
       "片尾": "原片此段为告别；新课用一句话总结定理并指向下一课。"
-    }
+    },
+    "extra_chapters": [
+      {
+        "label": "历史背景",
+        "note": "补充讲解（非原片内容）：原片没有这一段，年份、人物与结论依据教案「历史背景」所列文献。"
+      }
+    ]
   },
   "music": "lesson-02-bgm.wav",
   "shots": [
+    {
+      "id": "p00-01",
+      "renderer": "manim",
+      "manim_module": "lesson-02-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "course_board": {
+        "chapter": "历史背景",
+        "part": 1,
+        "total": 8
+      },
+      "headline": "这个定理从哪来",
+      "speech": "先说这个定理的来历。一八八五年，魏尔斯特拉斯证明：闭区间上的连续函数，都可以被多项式一致逼近，误差可以小到任意程度。他的证明用了一个办法：把一个钟形的光滑函数越压越窄，再用它给原来的函数做加权平均。越窄，平均值就越贴近原来的函数值。这种加权平均就是卷积。一九二七年，狄拉克在量子力学里用到一个对象，叫德尔塔函数。它可以看成一组函数的极限：越变越窄、越变越高，而曲线下的面积始终是一。可是这个极限已经不是普通的函数了。一九三四年，勒雷在研究流体运动时，用无穷次可微、只在很小一段上不为零的鼓包做卷积，把不光滑的函数磨平。第二年，也就是一九三五年，索伯列夫在研究偏微分方程的广义解时，也独立地用了同样的办法：用光滑的鼓包做卷积。一九四四年，弗里德里希斯给这个做法起名，叫磨光子。后来这个名字也指鼓包本身，也就是本课的标准磨光子。同一年，施瓦茨开始建立分布理论，德尔塔函数这样的对象从此有了严格的定义。他在一九五零年获得菲尔兹奖。今天，磨光子已经是实分析和偏微分方程里的常用工具。本课要证的和多项式逼近是两个定理，但思路相通：造一个光滑的鼓包，把它压窄，再做卷积。",
+      "caption": "历史背景（非原片内容）：问题的提出、解决的过程与现状，依据见教案文献",
+      "cues": [
+        {
+          "speech": "先说这个定理的来历。一八八五年，魏尔斯特拉斯证明：闭区间上的连续函数，都可以被多项式一致逼近，误差可以小到任意程度。",
+          "caption": "一八八五年 · 魏尔斯特拉斯（Weierstrass）逼近定理（Weierstrass approximation theorem）：闭区间上的连续函数可被多项式一致逼近",
+          "history": {
+            "year": 1885,
+            "sources": [
+              "weierstrass-1885",
+              "naumann-2002"
+            ]
+          }
+        },
+        {
+          "speech": "他的证明用了一个办法：把一个钟形的光滑函数越压越窄，再用它给原来的函数做加权平均。越窄，平均值就越贴近原来的函数值。这种加权平均就是卷积。",
+          "caption": "魏尔斯特拉斯的证明：用越来越窄的钟形光滑函数做加权平均，即卷积（convolution）",
+          "history": {
+            "year": 1885,
+            "sources": [
+              "weierstrass-1885",
+              "naumann-2002"
+            ]
+          }
+        },
+        {
+          "speech": "一九二七年，狄拉克在量子力学里用到一个对象，叫德尔塔函数。它可以看成一组函数的极限：越变越窄、越变越高，而曲线下的面积始终是一。可是这个极限已经不是普通的函数了。",
+          "caption": "一九二七年 · 狄拉克（Dirac）引入 δ 函数（Dirac delta function）：一列越来越窄、越来越高的函数的极限",
+          "history": {
+            "year": 1927,
+            "sources": [
+              "dirac-1927"
+            ]
+          }
+        },
+        {
+          "speech": "一九三四年，勒雷在研究流体运动时，用无穷次可微、只在很小一段上不为零的鼓包做卷积，把不光滑的函数磨平。",
+          "caption": "一九三四年 · 勒雷（Leray）：用光滑的小鼓包做卷积，把不光滑的函数磨平",
+          "history": {
+            "year": 1934,
+            "sources": [
+              "leray-1934"
+            ]
+          }
+        },
+        {
+          "speech": "第二年，也就是一九三五年，索伯列夫在研究偏微分方程的广义解时，也独立地用了同样的办法：用光滑的鼓包做卷积。",
+          "caption": "一九三五年 · 索伯列夫（Sobolev）独立地用了同样的办法，研究广义解（generalized solution）",
+          "history": {
+            "year": 1935,
+            "sources": [
+              "sobolev-1935",
+              "naumann-2002"
+            ]
+          }
+        },
+        {
+          "speech": "一九四四年，弗里德里希斯给这个做法起名，叫磨光子。后来这个名字也指鼓包本身，也就是本课的标准磨光子。",
+          "caption": "一九四四年 · 弗里德里希斯（Friedrichs）命名磨光子（mollifier）：用光滑的鼓包做卷积，把函数磨光",
+          "history": {
+            "year": 1944,
+            "sources": [
+              "friedrichs-1944",
+              "mollifier-history"
+            ]
+          }
+        },
+        {
+          "speech": "同一年，施瓦茨开始建立分布理论，德尔塔函数这样的对象从此有了严格的定义。他在一九五零年获得菲尔兹奖。",
+          "caption": "一九四四年起 · 施瓦茨（Schwartz）建立分布（distribution）理论；一九五零年获菲尔兹奖（Fields Medal）",
+          "history": {
+            "year": 1944,
+            "sources": [
+              "schwartz-1982",
+              "fields-1950"
+            ]
+          }
+        },
+        {
+          "speech": "今天，磨光子已经是实分析和偏微分方程里的常用工具。本课要证的和多项式逼近是两个定理，但思路相通：造一个光滑的鼓包，把它压窄，再做卷积。",
+          "caption": "现状：磨光子是实分析与偏微分方程（partial differential equation）中的常用工具；本课证明用 C^∞ 函数在紧集（compact set）A 上一致逼近",
+          "history": {
+            "year": null,
+            "sources": [
+              "mollifier-history",
+              "weierstrass-1885"
+            ]
+          }
+        }
+      ],
+      "pause_ms": 450,
+      "visual": {
+        "diagram": "history",
+        "timeline": [
+          {
+            "label": "1885 魏尔斯特拉斯",
+            "stage": "polynomial",
+            "formula": "\\forall\\,\\varepsilon>0\\;\\exists\\,p:\\ \\|f-p\\|_{\\infty,[a,b]}<\\varepsilon",
+            "note": [
+              "闭区间上的连续函数",
+              "可以被多项式一致逼近"
+            ]
+          },
+          {
+            "label": "1885 证明的做法",
+            "stage": "gauss",
+            "formula": "\\frac{1}{\\sqrt{\\pi}\\,t}\\int_{\\mathbb{R}} f(u)\\,e^{-(u-x)^2/t^2}\\,du",
+            "note": [
+              "钟形的光滑函数越压越窄",
+              "加权平均就越贴近原来的函数值"
+            ]
+          },
+          {
+            "label": "1927 狄拉克",
+            "stage": "dirac",
+            "formula": "\\delta_k(x)\\ \\longrightarrow\\ \\delta(x)",
+            "note": [
+              "一列函数越变越窄、越变越高",
+              "极限 δ 不再是普通的函数"
+            ]
+          },
+          {
+            "label": "1934 勒雷",
+            "stage": "mollify",
+            "formula": "\\eta * f \\;\\in\\; C^{\\infty}",
+            "note": [
+              "用光滑的小鼓包做卷积",
+              "把不光滑的函数磨平"
+            ]
+          },
+          {
+            "label": "1935 索伯列夫",
+            "stage": "mollify",
+            "formula": "\\eta * f \\;\\in\\; C^{\\infty}",
+            "note": [
+              "独立地用了同样的办法",
+              "在每一点附近取平均"
+            ]
+          },
+          {
+            "label": "1944 弗里德里希斯",
+            "stage": "eta",
+            "formula": "\\eta(x)=c\\,e^{\\frac{1}{\\|x\\|^2-1}}\\ (\\|x\\|<1),\\quad 0\\ (\\|x\\|\\ge 1)",
+            "note": [
+              "用光滑鼓包做卷积的做法",
+              "得名「磨光子」"
+            ]
+          },
+          {
+            "label": "1944 施瓦茨",
+            "stage": "distribution",
+            "formula": "\\langle\\,\\delta,\\ \\varphi\\,\\rangle=\\varphi(0)",
+            "note": [
+              "分布理论让 δ 有了严格的定义",
+              "一九五零年获菲尔兹奖"
+            ]
+          },
+          {
+            "label": "今天",
+            "stage": "today",
+            "formula": "\\|f-\\delta_k * f\\|_{\\infty,A}\\to 0",
+            "note": [
+              "实分析与偏微分方程中的常用工具",
+              "本课：在紧集 A 上一致逼近",
+              "与多项式逼近是不同的定理"
+            ]
+          }
+        ]
+      }
+    },
     {
       "id": "p01-01",
       "renderer": "manim",
@@ -290,8 +529,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "引子",
-        "part": 1,
-        "total": 7
+        "part": 2,
+        "total": 8
       },
       "headline": "逼近定理",
       "speech": "今天想聊一个听起来有点矛盾的愿望：手上只有一个连续函数，它可能带着尖角，也可能有折痕，我们却想用一个无限光滑的函数去代替它，而且要多接近有多接近。这件事有个名字，叫连续函数的逼近定理。做法很漂亮：先造一个光滑的小鼓包，再把它越压越窄、越拉越高。",
@@ -312,8 +551,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "引子",
-        "part": 1,
-        "total": 7
+        "part": 2,
+        "total": 8
       },
       "headline": "问题是什么",
       "speech": "准确的问题是，我们不在整个空间上要求逼近，只在一个紧集上问：能不能找到无穷次可微的函数，在这个紧集上和 f 的差值，一致地小于事先给定的任意精度。整个证明只用两样东西：连续，还有紧集。",
@@ -335,8 +574,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "标准磨光子",
-        "part": 2,
-        "total": 7
+        "part": 3,
+        "total": 8
       },
       "headline": "造一个光滑的鼓包",
       "speech": "证明的起点是一个特殊的函数，叫标准磨光子。它是一个无穷次可微的函数，而且支集是紧的。看一维的图像：它光滑地贴到零函数上，只在一小段上取正值，形状像一个鼓包。",
@@ -358,8 +597,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "标准磨光子",
-        "part": 2,
-        "total": 7
+        "part": 3,
+        "total": 8
       },
       "headline": "指数函数负责贴平",
       "speech": "这个形状怎么造出来？办法不复杂，用指数函数，让它光滑地贴到 x 轴。",
@@ -381,8 +620,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "标准磨光子",
-        "part": 2,
-        "total": 7
+        "part": 3,
+        "total": 8
       },
       "headline": "高维也成立",
       "speech": "这个定义在高维同样成立。比如二维，它的图像也是一座光滑贴零的小山丘。所以可以直接在整个 n 维空间上定义这个函数 η，它的取值是一个实数。",
@@ -404,8 +643,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "标准磨光子",
-        "part": 2,
-        "total": 7
+        "part": 3,
+        "total": 8
       },
       "headline": "磨光子的定义",
       "speech": "定义分两种情况。第一种情况，函数值由指数函数给出；第二种情况，函数值取零。一般情形里，指数里放的是一除以 x 的范数平方减一。为什么是负指数？因为范数小于一时，范数平方减一是负数，指数取了负号，越靠近边界，这个指数函数就越小，正好光滑地接到零上，各阶导数也一起趋于零。",
@@ -428,8 +667,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "标准磨光子",
-        "part": 2,
-        "total": 7
+        "part": 3,
+        "total": 8
       },
       "headline": "常数 c 把面积归一",
       "speech": "现在只想再改一处：给这个指数函数乘上一个正常数 c。这个正数选得刚好，让 η 在整个空间上的积分等于一。这一步是把函数缩放一下，让它在这个意义下归一化。这样就不必对每个维数 n 都去显式算这个积分。我们知道它一定算得出来：先算出指数函数的积分值，再取倒数，就是我们的常数 c。",
@@ -452,8 +691,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "标准磨光子",
-        "part": 2,
-        "total": 7
+        "part": 3,
+        "total": 8
       },
       "headline": "标准磨光子的基本性质",
       "speech": "把标准磨光子的基本性质列成一张表，这四条后面每一条都要用：它是无穷次可微的；它处处非负；它在整个空间上的积分恰好等于一；它的支集是闭单位球。有了这个函数，还能造出一整列形状相同、但定义区域越来越小的函数。",
@@ -495,8 +734,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "Dirac 序列",
-        "part": 3,
-        "total": 7
+        "part": 4,
+        "total": 8
       },
       "headline": "把鼓包压扁、拉高",
       "speech": "这样的一列函数有一个专门的名字，叫 Dirac 序列，记成 德尔塔 下标 k。它还是那个磨光子，只是做了缩放：峰值按 k 放大，输入按 k 缩放，于是我们考虑的球，半径恰好是 k 分之一。",
@@ -519,8 +758,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "Dirac 序列",
-        "part": 3,
-        "total": 7
+        "part": 4,
+        "total": 8
       },
       "headline": "越窄越高",
       "speech": "所以可以记住这个画面：k 增大时，图像越来越小，也越来越高。",
@@ -542,8 +781,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "Dirac 序列",
-        "part": 3,
-        "total": 7
+        "part": 4,
+        "total": 8
       },
       "headline": "三条性质才是定义",
       "speech": "不过，Dirac 序列真正的定义只有三条性质。这三条性质说到底是同一件事：质量不断向原点集中。",
@@ -565,8 +804,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "Dirac 序列的三条性质",
-        "part": 4,
-        "total": 7
+        "part": 5,
+        "total": 8
       },
       "headline": "非负性",
       "speech": "第一条性质让一切变得简单：每个函数都非负。这一条在这里显然满足，而且它在我们处理积分里面的函数时会帮上忙。",
@@ -594,8 +833,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "Dirac 序列的三条性质",
-        "part": 4,
-        "total": 7
+        "part": 5,
+        "total": 8
       },
       "headline": "积分为一",
       "speech": "第二条性质说的是积分：把 δ_k 在整个 n 维空间上积分，结果应该是一，而且对每个 k 都成立。因为磨光子已经满足它，这里只是积分里做了一次变量替换。",
@@ -625,8 +864,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "Dirac 序列的三条性质",
-        "part": 4,
-        "total": 7
+        "part": 5,
+        "total": 8
       },
       "headline": "质量集中在原点",
       "speech": "第三条最重要。它说的是：这个序列的一切，都发生在一个小小的 ε 球里。ε 球就是所有满足 y 的范数小于 ε 的点，也就是原点的一个小开邻域。更好的看法是看它的余集：把小球以外的部分拿去积分。图像已经告诉我们答案：k 足够大时，积分区域上函数恒为零，所以这个积分趋于零，而且与我们一开始取的 ε 无关。任何满足这三条性质的函数序列，我们都叫它 Dirac 序列。",
@@ -662,8 +901,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "逼近定理的陈述",
-        "part": 5,
-        "total": 7
+        "part": 6,
+        "total": 8
       },
       "headline": "先把 f 限制在紧集上",
       "speech": "现在固定一个连续函数 f。它定义在整个 n 维空间上，但取值可以落在整个复数域里。再任取一个紧集 A，把 f 限制在 A 上来看。限制在紧集上的连续函数一定有界，所以它的上确界是一个有限的数，一致范数才有意义。f 定义在整个 n 维空间上，但取值可以落在整个复数域里。",
@@ -686,8 +925,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "逼近定理的陈述",
-        "part": 5,
-        "total": 7
+        "part": 6,
+        "total": 8
       },
       "headline": "一致范数的记号",
       "speech": "一致范数的记号写成带下标 无穷 和 A 的范数：先对所有 A 里的 x 取函数值的绝对值，再取上确界。我们要估计的，是 f 减去 德尔塔 下标 k 与 f 的卷积。因为 德尔塔 下标 k 是无穷次可微的，这个卷积也是无穷次可微的，它就是我们造出来的逼近函数。",
@@ -710,8 +949,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "逼近定理的陈述",
-        "part": 5,
-        "total": 7
+        "part": 6,
+        "total": 8
       },
       "headline": "逼近定理",
       "speech": "逼近定理说的是：这个一致范数，当 k 趋于无穷时趋于零。也就是说，这一列函数在 A 上一致收敛到 f。请注意，这件事只有在把一切限制在紧集上时才成立。",
@@ -734,8 +973,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "逼近定理的陈述",
-        "part": 5,
-        "total": 7
+        "part": 6,
+        "total": 8
       },
       "headline": "为什么必须是紧集",
       "speech": "为什么非要紧集？因为在整个空间上，一个普通的连续函数可能无界，上确界根本不存在，一致范数就无从谈起。所以紧集不是客套话，它是这个定理成立的前提。",
@@ -757,8 +996,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
-        "part": 6,
-        "total": 7
+        "part": 7,
+        "total": 8
       },
       "headline": "先固定容差和紧集",
       "speech": "证明开始，先固定两样东西：一个任意的 伊普西龙，还有一个紧集 A。因为只看紧集，我们只需要处理一个有界集；f 连续，所以在 A 上它是有界的。",
@@ -785,8 +1024,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
-        "part": 6,
-        "total": 7
+        "part": 7,
+        "total": 8
       },
       "headline": "紧集上自动一致连续",
       "speech": "把 f 限制在紧集上，它自动是一致连续的。在连续的 伊普西龙 减 德尔塔 定义里，我们可以选一个全局的 德尔塔。更准确地说，对每个 伊普西龙，都能找到一个 德尔塔，它对所有 x 都适用。如果只知道逐点连续，德尔塔 会依赖 x，我们就没办法用一个统一的 德尔塔 去控制整个积分。",
@@ -815,8 +1054,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
-        "part": 6,
-        "total": 7
+        "part": 7,
+        "total": 8
       },
       "headline": "一致连续的含义",
       "speech": "具体写出来就是：只要 x 与 x 拔 的距离，也就是它们之差的范数小于 德尔塔，函数值的差就小于 伊普西龙。这就是一致连续的含义：德尔塔 可以取得与点 x 无关，这也是我们后面能控制整个积分的原因。",
@@ -865,8 +1104,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
-        "part": 6,
-        "total": 7
+        "part": 7,
+        "total": 8
       },
       "headline": "换成卷积要用的形式",
       "speech": "现在能找到一个实数 德尔塔，使得对 A 里的任意点 x，以及 德尔塔 球里的任意 y，两个函数值的差都小于 伊普西龙。我们代进 f 的，一个是 x 减 y，另一个就是 x。之所以需要这个形式，是因为卷积里出现的正是 x 减 y 与 x 这两个点。",
@@ -916,8 +1155,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
-        "part": 6,
-        "total": 7
+        "part": 7,
+        "total": 8
       },
       "headline": "把误差写成积分",
       "speech": "现在来算这个一致范数。先看绝对值，把点 x 代进去，然后用卷积的定义：它就是整个 n 维空间上的一个积分，被积函数是 δ_k(y) 乘 f(x 减 y)。这里 x 固定，积分变量是 y。",
@@ -969,8 +1208,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
-        "part": 6,
-        "total": 7
+        "part": 7,
+        "total": 8
       },
       "headline": "把 f(x) 并入积分",
       "speech": "接下来的想法，是把 f 括号 x 括号 也并入积分里。这完全没有问题，因为我们可以人为地再引入一个积分：德尔塔 下标 k 的积分等于一，这里正好用到 Dirac 序列的第二条性质。把 f 括号 x 括号 写进去，两个积分就可以合并成一个，被积函数变成 德尔塔 下标 k 括号 y 括号 乘上 f 括号 x 括号 减 f 括号 x 减 y 括号。",
@@ -1018,8 +1257,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
-        "part": 6,
-        "total": 7
+        "part": 7,
+        "total": 8
       },
       "headline": "三角不等式",
       "speech": "到这里就能用积分的三角不等式，把绝对值放到积分里面去。δ_k 外面不需要再套绝对值，因为第一条性质告诉我们 δ_k(y) 处处非负。好处是：绝对值只套在 f 的差上。这一步用到第一条性质：δ_k 非负。",
@@ -1073,8 +1312,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
-        "part": 6,
-        "total": 7
+        "part": 7,
+        "total": 8
       },
       "headline": "按球拆开",
       "speech": "现在要用第三条性质，把积分拆成两部分。这里用上面的 δ，但还要留一点安全余量，所以半径取 δ 的一半。右边的第二个积分，就落在半径 δ/2 的球的外面。这里取 δ 的一半，是为了留一点安全距离。",
@@ -1124,8 +1363,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
-        "part": 6,
-        "total": 7
+        "part": 7,
+        "total": 8
       },
       "headline": "球内的估计",
       "speech": "球内这一半，我们已经有一个事实：函数值的差小于 ε。请注意，这个 δ 就是一致连续里选出来的那个 δ。于是把 ε 提到积分号外面，剩下的积分不超过一，整个球内积分就小于等于 ε。",
@@ -1181,8 +1420,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
-        "part": 6,
-        "total": 7
+        "part": 7,
+        "total": 8
       },
       "headline": "球外的估计",
       "speech": "于是只剩第二个积分。这里绝对值同样用三角不等式，原来的减号变成加号——这没关系，我们本来只要一个估计。到这里证明分成两种可能：如果对一般的 Dirac 序列证明，就必须假设 f 在整个 n 维空间上有界；如果用我们这个由磨光子给出的显式序列，就不需要任何有界性假设。",
@@ -1241,8 +1480,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
-        "part": 6,
-        "total": 7
+        "part": 7,
+        "total": 8
       },
       "headline": "取足够大的 k",
       "speech": "把 k 取得足够大，让 德尔塔 下标 k 的支集整个落在这个开球里面。更准确地说，存在一个指标 K，使得对所有大于 K 的 k，这个积分都等于零。注意这里不需要 f 有界：显式序列的支集只有 k 分之一那么大。",
@@ -1307,8 +1546,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
-        "part": 6,
-        "total": 7
+        "part": 7,
+        "total": 8
       },
       "headline": "取上确界收尾",
       "speech": "于是整个一致范数小于等于 ε，收敛就成立了。最后把上确界移到等式左边，右边仍然是 ε，结论不变。",
@@ -1378,8 +1617,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "定理的证明",
-        "part": 6,
-        "total": 7
+        "part": 7,
+        "total": 8
       },
       "headline": "证明讲完了",
       "speech": "这就证明了在紧集上的一致收敛，也就是说，一个连续函数可以被无穷次可微的函数一致逼近。这正是今天要证的逼近定理。",
@@ -1425,8 +1664,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "片尾",
-        "part": 7,
-        "total": 7
+        "part": 8,
+        "total": 8
       },
       "headline": "逼近定理",
       "speech": "回顾一下这条线：先造一个光滑的鼓包，把它越压越窄、越拉越高，质量向原点集中；再用它做卷积，把连续函数磨平。这就是用光滑函数一致逼近连续函数的证明。",
@@ -1490,6 +1729,64 @@
         "en": "convolution",
         "aliases": [],
         "kind": "operation"
+      },
+      {
+        "zh": "魏尔斯特拉斯逼近定理",
+        "en": "Weierstrass approximation theorem",
+        "kind": "theorem"
+      },
+      {
+        "zh": "狄拉克 δ 函数",
+        "en": "Dirac delta function",
+        "aliases": [
+          "δ 函数"
+        ],
+        "kind": "object"
+      },
+      {
+        "zh": "分布",
+        "en": "distribution",
+        "kind": "object"
+      },
+      {
+        "zh": "广义解",
+        "en": "generalized solution",
+        "kind": "object"
+      },
+      {
+        "zh": "菲尔兹奖",
+        "en": "Fields Medal",
+        "kind": "award"
+      },
+      {
+        "zh": "魏尔斯特拉斯",
+        "en": "Weierstrass",
+        "kind": "person"
+      },
+      {
+        "zh": "狄拉克",
+        "en": "Dirac",
+        "kind": "person"
+      },
+      {
+        "zh": "勒雷",
+        "en": "Leray",
+        "kind": "person"
+      },
+      {
+        "zh": "索伯列夫",
+        "en": "Sobolev",
+        "kind": "person"
+      },
+      {
+        "zh": "弗里德里希斯",
+        "en": "Friedrichs",
+        "kind": "person"
+      },
+      {
+        "zh": "施瓦茨",
+        "en": "Schwartz",
+        "kind": "person"
       }
     ],
     "forbidden": [
@@ -1499,9 +1796,67 @@
       },
       {
         "pattern": "魏尔斯特拉斯|Weierstrass|伯恩斯坦|Bernstein",
-        "why": "本课证的是用 C^∞ 函数一致逼近，与多项式逼近无关，不可混称"
+        "why": "本课证的是用 C^∞ 函数一致逼近，与多项式逼近是不同的定理，不可混称",
+        "allow": {
+          "chapter": "历史背景",
+          "requires": [
+            "多项式"
+          ]
+        }
       }
     ]
   },
-  "fidelity": "full"
+  "fidelity": "full",
+  "history": {
+    "chapter": "历史背景",
+    "note": "本环节为补充讲解，原片没有这一段；年份、人物与结论均依据下列文献。",
+    "sources": [
+      {
+        "id": "weierstrass-1885",
+        "year": 1885,
+        "title": "Weierstrass, K. (1885). Über die analytische Darstellbarkeit sogenannter willkürlicher Functionen einer reellen Veränderlichen. Sitzungsberichte der Königlich Preußischen Akademie der Wissenschaften zu Berlin, 633–639, 789–805.",
+        "url": "https://edoc.hu-berlin.de/server/api/core/bitstreams/af967b64-2099-4f91-a6d3-30a29b7958ee/content"
+      },
+      {
+        "id": "naumann-2002",
+        "title": "Naumann, J. (2002). Remarks on the Prehistory of Sobolev Spaces. Humboldt-Universität zu Berlin. 引述了 Weierstrass 1885 用高斯核积分的证明，以及 Sobolev 与 Friedrichs 对磨光子的使用。",
+        "url": "https://doi.org/10.18452/2615"
+      },
+      {
+        "id": "dirac-1927",
+        "title": "Dirac, P. A. M. (1927). The Physical Interpretation of the Quantum Dynamics. Proceedings of the Royal Society A, 113(765), 621–630.",
+        "url": "https://doi.org/10.1098/rspa.1927.0012"
+      },
+      {
+        "id": "leray-1934",
+        "title": "Leray, J. (1934). Sur le mouvement d'un liquide visqueux emplissant l'espace. Acta Mathematica, 63, 193–248.",
+        "url": "https://doi.org/10.1007/BF02547354"
+      },
+      {
+        "id": "sobolev-1935",
+        "title": "Sobolev, S. L. (1935). Le problème de Cauchy dans l'espace des fonctionnelles. Comptes Rendus (Doklady) de l'Académie des Sciences de l'URSS, 3(7), 291–294.",
+        "url": "https://portal.mardi4nfdi.de/wiki/Publication:2614871"
+      },
+      {
+        "id": "friedrichs-1944",
+        "title": "Friedrichs, K. O. (1944). The identity of weak and strong extensions of differential operators. Transactions of the American Mathematical Society, 55, 132–151.",
+        "url": "https://doi.org/10.1090/S0002-9947-1944-0009701-0"
+      },
+      {
+        "id": "schwartz-1982",
+        "title": "Schwartz, L. (1982). Historical roots and basic notions in the theory of distributions. 讲述他自一九四四年起建立分布理论的经过。",
+        "url": "http://sites.mathdoc.fr/OCLS/pdf/OCLS_1982__63__11_0.pdf"
+      },
+      {
+        "id": "fields-1950",
+        "title": "International Mathematical Union. Fields Medals 1950: Laurent Schwartz, for his work on the theory of distributions.",
+        "url": "https://www.mathunion.org/imu-awards/fields-medal/fields-medals-1950"
+      },
+      {
+        "id": "mollifier-history",
+        "title": "Mollifier（磨光子）条目的历史注记：这个名称先指磨光的算子，后来转而指核本身。",
+        "url": "https://en.wikipedia.org/wiki/Mollifier"
+      }
+    ]
+  }
 }

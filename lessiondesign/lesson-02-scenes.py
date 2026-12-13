@@ -260,6 +260,13 @@ class LessonMotion(Scene):
         self.add(header(self.board["chapter"], self.shot["headline"],
                          self.board["part"], self.board["total"], self.shot.get("progress")))
 
+    # ── 0 history ─────────────────────────────────────────────────────────
+    def diagram_history(self):
+        """The story of the question, on the board every lesson shares."""
+        from history import history_board
+
+        history_board(self)
+
     # ── 1 opening ─────────────────────────────────────────────────────────
     def diagram_opening(self):
         """A jagged continuous curve, then the smooth approximant hugging it."""

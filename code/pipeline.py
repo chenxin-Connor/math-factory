@@ -572,7 +572,13 @@ def timeline(lesson, spec, assets, voice, rate, tts=None, music_cues=True):
             scene_input["progress"] = progress[timed["id"]]
             timed["progress"] = progress[timed["id"]]
         timed["video"] = render_manim(scene_input, spec, assets)
-    timing = {"fps": FPS, "width": WIDTH, "height": HEIGHT, "frames": frame, "shots": shots}
+    # The history opening is the one chapter the source does not carry. Record
+    # how long it ran, so the duration rule measures the lesson proper and the
+    # QC report can show the added length separately.
+    from history_qc import history_chapter, history_frames
+    timing = {"fps": FPS, "width": WIDTH, "height": HEIGHT, "frames": frame, "shots": shots,
+              "history_chapter": history_chapter(lesson)}
+    timing["history_frames"] = history_frames(timing)
     music = lesson.get("music")
     if music == "original-ambient":
         target = assets / "original-ambient.wav"
@@ -678,17 +684,18 @@ def subtitle_text(timing):
 
 
 def check_duration(timing, bounds):
-    if bounds:
-        duration = timing["frames"] / timing["fps"]
-        if not bounds[0] <= duration <= bounds[1]:
-            raise ValueError(f"The timed lesson is {duration:.1f}s. The configured range is {bounds[0]}–{bounds[1]}s.")
+    """The lesson proper runs as long as its source, within the configured range.
 
-
-def check_duration(timing, bounds):
+    The history opening is added material the source does not carry, and the
+    two title cards are the course's own; the lesson proper is what must match
+    the source, so its frames are what is measured.
+    """
     if bounds:
-        duration = timing["frames"] / timing["fps"]
+        history = timing.get("history_frames", 0)
+        duration = (timing["frames"] - history) / timing["fps"]
         if not bounds[0] <= duration <= bounds[1]:
-            raise ValueError(f"The timed lesson is {duration:.1f}s. The configured range is {bounds[0]}–{bounds[1]}s.")
+            raise ValueError(f"The lesson without its history opening is {duration:.1f}s "
+                             f"(history opening {history / timing['fps']:.1f}s). The configured range is {bounds[0]}–{bounds[1]}s.")
 
 
 def build(spec, output, voice, rate, browser, concurrency, plate_export=False, duration_bounds=None, tts=None, music_cues=True):

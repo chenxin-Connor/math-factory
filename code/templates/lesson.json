@@ -18,7 +18,15 @@
     "【原片讲了什么，带原片时间戳，例：12:30 引入磨光子】",
     "【本课采用哪种约定，例：用开集上的紧支集磨光子】"
   ],
+  "history": {
+    "chapter": "历史背景",
+    "note": "【历史背景是补充讲解，原片没有：问题的由来、时间与人物、解决过程、现状，最后引出本课；每句台词在 history 里写年份并引用文献】",
+    "sources": [
+      {"id": "source-1", "title": "【作者、论文或著作、发表年份】", "url": "【https:// 文献链接】"}
+    ]
+  },
   "teaching_sequence": [
+    "历史背景",
     "【开场问题】",
     "【定义与记号】",
     "【为什么需要这个假设】",
@@ -27,6 +35,21 @@
     "【小结与自测】"
   ],
   "boards": [
+    {
+      "id": "b00",
+      "chapter": "历史背景",
+      "layout": "left-right",
+      "purpose": "【这一课的问题从哪来：为什么提出、何时由谁解决、现在是什么地位，由此引出本课】",
+      "items": [
+        "【问题提出的年份与人物】",
+        "【解决过程中的关键一步】",
+        "【现状，以及与本课定理的区别或联系】"
+      ],
+      "animation": "【左侧时间轴随讲解逐个点亮年份，右侧图形随每一句原地 Transform；最后一句落到本课要证的结论】",
+      "shots": [
+        "history"
+      ]
+    },
     {
       "id": "b01",
       "chapter": "【第一章标题】",
@@ -72,6 +95,41 @@
   },
   "shots": [
     {
+      "id": "history",
+      "renderer": "manim",
+      "manim_module": "__ID__-scenes.py",
+      "manim_scene": "LessonMotion",
+      "manim_full_frame": true,
+      "course_board": {
+        "chapter": "历史背景",
+        "part": 1,
+        "total": 2
+      },
+      "headline": "【这一课的问题从哪来】",
+      "speech": "【问题为何提出：什么时候、谁、为了解决什么。】。【怎样解决、现在是什么状况，由此引出本课。】",
+      "caption": "【历史背景的字幕：年份、人物与结论，术语带英文】",
+      "pause_ms": 400,
+      "cues": [
+        {
+          "speech": "【问题为何提出：什么时候、谁、为了解决什么。】。",
+          "caption": "【年份 · 人物（英文原名）：结论】",
+          "history": {"year": 1885, "sources": ["source-1"]}
+        },
+        {
+          "speech": "【怎样解决、现在是什么状况，由此引出本课。】",
+          "caption": "【现状，以及与本课定理的关系】",
+          "history": {"year": null, "sources": ["source-1"]}
+        }
+      ],
+      "visual": {
+        "diagram": "history",
+        "timeline": [
+          {"label": "1885", "stage": "【图形阶段名】", "formula": "【LaTeX】", "note": ["【一行说明】"]},
+          {"label": "今天", "stage": "【图形阶段名】", "formula": "【LaTeX】", "note": ["【一行说明】"]}
+        ]
+      }
+    },
+    {
       "id": "opening",
       "renderer": "manim",
       "manim_module": "__ID__-scenes.py",
@@ -79,8 +137,8 @@
       "manim_full_frame": true,
       "course_board": {
         "chapter": "【第一章标题】",
-        "part": 1,
-        "total": 1
+        "part": 2,
+        "total": 2
       },
       "headline": "【画面上的标题】",
       "speech": "【开场口播，两三句，像当面提问。】",
