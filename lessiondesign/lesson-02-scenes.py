@@ -805,7 +805,10 @@ class Mollifier3D(ThreeDScene):
             bump, u_range=[-1.35, 1.35], v_range=[-1.35, 1.35], resolution=(20, 20),
             fill_opacity=0.72, checkerboard_colors=[MINT, _tokens.MINT_DEEP],
             stroke_width=0.7, stroke_color=LINE,
-        ).move_to(DOWN * 0.18)
+        )
+        # The base of the bump lies in the axes' xy-plane (z = 0) and its centre is
+        # the origin, so the x and y axes run along the base and the z-axis goes
+        # through the centre and the apex. Do not shift the surface off the axes.
         self.set_camera_orientation(phi=70 * DEGREES, theta=-44 * DEGREES, zoom=1.7)
         self.add(axes)
 
@@ -814,7 +817,10 @@ class Mollifier3D(ThreeDScene):
         self.add_fixed_in_frame_mobjects(frame)
         self.wait(max(min(self.hold(0, 0.28), 0.2), 1 / config.frame_rate))   # opens on the bump, see cue()
         self.play(Create(surface), run_time=1.5)
-        label = formula(r"\eta : \mathbb{R}^n \to \mathbb{R}", role="formula").move_to(UP * 1.42)
+        # The formula sits in the left column, clear of the axes' tips, which sweep
+        # around the origin while the camera rotates.
+        label = formula(r"\eta : \mathbb{R}^n \to \mathbb{R}", role="formula")
+        label.move_to([-config.frame_width / 2 + _tokens.HEADER["inset"] + label.width / 2, 0.9, 0])
         self.add_fixed_in_frame_mobjects(label)
         self.play(Write(label), run_time=0.7)
         self.wait(max(self.hold(1, 0.30), 1 / config.frame_rate))

@@ -230,6 +230,11 @@ def main():
     problems = terminology_check(stripped)["problems"]
     check("terms.english_gate_detects_loss",
           any(item["rule"] == "english_caption" for item in problems))
+    staged = copy.deepcopy(lesson02)
+    staged["boards"][0]["chapter"] = "开场"
+    problems = terminology_check(staged)["problems"]
+    check("terms.chapter_name_rejects_stage_name",
+          any(item["rule"] == "chapter_name" for item in problems))
 
     # Spoken notation: the TTS never sees a raw formula, and a symbol the rewrite
     # does not know is reported instead of being guessed at.

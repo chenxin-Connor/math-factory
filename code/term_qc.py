@@ -26,6 +26,7 @@ Rules
 3 forbidden    no forbidden pattern appears in the narration, captions or scenes
 4 notation     concepts that live on R^n use the declared norm notation
 5 quantifiers  a theorem concept states its quantifiers
+6 chapter_name  a chapter label names content, never a production stage such as 开场
 """
 from __future__ import annotations
 
@@ -81,7 +82,7 @@ def terminology_check(spec, scene_dir=None):
         # gate exists to close, so treat it as a failure of the whole course.
         return {"status": "failed", "concepts_checked": 0,
                 "rules": ["registration", "naming", "forbidden", "notation", "quantifiers",
-                      "english_caption", "register"],
+                      "english_caption", "register", "chapter_name"],
                 "problems": [{"rule": "glossary", "where": spec.get("title", "spec"),
                               "detail": "缺少 terms 术语表：每个概念都要登记中文名、英文名与记号"}]}
     entries = terms.get("entries") or []
@@ -154,6 +155,17 @@ def terminology_check(spec, scene_dir=None):
             if word in text:
                 fail("register", f"screen text: {word}", f"屏幕文字用了口语说法「{word}」，请改用标准表述")
 
+    # A chapter label is printed in the header and read by the viewer, so it
+    # names the content. A production stage such as 开场 makes the lesson sound
+    # generated; the opening chapter is 引子.
+    stage_names = {"开场": "引子"}
+    labels = {board.get("chapter", "") for board in spec.get("boards", [])}
+    labels |= {shot.get("course_board", {}).get("chapter", "") for shot in spec.get("shots", [])}
+    for label in sorted(labels):
+        if label in stage_names:
+            fail("chapter_name", f"chapter: {label}",
+                 f"章节名「{label}」是制作环节名，请改用内容名称（例如「{stage_names[label]}」）")
+
     corpus = _corpus(spec, scene_dir)
     for rule in terms.get("forbidden", []):
         pattern, why = rule.get("pattern"), rule.get("why", "")
@@ -165,7 +177,7 @@ def terminology_check(spec, scene_dir=None):
     status = "passed" if not problems else "failed"
     return {"status": status, "concepts_checked": len(concepts),
             "rules": ["registration", "naming", "forbidden", "notation", "quantifiers",
-                      "english_caption", "register"],
+                      "english_caption", "register", "chapter_name"],
             "problems": problems}
 
 

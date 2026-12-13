@@ -17,7 +17,7 @@
     "能用具体数解释 x ∈ ℕ 的谓词语义"
   ],
   "source_takeaways": [
-    "00:00–01:34 开场",
+    "00:00–01:34 引子",
     "01:34–02:19 集合与元素",
     "02:19–03:15 属于与不属于",
     "03:15–04:06 用花括号写集合",
@@ -27,7 +27,7 @@
     "06:03–06:27 回顾与练习"
   ],
   "teaching_sequence": [
-    "开场",
+    "引子",
     "集合与元素",
     "属于与不属于",
     "用花括号写集合",
@@ -39,7 +39,7 @@
   "boards": [
     {
       "id": "b01",
-      "chapter": "开场",
+      "chapter": "引子",
       "layout": "rows",
       "purpose": "两个符号，一种关系",
       "items": [
@@ -230,7 +230,7 @@
       ],
       "pause_ms": 460,
       "course_board": {
-        "chapter": "开场",
+        "chapter": "引子",
         "part": 1,
         "total": 8,
         "note": "两个符号，一种关系",
@@ -262,7 +262,7 @@
       ],
       "pause_ms": 460,
       "course_board": {
-        "chapter": "开场",
+        "chapter": "引子",
         "part": 1,
         "total": 8,
         "note": "数学的基础",
@@ -301,7 +301,7 @@
       ],
       "pause_ms": 460,
       "course_board": {
-        "chapter": "开场",
+        "chapter": "引子",
         "part": 1,
         "total": 8,
         "note": "形式化路线",
@@ -336,7 +336,7 @@
       ],
       "pause_ms": 460,
       "course_board": {
-        "chapter": "开场",
+        "chapter": "引子",
         "part": 1,
         "total": 8,
         "note": "本课使用朴素集合论",

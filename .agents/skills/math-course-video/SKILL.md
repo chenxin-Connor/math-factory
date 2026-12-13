@@ -119,7 +119,9 @@ evidence, not a formality.
 7. **Screen wording is professional.** Captions, headlines and board text use
    standard mathematical wording; metaphors and chat phrasing ("四条账", "把 f(x)
    拉进积分") stay out of them. `term_qc`'s `register` rule rejects them; speech
-   stays natural but never replaces a standard name with a nickname.
+   stays natural but never replaces a standard name with a nickname. A chapter label
+   is a name the viewer reads (the first chapter is 引子), never a production
+   stage such as 开场.
 8. **One type system.** Text on screen is sized and coloured only through
    `code/manim/tokens.py`: a scene names a *role* (`chapter`, `headline`,
    `statement`, `formula`, `formula_small`, `formula_tag`, `note`, `emphasis`,
