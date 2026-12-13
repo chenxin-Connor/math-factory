@@ -82,7 +82,7 @@ class LessonMotion(Scene):
     def decor(self):
         # No accent bar under the headline: the review asked for it to go.
         self.add(dots, header(self.board["chapter"], self.shot["headline"],
-                              self.board["part"], self.board["total"]))
+                              self.board["part"], self.board["total"], self.shot.get("progress")))
 
     # ── continuity: start from the picture the previous shot ended on ─
     def slots(self, count):

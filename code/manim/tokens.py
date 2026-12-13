@@ -106,10 +106,16 @@ HEADER = {
     "headline_y": 2.9,     # centre of the headline
     "content_top": 2.3,     # nothing is drawn above this line
     "foot_y": -3.4,        # the hairline above the footer
-    "tick_length": 0.115,
-    "tick_gap": 0.11,
-    "tick_y": 3.45,
+    # The chapter progress: one bar cut into as many segments as the lesson has
+    # chapters, each as long as its share of the running time.
+    "bar_width": 3.2,      # whole bar: the room the header keeps free right of the headline
+    "bar_gap": 0.07,       # between two segments
+    "bar_min": 0.10,       # a segment is never shorter than this, or it cannot be seen
+    "bar_stroke": 4,
+    "bar_y": 3.45,         # the chapter label's line
 }
+# Scene units per output pixel at the pipeline's 1920 × 1080 (frame height 8).
+UNITS_PER_PIXEL = 8 / 1080
 # The content box: every fixed board scales its content to fill this.
 CONTENT = {
     "width": 11.2, "top": 1.79, "bottom": -2.79,   # scaled by the same 0.88 as ROLES
@@ -280,14 +286,57 @@ def math(tex: str, role: str = "formula", color=None, size=None, parts=()):
     return fit(row)
 
 
+def progress_lengths(parts, units_per_pixel=None):
+    """Width of each chapter's segment in the header's progress bar, in scene units.
+
+    ``parts`` is the running time of every chapter, in order. A chapter gets that
+    share of the bar's width, less the gaps between segments. A chapter too short
+    to be seen keeps ``bar_min`` and the others give up the difference in
+    proportion to their own time. Widths are rounded to whole pixels: a change
+    smaller than a pixel cannot be seen, so it must not re-render the lesson.
+    """
+    units_per_pixel = units_per_pixel or UNITS_PER_PIXEL
+    parts = [float(value) for value in parts]
+    if not parts or any(value <= 0 for value in parts):
+        raise ValueError(f"progress needs the running time of every chapter: {parts}")
+    room = HEADER["bar_width"] - HEADER["bar_gap"] * (len(parts) - 1)
+    if room <= HEADER["bar_min"] * len(parts):
+        raise ValueError(f"the progress bar cannot show {len(parts)} chapters: widen HEADER['bar_width']")
+    pinned = set()
+    while True:
+        free = [index for index in range(len(parts)) if index not in pinned]
+        spare = room - HEADER["bar_min"] * len(pinned)
+        share = sum(parts[index] for index in free)
+        lengths = {index: HEADER["bar_min"] for index in pinned}
+        lengths.update({index: parts[index] / share * spare for index in free})
+        too_short = [index for index in free if lengths[index] < HEADER["bar_min"]]
+        if not too_short:
+            break
+        pinned.update(too_short)
+    # Round to whole pixels and hand the pixels left over to the segments with the
+    # largest fractional part, so the bar keeps exactly its width.
+    exact = [lengths[index] / units_per_pixel for index in range(len(parts))]
+    pixels = [int(value) for value in exact]
+    spare = int(round(room / units_per_pixel)) - sum(pixels)
+    for index in sorted(range(len(parts)), key=lambda item: exact[item] - pixels[item], reverse=True)[:spare]:
+        pixels[index] += 1
+    return [value * units_per_pixel for value in pixels]
+
+
 # ── the header, drawn once for every scene type ──────────────────────
-def header(chapter: str, headline: str, part: int, total: int):
-    """The pinned header as one VGroup: chapter, headline, progress ticks.
+def header(chapter: str, headline: str, part: int, total: int, progress=None):
+    """The pinned header as one VGroup: chapter, headline, progress bar.
 
     Every scene of every lesson draws its header through this function, so the
     title is in one place at one size whether the board is a fixed diagram, a
     3D plot or a scrolling proof. The caller adds it to the scene; a scrolling
     board re-centres it on the camera with ``HEADER``'s offsets.
+
+    ``progress`` is what the pipeline measured for this render: ``segments``
+    (one width per chapter, from ``progress_lengths``) and ``index`` (this
+    shot's chapter, from 0). The bar has exactly one segment per chapter and
+    each is as long as its share of the running time; chapters reached so far,
+    this one included, are mint and the rest are grey.
     """
     from manim import LEFT, RIGHT, Line, Text, VGroup, config
 
@@ -297,12 +346,19 @@ def header(chapter: str, headline: str, part: int, total: int):
     title = Text(headline, font=CJK, **style("headline")).move_to(
         [left + HEADER["inset"], HEADER["headline_y"], 0], aligned_edge=LEFT)
     title = fit(title, CONTENT["width"] - 3.2)
+    if progress is None:
+        raise ValueError("course_board progress is missing: the pipeline measures each chapter's "
+                         "running time and passes it to the scene; a lesson cannot draw the header without it.")
+    segments, index = list(progress["segments"]), progress["index"]
+    if len(segments) != total or not 0 <= index < total or index != part - 1:
+        raise ValueError(f"{chapter}: progress has {len(segments)} segments for {total} chapters, "
+                         f"and this shot is chapter {part} but progress says {index + 1}.")
     ticks = VGroup(*(
-        Line(LEFT * HEADER["tick_length"], RIGHT * HEADER["tick_length"], stroke_width=4,
-             color=MINT if index < part else RULE)
-        for index in range(total)
-    )).arrange(RIGHT, buff=HEADER["tick_gap"]).move_to(
-        [right - HEADER["inset"], HEADER["tick_y"], 0], aligned_edge=RIGHT)
+        Line(LEFT * length / 2, RIGHT * length / 2, stroke_width=HEADER["bar_stroke"],
+             color=MINT if position <= index else RULE)
+        for position, length in enumerate(segments)
+    )).arrange(RIGHT, buff=HEADER["bar_gap"]).move_to(
+        [right - HEADER["inset"], HEADER["bar_y"], 0], aligned_edge=RIGHT)
     foot = Line(
         [left + HEADER["inset"], HEADER["foot_y"], 0],
         [right - HEADER["inset"], HEADER["foot_y"], 0],

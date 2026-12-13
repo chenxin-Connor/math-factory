@@ -239,7 +239,7 @@ class LessonMotion(Scene):
     # ── shared frame ─────────────────────────────────────────────────────
     def decor(self):
         self.add(header(self.board["chapter"], self.shot["headline"],
-                         self.board["part"], self.board["total"]))
+                         self.board["part"], self.board["total"], self.shot.get("progress")))
 
     # ── 1 opening ─────────────────────────────────────────────────────────
     def diagram_opening(self):
@@ -839,6 +839,6 @@ class Mollifier3D(ThreeDScene):
     def frame_decoration(self):
         fh = config.frame_height
         chrome = header(self.board["chapter"], self.shot["headline"],
-                        self.board["part"], self.board["total"])
+                        self.board["part"], self.board["total"], self.shot.get("progress"))
         chrome.is_chrome = True
         return chrome

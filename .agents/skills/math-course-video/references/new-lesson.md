@@ -161,7 +161,7 @@ setsid nohup .conda-env/bin/python code/pipeline.py course \
 
 | 改了什么 | 重建范围 |
 |---|---|
-| 只改 `speech` / `caption` | 重新合成这一句的配音、重渲染这一个镜头，其余镜头用缓存 |
+| 只改 `speech` / `caption` | 重新合成这一句的配音、重渲染这一个镜头，其余镜头用缓存。例外：这次改动若把某个章节的切点挪动了进度条上一像素以上，进度条各段长度随之改变，全部镜头重渲染 |
 | 只改 spec 的 `cards`（片头的问题、片尾的主线） | 只重渲染两张卡片，其余镜头用缓存 |
 | 改这一课的场景文件或 spec 的画面字段 | 这一课的全部 Manim 镜头重渲染 |
 | 改 `code/manim/` 下的共享文件（tokens、scroll_board 等） | 所有课的镜头缓存都会失效 |

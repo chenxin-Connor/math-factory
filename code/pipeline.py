@@ -268,6 +268,26 @@ def validate(lesson, folder=None):
                     raise ValueError(f"{name}: the default visual supports 1–12 dots.")
         elif shot["renderer"] != "remotion":
             raise ValueError(f"{name}: renderer must be remotion or manim.")
+    # The header shows one progress segment per chapter, so the number a shot
+    # declares must be the number of chapters the lesson really has, and its
+    # position must be that chapter's place in the lesson.
+    chapters = []
+    for shot in lesson["shots"]:
+        board = shot.get("course_board") or {}
+        chapter = board.get("chapter")
+        if chapter and chapter not in chapters:
+            chapters.append(chapter)
+    for shot in lesson["shots"]:
+        board = shot.get("course_board") or {}
+        if not board.get("chapter"):
+            continue
+        label = f"{shot['id']}: course_board"
+        if board.get("total") != len(chapters):
+            raise ValueError(f"{label}.total is {board.get('total')}, but the lesson has "
+                             f"{len(chapters)} chapters ({' / '.join(chapters)}).")
+        if board.get("part") != chapters.index(board["chapter"]) + 1:
+            raise ValueError(f"{label}.part is {board.get('part')}, but {board['chapter']} is chapter "
+                             f"{chapters.index(board['chapter']) + 1} of the lesson.")
     legacy = scene_source_problems(lesson)
     if legacy:
         raise ValueError("Scene source breaks the type system: " + " ".join(legacy[:4]))
@@ -456,6 +476,36 @@ def ordered_shots(lesson):
     return [opening] + list(lesson["shots"]) + [closing]
 
 
+def chapter_progress(shots):
+    """The header's progress bar for every shot: one segment per chapter, each as
+    long as its share of the running time.
+
+    The lengths are measured on the finished timing, so they can only be known
+    after every cue has been synthesized: the timeline is therefore measured in
+    one pass and rendered in the next. A title card has no chapter; the opening
+    card counts for the first chapter and the closing card for the last, so the
+    bar's divisions are the chapter cuts themselves.
+    """
+    if not any((shot.get("course_board") or {}).get("chapter") for shot in shots):
+        return {}
+    chapters, pending = [], 0
+    for shot in shots:
+        chapter = (shot.get("course_board") or {}).get("chapter")
+        if chapter and (not chapters or chapters[-1]["chapter"] != chapter):
+            chapters.append({"chapter": chapter, "frames": pending})
+            pending = 0
+        if chapters:
+            chapters[-1]["frames"] += shot["frames"]
+        else:
+            pending += shot["frames"]
+    sys.path.insert(0, str(CODE / "manim"))
+    from tokens import progress_lengths
+    segments = progress_lengths([chapter["frames"] for chapter in chapters])
+    index = {chapter["chapter"]: position for position, chapter in enumerate(chapters)}
+    return {shot["id"]: {"segments": segments, "index": index[shot["course_board"]["chapter"]]}
+            for shot in shots if (shot.get("course_board") or {}).get("chapter")}
+
+
 def timeline(lesson, spec, assets, voice, rate, tts=None, music_cues=True):
     tts = tts or DEFAULT_TTS
     frame = 0
@@ -493,13 +543,26 @@ def timeline(lesson, spec, assets, voice, rate, tts=None, music_cues=True):
             frames = speech_frames + ceiling(shot.get("pause_ms", 0) * FPS, 1000)
         timed = {**shot, "startFrame": frame, "speechEndFrame": frame + speech_frames,
                  "frames": frames, "voiceCues": cues}
-        if shot["renderer"] == "manim":
-            scene_input = {**shot, "frames": frames}
-            if shot.get("manim_full_frame"):
-                scene_input["cue_timing"] = [{"from": cue["from"], "frames": cue["frames"]} for cue in cues]
-            timed["video"] = render_manim(scene_input, spec, assets)
         shots.append(timed)
         frame += frames
+    # Every cue is timed now, so each chapter's share of the running time is known
+    # and the header can be drawn with it.
+    progress = chapter_progress(shots)
+    spec_shots = {shot["id"]: shot for shot in ordered_shots(lesson)}
+    for timed in shots:
+        if timed["renderer"] != "manim":
+            continue
+        # The clip is keyed on what it shows: the shot's own content, its length,
+        # its cue timing and the progress bar. The bar's widths are rounded to
+        # pixels, so a reworded sentence re-renders its own shot unless it moved a
+        # chapter cut by at least a pixel of the bar.
+        scene_input = {**spec_shots[timed["id"]], "frames": timed["frames"]}
+        if timed.get("manim_full_frame"):
+            scene_input["cue_timing"] = [{"from": cue["from"], "frames": cue["frames"]} for cue in timed["voiceCues"]]
+        if timed["id"] in progress:
+            scene_input["progress"] = progress[timed["id"]]
+            timed["progress"] = progress[timed["id"]]
+        timed["video"] = render_manim(scene_input, spec, assets)
     timing = {"fps": FPS, "width": WIDTH, "height": HEIGHT, "frames": frame, "shots": shots}
     music = lesson.get("music")
     if music == "original-ambient":

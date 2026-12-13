@@ -135,7 +135,11 @@ evidence, not a formality.
    formulas and pictures for the whole lesson (`tokens.IDENTITY`; `math()`
    colours it automatically), a fixed board is scaled to fill the frame by
    `tokens.fill_frame`, and a pinned figure changes only through
-   `ScrollBoard.morph`, so the new shape keeps scrolling with its axes.
+   `ScrollBoard.morph`, so the new shape keeps scrolling with its axes. The chapter
+   progress in the header is one segment per chapter, each as long as that
+   chapter's share of the running time; the pipeline measures every cue first and
+   hands the widths to each scene, and `validate` fails a lesson whose
+   `course_board.total` or `part` disagrees with its chapters.
 9. **Subtitles carry the English original of every mathematical term.** The
    spoken Chinese name appears with its English name in the caption the first
    time it is on screen, for example 标准磨光子（standard mollifier）. `term_qc`

@@ -101,6 +101,7 @@ def main():
 
     shot = {"id": "opening-test", "headline": "非负", "frames": 90,
             "course_board": {"chapter": "Dirac 序列", "part": 4, "total": 7},
+            "progress": {"segments": [0.2] * 7, "index": 3},
             "visual": {"carry_rows": [], "rows": ["\\delta_k \\ge 0"], "scroll_start": 0,
                        "figure": "dirac-properties"},
             "cue_timing": [{"from": 0, "frames": 80}]}
@@ -235,6 +236,65 @@ def main():
     problems = terminology_check(staged)["problems"]
     check("terms.chapter_name_rejects_stage_name",
           any(item["rule"] == "chapter_name" for item in problems))
+
+    # The header's progress bar: one segment per chapter, each as long as that
+    # chapter's share of the running time, whole pixels, the bar exactly its width.
+    sys.path.insert(0, str(ROOT / "code" / "manim"))
+    from tokens import HEADER, progress_lengths, UNITS_PER_PIXEL
+    from tokens import header as tokens_header
+    import math
+    parts = [150, 900, 300, 3000, 200]
+    bar = progress_lengths(parts)
+    px = [round(value / UNITS_PER_PIXEL) for value in bar]
+    whole = round((HEADER["bar_width"] - HEADER["bar_gap"] * (len(parts) - 1)) / UNITS_PER_PIXEL)
+    share = sum(parts)
+    check("progress.one_segment_per_chapter", len(bar) == len(parts))
+    floor = round(HEADER["bar_min"] / UNITS_PER_PIXEL)
+    check("progress.length_is_time_share",
+          all(abs(length - value / share * whole) <= len(parts)
+                  for value, length in zip(parts, px) if value / share * whole >= floor),
+          " ".join(f"{value}:{length}px" for value, length in zip(parts, px)))
+    check("progress.keeps_its_width", sum(px) == whole, f"{sum(px)}px of {whole}px")
+    check("progress.pixel_exact", all(abs(value / UNITS_PER_PIXEL - round(value / UNITS_PER_PIXEL)) < 1e-6
+                                      for value in bar))
+    tiny = progress_lengths([9000, 30, 9000, 5])
+    check("progress.short_chapter_stays_visible",
+          [round(value / UNITS_PER_PIXEL) for value in tiny] ==
+          [round(value / UNITS_PER_PIXEL) for value in progress_lengths([9000, 60, 9000, 5])])
+    check("progress.never_below_minimum",
+          min(round(value / UNITS_PER_PIXEL) for value in tiny) >= round(HEADER["bar_min"] / UNITS_PER_PIXEL))
+    from pipeline import chapter_progress, validate as validate_lesson
+    lesson02 = json.loads((ROOT / "lessiondesign/lesson-02.json").read_text(encoding="utf-8"))
+    built = json.loads((ROOT / "newvideo/lesson-02/timeline.json").read_text(encoding="utf-8"))
+    order, starts = [], []
+    for shot in built["shots"]:
+        name = (shot.get("course_board") or {}).get("chapter")
+        if name and (not order or order[-1] != name):
+            order.append(name)
+            starts.append(shot["startFrame"])
+    first = built["shots"][1].get("progress")
+    check("progress.built_lesson_carries_it", first is not None,
+          "the built lesson-02 has no progress: rebuild it")
+    if first:
+        px = [round(value / UNITS_PER_PIXEL) for value in first["segments"]]
+        check("progress.built_one_segment_per_chapter", len(px) == len(order), f"{len(px)} for {len(order)} chapters")
+        reached = [sum(px[:k + 1]) for k in range(len(px))]
+        room = round((HEADER["bar_width"] - HEADER["bar_gap"] * (len(px) - 1)) / UNITS_PER_PIXEL)
+        expected = [end / built["frames"] * room for end in starts[1:] + [built["frames"]]]
+        check("progress.built_shows_the_timeline",
+              all(abs(got - want) <= len(px) + 1 for got, want in zip(reached, expected)),
+              " ".join(f"{name}:{value}px" for name, value in zip(order, px)))
+        check("progress.built_index_is_chapter_order",
+              all(shot["progress"]["index"] == order.index(shot["course_board"]["chapter"])
+                  for shot in built["shots"] if "progress" in shot))
+        check("header.rejects_a_mismatching_bar", _raises(lambda: tokens_header("引子", "问题", 2, 7, first)))
+        check("header.needs_the_measured_bar", _raises(lambda: tokens_header("引子", "问题", 1, 7)))
+    wrong = copy.deepcopy(lesson02)
+    wrong["shots"][0]["course_board"]["total"] = 6
+    check("validate.rejects_wrong_chapter_count", _raises(lambda: validate_lesson(wrong)))
+    wrong = copy.deepcopy(lesson02)
+    wrong["shots"][5]["course_board"]["part"] = 4
+    check("validate.rejects_wrong_chapter_position", _raises(lambda: validate_lesson(wrong)))
 
     # Spoken notation: the TTS never sees a raw formula, and a symbol the rewrite
     # does not know is reported instead of being guessed at.
@@ -448,6 +508,7 @@ def main():
     for name, rows in (("short", page_rows[:2]), ("long", page_rows)):
         shot = {"id": f"page-{name}", "headline": "推导", "frames": 1500, "renderer": "manim", "manim_scene": "ScrollBoard",
                 "course_board": {"chapter": "定理的证明", "part": 6, "total": 7, "items": ["推导"]},
+                "progress": {"segments": [0.2] * 7, "index": 5},
                 "visual": {"carry_rows": [], "rows": rows, "scroll_start": 0},
                 "cue_timing": [{"from": 0, "frames": 1500}]}
         page = scene_module.ScrollBoard()

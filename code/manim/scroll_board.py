@@ -471,13 +471,13 @@ class ScrollBoard(MovingCameraScene):
 
     # ── pinned header: identical on every board, so the title never moves ──
     def _chrome(self):
-        """Chapter, headline and progress ticks, drawn by ``tokens.header``.
+        """Chapter, headline and progress bar, drawn by ``tokens.header``.
 
         The same function draws the header of every scene in the course, so the
         title is one size at one place whether the board scrolls or not.
         """
         chrome = header(self.board["chapter"], self.shot["headline"],
-                        self.board["part"], self.board["total"])
+                        self.board["part"], self.board["total"], self.shot.get("progress"))
         # An opaque strip behind the header: rows scrolling past the title would
         # otherwise show through it (the rows fade, but the paper is translucent
         # to them). The strip is the board's own colour, so it is invisible.
