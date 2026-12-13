@@ -126,10 +126,12 @@ evidence, not a formality.
    `statement`, `formula`, `formula_small`, `formula_tag`, `note`, `emphasis`,
    `warning`, `label`, `tag`, and on the title cards `kicker`,
    `card_title`, `card_note`) and never writes a font size or a colour literal;
-   `validate` fails the lesson when the scene file does. The role sizes, the
-   width a line of text may take and the box a fixed board is scaled to fill are
-   set once in `tokens.py`; to make the type smaller or larger, change those
-   three together by one factor, never one text on its own. The header of every
+   `validate` fails the lesson when the scene file does. The role sizes are the
+   course owner's standard, accepted on 2026-12-13: chapter name 30 bold mint,
+   headline 30 white regular, statement 30, formula 28, prose 26 (supporting
+   line 25, label on a curve 22). Never change a size on your own initiative or
+   to fill a frame; if the type seems too small or too large, raise it with the
+   owner, who decides. The header of every
    board is drawn by `tokens.header`. A mathematical object keeps one colour in
    formulas and pictures for the whole lesson (`tokens.IDENTITY`; `math()`
    colours it automatically), a fixed board is shown at the size its roles give
@@ -160,7 +162,8 @@ evidence, not a formality.
    answers its opening question at the end. See
    [references/design-principles.md §2.6](references/design-principles.md#26-片头与片尾).
 
-The look to match is the render of lesson-02 that the course owner accepted
+The look to match is the render of lesson-02 that the course owner accepted on
+2026-12-13 as the pipeline's standard
 ([assets/reference-lesson-02.jpg](assets/reference-lesson-02.jpg): definition, three
 properties on one board, rows beside a pinned figure, the scrolling proof, one bump
 transformed in place, the 3D surface; [assets/reference-lesson-02-continuity.jpg]
