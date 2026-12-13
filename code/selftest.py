@@ -237,6 +237,38 @@ def main():
     check("terms.chapter_name_rejects_stage_name",
           any(item["rule"] == "chapter_name" for item in problems))
 
+    # The header's two lines share one size and differ by colour and weight:
+    # the chapter name bold and mint, the headline regular and white.
+    import tokens as _role_tokens
+    from tokens import INK, MINT, ROLES
+    check("type.header_lines_share_one_size",
+          ROLES["chapter"]["size"] == ROLES["headline"]["size"] == 30
+          and ROLES["formula"]["size"] == 28 and ROLES["statement"]["size"] == 30
+          and ROLES["note"]["size"] == 26 and ROLES["formula_small"]["size"] < ROLES["formula"]["size"]
+          and ROLES["chapter"]["weight"] == "BOLD" and ROLES["chapter"]["color"] == MINT
+          and not ROLES["headline"].get("weight") and ROLES["headline"]["color"] == INK,
+          f"chapter {ROLES['chapter']} / headline {ROLES['headline']}")
+    check("type.weight_is_only_passed_to_text", "weight" not in _role_tokens.style("note")
+          and _role_tokens.style("chapter")["weight"] == "BOLD")
+
+    # The size table the course author reads in the skill must be the one the
+    # renderer uses: it had stayed at an older scale after the roles changed.
+    table = {}
+    for line in (ROOT / ".agents" / "skills" / "math-course-video" / "references"
+                 / "design-principles.md").read_text(encoding="utf-8").splitlines():
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) == 4 and cells[0].startswith("`") and cells[0].endswith("`"):
+            digits = "".join(ch for ch in cells[2] if ch.isdigit())
+            if digits:
+                table[cells[0].strip("`")] = int(digits)
+    mismatched = {role: (size, ROLES[role]["size"])
+                  for role, size in table.items()
+                  if role in ROLES and size != ROLES[role]["size"]}
+    check("type.skill_table_matches_roles",
+          set(table) >= set(ROLES) and not mismatched,
+          f"table {table} / roles {{role: spec['size'] for role, spec in ROLES.items()}}"
+          f" / mismatched {mismatched}")
+
     # The header's progress bar: one segment per chapter, each as long as that
     # chapter's share of the running time, whole pixels, the bar exactly its width.
     sys.path.insert(0, str(ROOT / "code" / "manim"))
@@ -511,7 +543,7 @@ def main():
     # being written would fall below the page. The first line used to be written
     # down in the lower third of an otherwise empty board.
     import tempfile as _tmp_cards
-    page_rows = [rf"a_{n} + b_{n} = c_{n}" for n in range(1, 13)]
+    page_rows = [rf"a_{n} + b_{n} = c_{n}" for n in range(1, 19)]
     for name, rows in (("short", page_rows[:2]), ("long", page_rows)):
         shot = {"id": f"page-{name}", "headline": "推导", "frames": 1500, "renderer": "manim", "manim_scene": "ScrollBoard",
                 "course_board": {"chapter": "定理的证明", "part": 6, "total": 7, "items": ["推导"]},
@@ -551,13 +583,18 @@ def main():
           "DIMMED" not in body and "set_opacity" not in body and not hasattr(_tokens, "DIMMED"),
           "a focus must only recolour the part it names")
 
-    # The layout gate measures a board against the content box; if the box is made
-    # smaller (as it was with the type), the gate's share must follow it.
+    # A board is shown at the size its roles give it and is never enlarged to fill
+    # the frame: smaller type is for holding more of an argument on one page, and
+    # the layout gate does not report a board that leaves room around its content.
+    from manim import Scene as _Scene, Square
     import layout_qc as _layout_qc
-    from tokens import CONTENT as _CONTENT
-    box_share = (_CONTENT["top"] - _CONTENT["bottom"]) / 8
-    check("layout.fill_share_follows_the_content_box", abs(_layout_qc.FILL - box_share) < 0.006,
-          f"FILL {_layout_qc.FILL} box share {box_share:.3f}")
+    board = _Scene()
+    before = {id(mobject) for mobject in board.mobjects}
+    square = Square(side_length=1)
+    board.add(square)
+    _role_tokens.fill_frame(board, before)
+    check("layout.board_is_never_enlarged", abs(square.width - 1) < 1e-6, f"a 1-unit square became {square.width:.2f}")
+    check("layout.fill_is_not_a_rule", not hasattr(_layout_qc, "FILL"), "the frame-fill rule is gone")
 
     # Scaffold produces a valid, compiling lesson.
     from scaffold import create

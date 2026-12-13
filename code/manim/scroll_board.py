@@ -133,7 +133,7 @@ def _row(source, width: float = TEXT_WIDTH):
 class ScrollBoard(MovingCameraScene):
     """One continuous board for a long argument."""
 
-    PAD = 0.38          # clear space between one row's edge and the next
+    PAD = 0.26          # clear space between one row's edge and the next (rows are formula-sized)
     # The first row starts below the pinned header: tokens.HEADER reserves the
     # top of the frame for the chapter, the headline and the progress ticks.
     TOP = HEADER["content_top"] - 0.45

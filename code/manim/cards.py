@@ -27,7 +27,7 @@ from manim import DOWN, FadeIn, LEFT, Line, Scene, Text, UP, VGroup, config
 
 import sys as _sys
 _sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tokens import CONTENT, GOLD, HEADER, PAPER, fit, progress_bar, style  # noqa: E402
+from tokens import CARD_WIDTH, GOLD, HEADER, PAPER, fit, progress_bar, style  # noqa: E402
 
 LINE_GAP = 0.34   # the space between two lines of a card's question or closing line
 
@@ -41,7 +41,7 @@ def _text(value, role):
         return None
     spec = style(role)
     column = VGroup(*[fit(Text(line, font_size=spec["font_size"], color=spec["color"]),
-                        CONTENT["width"]) for line in lines])
+                        CARD_WIDTH) for line in lines])
     column.arrange(DOWN, aligned_edge=LEFT, buff=LINE_GAP)
     return column
 
@@ -63,7 +63,7 @@ class _Card(Scene):
 
     def rule(self):
         """A short gold line under the title, starting on the alignment line."""
-        return Line([0, 0, 0], [CONTENT["width"] * 0.42, 0, 0], color=GOLD, stroke_width=3)
+        return Line([0, 0, 0], [CARD_WIDTH * 0.42, 0, 0], color=GOLD, stroke_width=3)
 
     def show(self, steps):
         """Lay `steps` out from the top, centre the column, then play each step.

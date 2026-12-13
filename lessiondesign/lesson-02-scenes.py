@@ -60,6 +60,29 @@ class ScrollBoard(_ScrollBoard):
     def _figure_tag(self, tex, color=MUTED, role="formula_tag"):
         return formula(tex, role=role, color=color)
 
+    def _tag_beside_axis(self, tex, color, axes):
+        """A tag under the origin, to the left of the vertical axis.
+
+        The axis runs down to the ball drawn below it, so a tag centred on the
+        axis is crossed by the line. The tag sits beside the line instead.
+        """
+        tag = self._figure_tag(tex, color)
+        origin = axes.c2p(0, 0)
+        return tag.move_to([origin[0] - 0.2 - tag.width / 2, origin[1] - 0.5, 0])
+
+    def _ball_mark(self, axes, half, tex, color):
+        """The fixed ball as a bracket under the axis, its tag at its right end.
+
+        The bracket hangs just below the axis: drawn on the axis it hid the
+        ticks, and the tag at the axis level was crossed by the axis and by the
+        flat part of the curve.
+        """
+        drop = DOWN * 0.14
+        ball = Line(axes.c2p(-half, 0) + drop, axes.c2p(half, 0) + drop,
+                    color=color, stroke_width=5)
+        ball_tag = self._figure_tag(tex, color).next_to(ball, RIGHT, buff=0.12)
+        return VGroup(ball, ball_tag)
+
     def figure_dirac_properties(self):
         """δ_k ≥ 0, ∫δ_k = 1 and the mass outside a fixed ball vanishing.
 
@@ -73,7 +96,7 @@ class ScrollBoard(_ScrollBoard):
         group.axes = axes
         group.curve = self._figure_curve(axes, 1.0, CORAL)
         group.add(group.curve)
-        tag = self._figure_tag(r"k = 1", CORAL).next_to(axes.c2p(0, 0), DOWN, buff=0.55)
+        tag = self._tag_beside_axis(r"k = 1", CORAL, axes)
         group.tag = tag
         group.add(tag)
         return group
@@ -94,11 +117,10 @@ class ScrollBoard(_ScrollBoard):
         group.add(group.curve)
         # the fixed ball B_{δ/2}, drawn as a bracket under the axis
         half = 0.62
-        ball = Line(axes.c2p(-half, 0), axes.c2p(half, 0), color=BLUE, stroke_width=5)
-        ball_tag = self._figure_tag(r"B_{\delta/2}", BLUE).next_to(ball, RIGHT, buff=0.14)
+        ball, ball_tag = self._ball_mark(axes, half, r"B_{\delta/2}", BLUE)
         group.add(ball, ball_tag)
         group.ball = VGroup(ball, ball_tag)
-        tag = self._figure_tag(r"k = 1", CORAL).next_to(axes.c2p(0, 0), DOWN, buff=0.55)
+        tag = self._tag_beside_axis(r"k = 1", CORAL, axes)
         group.tag = tag
         group.add(tag)
         return group
@@ -124,8 +146,7 @@ class ScrollBoard(_ScrollBoard):
             if k == 1.0:
                 return
             target = self._figure_curve(axes, k, CORAL)
-            new_tag = self._figure_tag(rf"k = {int(k)}", CORAL).next_to(
-                axes.c2p(0, 0), DOWN, buff=0.5)
+            new_tag = self._tag_beside_axis(rf"k = {int(k)}", CORAL, axes)
             self.morph(figure, {"curve": target, "tag": new_tag})
             return
 
@@ -141,13 +162,11 @@ class ScrollBoard(_ScrollBoard):
             if hasattr(figure, "area"):
                 self.play(FadeOut(figure.area), run_time=0.4)
             half = 0.62
-            ball = Line(axes.c2p(-half, 0), axes.c2p(half, 0), color=BLUE, stroke_width=5)
-            ball_tag = self._figure_tag(r"B_{\varepsilon}", BLUE).next_to(ball, RIGHT, buff=0.14)
+            ball, ball_tag = self._ball_mark(axes, half, r"B_{\varepsilon}", BLUE)
             figure.add(ball, ball_tag)
             self.play(Create(ball), FadeIn(ball_tag), run_time=0.5)
             target = self._figure_curve(axes, 4.0, CORAL)
-            new_tag = self._figure_tag(r"k \to \infty", CORAL).next_to(
-                axes.c2p(0, 0), DOWN, buff=0.5)
+            new_tag = self._tag_beside_axis(r"k \to \infty", CORAL, axes)
             self.morph(figure, {"curve": target, "tag": new_tag}, run_time=1.0)
             figure.ball = VGroup(ball, ball_tag)
 

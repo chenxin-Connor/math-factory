@@ -77,19 +77,23 @@ _IDENTITY = [(re.compile(pattern), colour) for pattern, colour in IDENTITY]
 # board is scaled up to its box whatever font it was drawn with.
 ROLES = {
     # ── header, identical on every board ──
-    "chapter":       {"size": 23, "color": MINT},
-    "headline":      {"size": 37, "color": INK},
+    # The two header lines share one size. They are told apart by colour and
+    # weight, not by size: the chapter name is bold and mint, the headline is
+    # regular and white. A chapter name smaller than the prose it sits above
+    # read as fine print next to the content.
+    "chapter":       {"size": 30, "color": MINT, "weight": "BOLD"},
+    "headline":      {"size": 30, "color": INK},
     # ── formulas: three levels, by what the formula is ──
-    "statement":     {"size": 53, "color": INK},    # the theorem / the result
-    "formula":       {"size": 46, "color": INK},    # a step in the argument
-    "formula_small": {"size": 39, "color": INK},    # a supporting line, a sub-step
-    "formula_tag":   {"size": 32, "color": MUTED},  # a label on a curve or axis
+    "statement":     {"size": 30, "color": INK},    # the theorem / the result
+    "formula":       {"size": 28, "color": INK},    # a step in the argument
+    "formula_small": {"size": 25, "color": INK},    # a supporting line, a sub-step
+    "formula_tag":   {"size": 22, "color": MUTED},  # a label on a curve or axis
     # ── prose on the board ──
-    "note":          {"size": 30, "color": MUTED},  # the one-line explanation
-    "emphasis":      {"size": 30, "color": GOLD},   # the item the narration is on
-    "warning":       {"size": 30, "color": CORAL},  # a condition that must hold
-    "label":         {"size": 32, "color": MUTED},  # a name attached to an object
-    "tag":           {"size": 30, "color": MUTED},  # a badge on a list item
+    "note":          {"size": 26, "color": MUTED},  # the one-line explanation
+    "emphasis":      {"size": 26, "color": GOLD},   # the item the narration is on
+    "warning":       {"size": 26, "color": CORAL},  # a condition that must hold
+    "label":         {"size": 26, "color": MUTED},  # a name attached to an object
+    "tag":           {"size": 26, "color": MUTED},  # a badge on a list item
     "kicker":        {"size": 30, "color": MINT},   # the series label on a title card
     "card_title":    {"size": 69, "color": INK},    # the lesson title on its opening and closing card
     "card_note":     {"size": 35, "color": MUTED},  # the question a lesson opens with, the line it closes on
@@ -119,12 +123,16 @@ HEADER = {
     "bar_pad": 0.14,           # paper band behind the bar: rows scrolling out pass behind it
     "bar_y": -4 + 4 * UNITS_PER_PIXEL / 2,   # flush with the bottom edge
 }
-# The content box: every fixed board scales its content to fill this.
+# The content area: the part of the frame below the header that a board is
+# laid out in and centred on. A board is drawn at the size its roles give it and
+# is never enlarged to fill this area: smaller type is there to hold more of an
+# argument on one page, so the lesson scrolls and flips less. A frame with room
+# around its content is not a defect.
 CONTENT = {
-    "width": 11.2, "top": 1.79, "bottom": -2.79,   # scaled by the same 0.88 as ROLES
-    "max_scale": 1.9,     # never blow a two-line board up past this
+    "width": 11.2, "top": 1.79, "bottom": -2.79,
 }
 MAX_TEXT_WIDTH = CONTENT["width"]   # a wider line is scaled down, never clipped
+CARD_WIDTH = CONTENT["width"]       # the title cards' column
 
 
 def available(*candidates):
@@ -148,7 +156,10 @@ def style(role: str) -> dict:
     """
     if role not in ROLES:
         raise ValueError(f"unknown text role {role!r}; choose one of {', '.join(ROLES)}")
-    return {"font_size": ROLES[role]["size"], "color": ROLES[role]["color"]}
+    spec = {"font_size": ROLES[role]["size"], "color": ROLES[role]["color"]}
+    if ROLES[role].get("weight"):       # Text takes a Pango weight; MathTex has none
+        spec["weight"] = ROLES[role]["weight"]
+    return spec
 
 
 def fit(mobject, width: float = MAX_TEXT_WIDTH):
@@ -395,15 +406,14 @@ def header(chapter: str, headline: str, part: int, total: int, progress=None):
 
 
 def fill_frame(scene, before, box=CONTENT):
-    """Scale what a scene drew until it fills the content box.
+    """Centre what a scene drew in the content area, at the size it was drawn.
 
-    3Blue1Brown's frames are full: the object being discussed is the largest
-    thing on screen. A scene that places its content in frame units by hand
-    drifts towards small objects in an empty frame, so the shared scene calls
-    this after its layout. Everything added since ``before`` (a set of mobject
-    ids taken before the scene drew) is scaled about its centre until it spans
-    the content width, then centred in the content box. The header is not part
-    of the group and stays where it is.
+    The name is kept for the scenes that call it. It used to enlarge a board until
+    it filled the area; it no longer does. A board is shown at the size its roles
+    give it, so a smaller type lets one page carry more of an argument, and a page
+    with room around its content is acceptable. Only the centring remains: what a
+    scene drew since ``before`` (a set of mobject ids) is moved to the centre of
+    the content area. The header is not part of the group and stays where it is.
     """
     from manim import VGroup, VMobject
 
@@ -415,10 +425,5 @@ def fill_frame(scene, before, box=CONTENT):
     group = VGroup(*content)
     if group.width < 1e-6 and group.height < 1e-6:
         return group
-    height = box["top"] - box["bottom"]
-    scale = min(box["width"] / max(group.width, 1e-6), height / max(group.height, 1e-6),
-                box["max_scale"])
-    if scale > 1.02:
-        group.scale(scale)
     group.move_to([0, (box["top"] + box["bottom"]) / 2, 0])
     return group

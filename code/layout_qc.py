@@ -163,23 +163,12 @@ def check_shot(shot, module_path):
                                  "ox": round(float(ox), 3), "oy": round(float(oy), 3)})
     if type(scene).__name__ == "ThreeDScene" or hasattr(scene, "camera") and getattr(scene.camera, "get_phi", None):
         return problems     # a 3D scene is judged on its rendered frames
-    span = _content_span(scene, (left, bottom, right, top))
-    if span is not None:
-        width = (right - left)
-        height = (top - bottom)
-        across = (span[1] - span[0]) / width
-        upward = (span[3] - span[2]) / height
-        if max(across, upward) < FILL:
-            problems.append({"kind": "underfills-frame", "a": f"{label_of(scene)[:40]}",
-                             "width": round(float(across), 2), "height": round(float(upward), 2)})
+    # A board is not required to fill the frame. The course owner's rule is
+    # continuity: smaller type exists so that one page holds more of an argument
+    # and the lesson scrolls and flips less, so room around the content is not a
+    # defect and is not reported. (The check that used to be here, and failed a
+    # board whose content covered too little of the frame, was removed.)
     return problems
-
-
-# The content of a board must fill at least one dimension of the content box:
-# a small object in an empty frame is the clearest sign of a board that was laid
-# out but not designed. The box is ``tokens.CONTENT``; when its size changes this
-# number must follow (``selftest`` checks it).
-FILL = 0.57      # = the content box's height (1.79 + 2.79) over the frame's height (8)
 
 
 def _leaves(mobject, out, hidden):

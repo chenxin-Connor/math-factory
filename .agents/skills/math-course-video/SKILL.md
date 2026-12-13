@@ -27,10 +27,9 @@ visible in a contact sheet:
    the knowledge base and the scene source. Read
    [references/terminology.md](references/terminology.md) before writing or
    reviewing a lesson; it defines the rules and the review procedure.
-3. **Nothing overlaps, the frame is full and nothing is static.** `code/layout_qc.py`
-   checks the scene graph render-free — formulas as well as prose — and fails a
-   board whose content fills less than one dimension of the content box
-   (`underfills-frame`). The motion check rejects a shot that never animates,
+3. **Nothing overlaps and nothing is static.** `code/layout_qc.py`
+   checks the scene graph render-free — formulas as well as prose. The motion
+   check rejects a shot that never animates,
    and `opens_blank` rejects a shot that still shows an empty board half a
    second after it cuts in.
 4. **The narration points at the mathematics.** When a sentence is about one
@@ -133,8 +132,11 @@ evidence, not a formality.
    three together by one factor, never one text on its own. The header of every
    board is drawn by `tokens.header`. A mathematical object keeps one colour in
    formulas and pictures for the whole lesson (`tokens.IDENTITY`; `math()`
-   colours it automatically), a fixed board is scaled to fill the frame by
-   `tokens.fill_frame`, and a pinned figure changes only through
+   colours it automatically), a fixed board is shown at the size its roles give
+   and is never enlarged to fill the frame (`tokens.fill_frame` only centres it;
+   the course owner's rule is continuity over filling: smaller type is there so
+   one page holds more of an argument and the lesson scrolls and flips less), and
+   a pinned figure changes only through
    `ScrollBoard.morph`, so the new shape keeps scrolling with its axes. The chapter
    progress runs along the bottom edge of every frame, title cards included,
    as wide as the frame, one segment per chapter, each as long as that
